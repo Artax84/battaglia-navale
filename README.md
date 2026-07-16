@@ -58,9 +58,20 @@ battaglia-navale/
 ├── server.js          ← Server Node.js + Socket.IO
 ├── package.json       ← Dipendenze
 ├── README.md          ← Questo file
-└── public/
-    └── index.html     ← Il gioco (client)
+├── index.html         ← Battaglia Navale (client)
+└── wallblaster.html   ← WALL BLASTER (secondo gioco, arcade)
 ```
+
+---
+
+## 🔨 BONUS: WALL BLASTER
+
+Nel progetto è incluso un secondo gioco arcade: **WALL BLASTER** — ristruttura
+il palazzo prima che ti beccano! Platform in pixel art stile cabinato MAME
+(effetti CRT, attract mode demo, hi-score salvato) per desktop e mobile.
+
+- In locale: **http://localhost:3000/wallblaster.html**
+- Online: aggiungi `/wallblaster.html` all'indirizzo del deploy
 
 ---
 
