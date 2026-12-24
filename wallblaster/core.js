@@ -13,7 +13,8 @@ function resize(){const sw=innerWidth,sh=innerHeight;scale=Math.min(sw/W,sh/H);i
   cx.setTransform(RS,0,0,RS,0,0);cx.imageSmoothingEnabled=false}
 resize();addEventListener('resize',resize);
 let fsDone=false;
-function tryFS(){if(fsDone)return;fsDone=true;try{(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen||function(){}).call(document.documentElement)}catch(e){}}
+function tryFS(){try{window.focus()}catch(e){} // dentro una cornice il clic deve passare la tastiera al gioco
+  if(fsDone)return;fsDone=true;try{if(document.fullscreenEnabled===false)return;const q=(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen||function(){}).call(document.documentElement);if(q&&q.catch)q.catch(()=>{})}catch(e){}}
 const PX=18,PW=164,GROUND_Y=284,ROOF_Y=56,FH=56,TOUCH_Y=298;
 function floorY(f){return GROUND_Y-f*FH}
 const FNAMES=['P.T.','1°','2°','3°','TETTO'];
