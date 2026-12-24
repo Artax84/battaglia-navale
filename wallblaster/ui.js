@@ -294,6 +294,7 @@ function update(){inputUp();frame++;switch(state){
     if(hitStop>0){hitStop--;updateParts();break}
     runWorld();break;
   case'inside':updateInside();break;
+  case'shop':updateShop();break;case'map':updateMap();break;
   case'idone':updateParts();if(resT>70&&(jp.Enter||jp.Space||jp.KeyX))enterHub(world.id);break;
   case'iover':updateParts();if(resT>30){if(jp.Enter||jp.Space||jp.KeyX)retryInside();else if(jp.Escape)leaveInside()}break;
   case'pause':if(pausePrev==='inside'&&jp.KeyQ){leaveInside();break}if(jp.KeyP||jp.Escape||jp.Enter){togglePause()}break;
@@ -302,7 +303,7 @@ function update(){inputUp();frame++;switch(state){
     demoAI();runWorld();
     if(state!=='demo'||demoT>1800)exitDemo();
     break;
-  case'over':updateParts();if(jp.Enter||jp.Space){lives=selChar===4?6:3;hammerCount=1;buildLevel();introTimer=0;state='intro';AU.stop()}if(jp.Escape){score=0;enterHub('facciata')}break;
+  case'over':updateParts();if(jp.Enter||jp.Space){lives=maxLives();hammerCount=1;buildLevel();introTimer=0;state='intro';AU.stop()}if(jp.Escape){score=0;enterHub('facciata')}break;
   case'victory':updateParts();if(jp.Enter||jp.Space){if(curLvl<LVLS.length-1){curLvl++;hammerCount=Math.max(hammerCount,1);buildLevel();introTimer=0;state='intro';AU.stop()}else{saveHi();enterHub('facciata')}}break;}}
 
 function render(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
@@ -311,6 +312,7 @@ function render(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   if(screenShake>0){cx.save();cx.translate(Math.round(shX),Math.round(shY))}
   if(state==='inside'||state==='idone'||state==='iover'||(state==='pause'&&pausePrev==='inside')){drawInside();if(state==='idone')drawResult();else if(state==='iover')drawInsideOver();else if(state==='pause')drawInsidePause();drawTouchUI()}
   else switch(state){
+  case'shop':drawShop();break;case'map':drawMap();break;
   case'title':drawTitle();break;case'select':case'naming':drawSelect();break;
   case'intro':drawSky();drawPalazzo();drawScafs();drawCars();drawIntro();break;
   case'play':drawSky();drawPalazzo();drawScafs();drawNPCs();drawPups();drawObs();drawHammers();drawPlayer();drawParts();drawCars();drawHUD();drawTouchUI();break;

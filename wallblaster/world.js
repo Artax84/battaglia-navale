@@ -103,6 +103,8 @@ function gardenParallax(L){const r=seeded(5);
   R(a.g,300,40,330,500,'#d0b490');R(a.g,300,40,14,500,'#e4cca4');R(a.g,606,40,24,500,'#b89880');R(a.g,288,28,354,16,'#b87860');for(let i=0;i<30;i++)R(a.g,290+i*12,28,10,8,'#cc9070');
   for(let f=0;f<4;f++){R(a.g,300,152+f*110,330,6,'#e4d4b0');for(let i=0;i<4;i++){const X=330+i*74,Y=70+f*110;R(a.g,X-3,Y-3,42,64,'#e4d4b0');R(a.g,X,Y,36,58,(i+f)%3?'#8098a0':'#987068');R(a.g,X+17,Y,2,58,'#e4d4b0');R(a.g,X-6,Y+58,48,5,'#a89080');for(let k=0;k<9;k++)R(a.g,X-5+k*5.5,Y+42,1,16,'#887870')}}
   for(let i=0;i<20;i++)leaves(a.g,i*48,560+r()*30,50,44,'#78ac80',r,60);
+  // Sfocatura (rimpicciolito e ringrandito) e foschia: il fondo resta lontano
+  const m=mk(300,240);m.g.imageSmoothingEnabled=a.g.imageSmoothingEnabled=true;m.g.drawImage(a,0,0,300,240);a.g.drawImage(m,0,0,900,720);R(a.g,0,0,900,720,'rgba(176,216,184,.42)');
   // 2: alberi e chiome scure
   const b=L.par2=mk(1000,720);for(let i=0;i<8;i++){const X=40+i*125+r()*40,w=16+r()*20;for(let Y=0;Y<720;Y+=2){const s=Math.sin(Y*.012+i)*8;R(b.g,X+s,Y,w,2,'#2c5c58');R(b.g,X+s+2,Y,w*.3,2,'#447c6c')}}
   for(let i=0;i<34;i++)leaves(b.g,r()*1000,r()*120,60+r()*40,34+r()*20,r()<.5?'#2c6858':'#38785c',r,120);for(let i=0;i<30;i++)leaves(b.g,r()*1000,600+r()*120,60+r()*30,50,r()<.5?'#2c6858':'#38785c',r,120);
@@ -121,9 +123,9 @@ const lightC=mk(100,178);
 const AMB={androne:'#a89cb4',scala:'#a49cb4',giardino:'#d4e4d0'};
 function drawLight(L,h){const g=lightC.g,s=(x,y,r,a,c)=>{g.globalAlpha=a;g.drawImage(c||glowC,(x-cam.x-r)/2,(y-cam.y-r)/2,r,r)};
   g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=AMB[L.theme];g.fillRect(0,0,100,178);
-  for(const d of L.dark||[]){g.fillStyle='#38406c';g.fillRect((d.x*T-cam.x)/2,(d.y*T-cam.y)/2,d.w*8,d.h*8)}
+  for(const d of L.dark||[]){g.fillStyle='#7078a8';g.fillRect((d.x*T-cam.x)/2,(d.y*T-cam.y)/2,d.w*8,d.h*8)}
   g.globalCompositeOperation='lighter';
   for(const l of L.lights)if(!l.off)s(l.x*T,l.y*T+6,70,.85+Math.sin(frame*.3+l.x)*.03);
   for(const f of L.flags)if(f.on)s(f.x,f.y-24,34,.5);
-  s(h.x+h.w/2,h.y+8,L.dark?46:36,.4);g.globalAlpha=1;
+  const inDark=(L.dark||[]).some(d=>h.x+h.w/2>d.x*T&&h.x<(d.x+d.w)*T&&h.y>=d.y*T-4&&h.y<(d.y+d.h)*T),tc=owned('torcia')?1.6:1;s(h.x+h.w/2,h.y+8,(inDark?74:40)*tc,inDark?.9:.4);g.globalAlpha=1;
   cx.save();cx.globalCompositeOperation='multiply';cx.imageSmoothingEnabled=true;cx.drawImage(lightC,0,0,W,356);cx.restore();cx.imageSmoothingEnabled=false}

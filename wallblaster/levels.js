@@ -17,6 +17,7 @@ androne(){const L=new GameMap('androne','L\'ANDRONE','androne',64,24);L.par=100;
   L.row(20,5,6,11,12,24,25,26).row(17,18,19,20).row(15,21).row(13,25,28).row(11,34,35,36,37).row(18,37).row(19,36,38).row(7,57,58,59).row(12,54).row(15,54);
   L.folk.push({x:39,y:12,k:0},{x:61,y:8,k:2});
   L.foes.push({t:'pigeon',x:20,y:12,r:7},{t:'scooter',x:42,y:21,r:[39.5,51]},{t:'pigeon',x:36,y:9,r:6});
+  L.extra=[{t:'pigeon',x:46,y:15,r:5},{t:'scooter',x:22,y:21,r:[17,30]}];
   L.pups.push({x:29,y:13,t:'coffee'},{x:44,y:11,t:'hammer'});
   L.flags.push({x:33,y:21});L.exit={x:61,y:8,wall:1};L.folk[1].x=59.3;
   L.lights=[[6,16],[16,14],[26,8],[33,16],[42,7],[47,16],[59,4.5]].map(([x,y])=>({x,y}));
@@ -46,6 +47,7 @@ giardino(){const L=new GameMap('giardino','LA GIUNGLA','giardino',120,28);L.par=
   L.fix.push({t:'pipe',x:26,y:22},{t:'pipe',x:51,y:15},{t:'fuse',x:81,y:18},{t:'pipe',x:73,y:24},{t:'window',x:113,y:G});
   L.folk.push({x:23.4,y:16,k:1},{x:84.5,y:G,k:4},{x:108.3,y:16,k:3});
   L.foes.push({t:'cat',x:14,y:G,r:[10,17]},{t:'wasp',x:29,y:14},{t:'wasp',x:45,y:19},{t:'plant',x:58.6,y:G},{t:'cat',x:66,y:G,r:[64.5,68.5]},{t:'plant',x:79,y:G},{t:'wasp',x:78,y:13},{t:'cat',x:85,y:18,r:[79,87]},{t:'plant',x:90,y:G},{t:'wasp',x:102,y:15},{t:'cat',x:111,y:G,r:[106,116]});
+  L.extra=[{t:'cat',x:24,y:22,r:[21,27]},{t:'wasp',x:64,y:14},{t:'wasp',x:112,y:14}];
   L.row(23,6,7,8,49,50,75,76,77,81,82).row(19,24,25).row(17,28,29).row(15,24).row(19,37,38,39,40).row(20,61,62,63).row(14,49,50).row(16,71,72,73).row(15,76,77).row(19,95,96,97,98).row(21,103).row(19,107).row(17,104).row(15,107);
   L.pups.push({x:30,y:17,t:'arancina'},{x:85.8,y:23,t:'cannolo'},{x:67,y:23,t:'hammer'});
   L.flags.push({x:32,y:G},{x:55,y:G},{x:89,y:G});L.exit={x:116.5,y:G,gate:1};
@@ -57,7 +59,7 @@ scala(){const L=new GameMap('scala','LA SCALA','scala',18,32);const F=i=>29-i*5;
   for(let i=1;i<=4;i++)i&1?L.box(12,F(i),5,1):L.box(1,F(i),5,1);
   for(let i=0;i<4;i++){const r=!(i&1);L.stairs.push({x0:(r?6:12)*T,y0:F(i)*T,x1:(r?12:6)*T,y1:F(i+1)*T})}
   const D=(x,f,id,n,need)=>L.doors.push({x:x*T,y:F(f)*T,id,n,need});
-  D(2,0,'androne','ANDRONE');D(4.6,0,'giardino','GIARDINO','androne');D(15.4,0,null,'PORTINERIA');
+  D(2,0,'androne','ANDRONE');D(4.6,0,'giardino','GIARDINO','androne');D(15.4,0,'shop','PORTINERIA');L.doors.push({x:12.8*T,y:29*T,id:'map',n:'MAPPA',board:1});
   D(13.4,1,null,'NONNA');D(15.8,1,null,'MUSICISTA');D(2,2,null,'ALLAGATO');D(4.6,2,null,'INT. 4');D(13.4,3,null,'AL BUIO');D(15.8,3,null,'ATTICO');D(3.2,4,'facciata','FACCIATA');
   L.signs.push({x:8.6,y:29,s:'SU: SALI LE RAMPE\n'+(isMobile?'B':'X')+': APRI LE PORTE'});
   L.lights=[[9,26.5],[14.6,20.6],[3.4,15.6],[14.6,10.6],[3.4,5.6],[9,3]].map(([x,y])=>({x,y}));

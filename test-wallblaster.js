@@ -88,6 +88,15 @@ function explore([id, sel, liftOn]) {
     ok((await st()).startsWith('idone'), 'uscita -> risultati'); await p.keyboard.press('Enter'); await sleep(300); ok(await st() === 'inside:scala', 'ritorno alla scala');
     await p.evaluate(() => { P.x = world.doors[1].x - 5; }); await p.keyboard.press('x'); await sleep(400); ok(await st() === 'inside:giardino', 'giardino sbloccato');
     await p.reload(); await sleep(400); ok(await p.evaluate(() => save.done.androne > 0 && save.coins === 7), 'salvataggio dopo ricarica');
+    // negozio, mappa, difficoltà
+    await p.evaluate(() => { selDiff = 1; selChar = 0; save.coins = 50; enterHub(); P.x = world.doors.find(d => d.id === 'shop').x - 5; }); await p.keyboard.press('x'); await sleep(150);
+    ok(await p.evaluate(() => state) === 'shop', 'la portineria apre il negozio'); await p.keyboard.press('x'); await sleep(100); await p.keyboard.press('x'); await sleep(100);
+    ok(await p.evaluate(() => save.coins === 10 && save.up.vita === 1 && lives === 4), 'acquisto: una sola volta, monete scalate, vita aggiunta'); await p.keyboard.press('Escape'); await sleep(100);
+    await p.keyboard.press('m'); await sleep(100); ok(await p.evaluate(() => state) === 'map', 'la mappa si apre'); await p.keyboard.press('ArrowUp'); await sleep(100); await p.keyboard.press('x'); await sleep(100); ok(await p.evaluate(() => state) === 'map', 'livello non costruito: non si entra'); await p.keyboard.press('ArrowDown'); await sleep(100);
+    await p.keyboard.press('x'); await sleep(500); ok(await st() === 'inside:giardino', 'dalla mappa si entra nella giungla');
+    const df = await p.evaluate(() => { save.up = {}; const r = [0, 1, 2].map(d => { selDiff = d; enterHub(); const l = lives; enterLevel('giardino'); return [l, world.foes.length, world.flags.length, world.par]; }); selDiff = 1; return r; });
+    ok(JSON.stringify(df.map(d => d[0])) === '[5,3,2]' && df[0][1] < df[1][1] && df[1][1] < df[2][1] && df[2][2] === 1 && df[0][3] > df[1][3] && df[1][3] > df[2][3], 'difficoltà (vite, nemici, bandiere, tempo): ' + JSON.stringify(df));
+    ok(await p.evaluate(() => { save.up = { casco: 1 }; enterLevel('androne'); P.inv = 0; const l = lives; hurt(1); const a = lives; P.inv = 0; hurt(1); const r = a === l && lives === l - 1; save.up = {}; return r; }), 'il casco para solo il primo colpo');
     // facciata originale
     await p.evaluate(() => enterFacade()); await sleep(300); await p.keyboard.press('Enter'); await sleep(4000);
     ok(await p.evaluate(() => (state === 'play' || state === 'intro') && P.h === 16), 'facciata: si gioca con le misure originali');

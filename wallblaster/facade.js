@@ -14,9 +14,9 @@ const CHARS=[
 ];
 function cName(i){return CHARS[i].cn||CHARS[i].name}
 const DIFF=[
-  {name:'FACILE',col:'#40A020',timeMul:1.4,obsRateMul:1.5,obsSpdMul:0.75,desc:'Più tempo, meno ostacoli'},
-  {name:'NORMALE',col:'#D89020',timeMul:1.0,obsRateMul:1.0,obsSpdMul:1.0,desc:'Esperienza bilanciata'},
-  {name:'DIFFICILE',col:'#D04020',timeMul:0.7,obsRateMul:0.6,obsSpdMul:1.3,desc:'Meno tempo, più pericoli!'},
+  {name:'FACILE',col:'#40A020',timeMul:1.4,obsRateMul:1.5,obsSpdMul:0.75,desc:'5 vite, meno nemici'},
+  {name:'NORMALE',col:'#D89020',timeMul:1.0,obsRateMul:1.0,obsSpdMul:1.0,desc:'3 vite, equilibrata'},
+  {name:'DIFFICILE',col:'#D04020',timeMul:0.7,obsRateMul:0.6,obsSpdMul:1.3,desc:'2 vite, stelle rosse!'},
 ];
 let selDiff=1;
 const LVLS=[
@@ -257,7 +257,7 @@ function updatePups(){for(let i=pups.length-1;i>=0;i--){const p=pups[i];p.life--
 function applyPup(p){AU.pwup();sparkType(p.x+6,p.y+6,'#F8D800',8,'star');sparkType(p.x+6,p.y+6,'#FFF',4,'confetti');doFlash('#F8D800',3);
   switch(p.t){case'coffee':P.spd=2.2;P.spdBoostT=480;floatText(p.x,p.y-8,'VELOCE!','#F8A800');break;
   case'helmet':P.inv=500;floatText(p.x-4,p.y-8,'SCUDO!','#F0D020');break;
-  case'arancina':lives=Math.min(lives+1,6);floatText(p.x,p.y-8,'+1 VITA','#40E040');break;
+  case'arancina':lives=Math.min(lives+1,Math.max(6,maxLives()));floatText(p.x,p.y-8,'+1 VITA','#40E040');break;
   case'cannolo':score+=500;floatText(p.x,p.y-8,'+500','#F878F8');break;
   case'hammer':hammerCount=Math.min(hammerCount+3,9);floatText(p.x-4,p.y-8,'+3 MART','#C0C0C0');break}}
 
