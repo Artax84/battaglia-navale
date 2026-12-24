@@ -35,7 +35,7 @@ function drawShop(){const b=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(x,y,w,h)};
 
 // Celle della mappa: quelle senza id sono livelli non ancora costruiti
 const ROOMS=[
-  {n:'TETTO',x:8,y:36,w:136,h:26},{id:'buio',need:'allagato',n:'AL BUIO',x:8,y:66,w:67,h:38},{id:'lusso',need:'buio',n:'DI LUSSO',x:77,y:66,w:67,h:38},
+  {id:'tetto',need:'lusso',n:'TETTO',x:8,y:36,w:136,h:26},{id:'buio',need:'allagato',n:'AL BUIO',x:8,y:66,w:67,h:38},{id:'lusso',need:'buio',n:'DI LUSSO',x:77,y:66,w:67,h:38},
   {id:'allagato',need:'nonna',n:'ALLAGATO',x:8,y:108,w:67,h:38},{id:'scatoloni',need:'allagato',n:'SCATOLONI',x:77,y:108,w:67,h:38},{id:'nonna',need:'giardino',n:'NONNA',x:8,y:150,w:67,h:38},{id:'musicista',need:'nonna',n:'MUSICISTA',x:77,y:150,w:67,h:38},
   {id:'androne',n:'ANDRONE',x:8,y:192,w:67,h:38},{id:'shop',n:'PORTINERIA',x:77,y:192,w:67,h:38},
   {id:'facciata',n:'FACCIATA',x:147,y:66,w:50,h:80},{id:'stagno',need:'giardino',n:'STAGNO',x:147,y:150,w:50,h:38},{id:'giardino',n:'GIUNGLA',x:147,y:192,w:50,h:38,need:'androne'}];

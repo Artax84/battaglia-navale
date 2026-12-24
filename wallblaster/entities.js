@@ -3,7 +3,7 @@
 // Stati: 'inside' (gioco e scala), 'iover' (sconfitta), 'idone' (livello finito)
 // ============================================================
 const SAVE_KEY='wb.save.v1';let save={done:{},hard:{},up:{},boss:{},coins:0};
-try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(s&&typeof s.done==='object'&&s.done)save.done=s.done;for(const k of['hard','up','boss'])if(s&&s[k]&&typeof s[k]==='object')save[k]=s[k];if(Number.isFinite(s&&s.coins))save.coins=s.coins}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(s&&typeof s.done==='object'&&s.done)save.done=s.done;if(s&&s.fine)save.fine=1;for(const k of['hard','up','boss'])if(s&&s[k]&&typeof s[k]==='object')save[k]=s[k];if(Number.isFinite(s&&s.coins))save.coins=s.coins}catch(e){}
 function startHammers(){return 3+2*owned('martelli')}
 function writeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
 let lvT=0,lvCoins=0,startScore=0,bubble=null,res=null,resT=0,leaves2=[];
@@ -39,6 +39,8 @@ function hurt(kx,force){if((P.inv>0&&!force)||state!=='inside')return;
   if(lives<=0){state='iover';resT=0;AU.stop();AU.over();saveHi()}}
 function setCrouch(v){if(v===P.crouch)return;if(!v){const x0=Math.floor((P.x+1)/T),x1=Math.floor((P.x+P.w-1)/T),y=Math.floor((P.y+P.h-P.normH)/T);if(world.solid(x0,y)||world.solid(x1,y))return}
   const f=P.y+P.h;P.crouch=v;P.h=v?P.crouchH:P.normH;P.y=f-P.h}
+// Raffiche: 2 secondi di vento ogni 5, annunciate dalle scie
+function windAt(L,x){if(!L.wind)return 0;for(const w of L.wind)if(x>w.x*T&&x<(w.x+w.w)*T&&(lvT+w.ph)%320>200)return w.f;return 0}
 function updateHero(L){const h=P;if(h.ride&&moverOff(h.ride))h.ride=null;h.ride&&(h.x+=h.ride.dx,h.y=h.ride.y-h.h);
   if(h.inv>0)h.inv--;if(h.swingCd>0)h.swingCd--;if(h.spdBoostT>0&&--h.spdBoostT===0)h.spd=1.4;
   if(h.stun>0){h.stun--;h.st='hit';h.vy+=GRAV;moveBody(L,h,h.vx,Math.min(h.vy,5));h.vx*=.94;return}
@@ -75,7 +77,8 @@ function updateHero(L){const h=P;if(h.ride&&moverOff(h.ride))h.ride=null;h.ride&
   if(drop){h.jbuf=0;h.y+=2;h.vy=1;h.coyote=0;moveBody(L,h,0,2,true)}
   else if(h.jbuf>0&&h.coyote>0&&!h.crouch){h.vy=-3.6*jm;h.onG=false;h.coyote=0;h.jbuf=0;h.jumping=true;AU.jump();sparkType(cxh(),feet(),'#e8dcc8',3,'dust')}
   if(h.jumping&&h.vy<-1.4&&!jheld&&!tState.a){h.vy*=.6;h.jumping=false} // salto più basso se rilasci
-  h.vy=Math.min(h.vy+GRAV,5.2);const vy0=h.vy,wasG=h.onG;moveBody(L,h,h.vx,h.vy);if(h.onG)h.jumping=false;
+  h.vy=Math.min(h.vy+GRAV,5.2);const vy0=h.vy,wasG=h.onG,wd=windAt(L,cxh());moveBody(L,h,h.vx+wd*(h.crouch?.2:1),h.vy);
+  if(h.ride&&h.ride.kind==='panni'){h.ride.sq=10;h.ride=null;h.onG=false;h.vy=-6.5;h.jumping=false;h.coyote=0;AU.jump()}if(h.onG)h.jumping=false;
   if(h.onG&&!wasG&&vy0>3)sparkType(cxh(),feet(),'#e8dcc8',4,'dust');
   h.st=h.crouch?'crouch':!h.onG?(h.vy<.3?'jump':'fall'):Math.abs(h.vx)>.25?'run':'idle';
   if(!h.onG&&h.swingCd<=0)for(const s of L.swings){const a=Math.sin(s.a)*s.amp,ex=s.x+Math.sin(a)*s.len,ey=s.y+Math.cos(a)*s.len;if(Math.hypot(ex-cxh(),ey-h.y-4)<17){h.swing=s;h.jbuf=0;AU.sel();break}}
@@ -210,6 +213,7 @@ function drawInside(){const L=world,vh=viewH();cx.save();cx.beginPath();cx.rect(
   for(const f of L.flags)if(vis(f.x))blit(ITEM.flag[f.on?1:0],f.x+5,f.y+1);
   for(const m of L.movers)if(vis(m.x)){if(m.kind==='lily'){if(L.theme==='giardino')blit(ITEM.lily,m.x+m.w/2,m.y+6);else{const b=(a,c,w,h,f)=>{cx.fillStyle=f;cx.fillRect(m.x+a,m.y+c,w,h)};b(0,-1,m.w,7,'#8c2840');b(1,0,m.w-2,5,'#f86088');for(let i=3;i<m.w-3;i+=8)b(i,0,4,5,'#fff0f0');b(1,0,m.w-2,1,'#ffd0d8')}}
     else if(m.kind==='plat');
+    else if(m.kind==='panni'){const q=m.sq>0?m.sq--*.7:0;for(const a of[-3,m.w+1]){cx.fillStyle='#484858';cx.fillRect(m.x+a,m.y-8,2,40)}for(let i=0;i<m.w;i++){const y=m.y+Math.sin(i/m.w*Math.PI)*(3+q);cx.fillStyle='#e8e0d0';cx.fillRect(m.x+i,y,1,1.5);const c=Math.floor(i/12);if(i%12<10){cx.fillStyle=['#f8f4ff','#58a0d8','#f06878','#f8d860'][c%4];cx.fillRect(m.x+i,y+1.5,1,16+c%2*4+Math.sin(frame*.1+i*.3));if(i%12<2){cx.fillStyle='rgba(255,255,255,.5)';cx.fillRect(m.x+i,y+1.5,1,14)}}}}
     else if(m.kind==='beat'){const off=moverOff(m),c=m.ph>0?['#e04890','#ff90c8']:['#3098d8','#90e0ff'],go=m.dir*m.ph<0||m.wait<24;if(off){cx.strokeStyle=c[0];cx.globalAlpha=.55;cx.lineWidth=1;cx.strokeRect(m.x+.5,m.y+.5,m.w-1,6);cx.globalAlpha=1}else if(!go||frame%6<4){cx.fillStyle='#140c1c';cx.fillRect(m.x-1,m.y-1,m.w+2,9);cx.fillStyle=c[0];cx.fillRect(m.x,m.y,m.w,7);cx.fillStyle=c[1];cx.fillRect(m.x,m.y,m.w,2);for(let i=4;i<m.w-3;i+=8){cx.fillStyle='#fff';cx.fillRect(m.x+i,m.y+3,3,2)}}}
     else if(m.kind==='crumble'){const X=m.x+(m.t>0&&!m.off?(frame&2)-1:0),b=(a,c,w,h,f)=>{cx.fillStyle=f;cx.fillRect(X+a,m.y+c,w,h)};if(!m.off||m.y<m.y0+220){b(-.5,-.5,m.w+1,17,'#5c3c20');b(0,0,m.w,16,m.t>20?'#d08850':'#c49860');b(0,0,m.w,1.5,'#f0d098');b(m.w/2-2,0,4,16,'#e0c088');b(3,9,6,4,'#fff0d8');if(m.t>12&&!m.off){b(6,2,1,9,'#5c3c20');b(m.w-9,3,1,8,'#5c3c20')}}}
     else{for(const a of[8,m.w-9]){cx.fillStyle='#282830';cx.fillRect(m.x+a,m.y0-70,1.5,m.y-m.y0+70)}const b=(a,c,w,h,f)=>{cx.fillStyle=f;cx.fillRect(m.x+a,m.y+c,w,h)};b(1,-44,m.w-2,4,'#505868');b(2,-40,2,40,'#788090');b(m.w-4,-40,2,40,'#788090');b(4,-40,m.w-8,40,m.on?'rgba(255,230,150,.16)':'rgba(0,0,0,.28)');b(0,0,m.w,7,'#303440');b(0,0,m.w,2,'#c8d0dc');for(let i=0;i<m.w;i+=8){b(i,3,4,3,'#f0c020')}b(m.w/2-3,-43,6,2,m.on?'#58f070':'#f04030')}}
@@ -227,6 +231,7 @@ function drawInside(){const L=world,vh=viewH();cx.save();cx.beginPath();cx.rect(
   // acqua ed erba davanti ai personaggi
   const x0=Math.max(0,Math.floor(cam.x/T)),x1=Math.min(L.w,x0+15),y0=Math.max(0,Math.floor(cam.y/T)),y1=Math.min(L.h,y0+24);
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(L.g[y][x]==='~'){const lq=STYLE[L.theme].liq||['rgba(40,130,150,.72)','rgba(20,80,110,.88)','#c8f4f0'],top=L.at(x,y-1)!=='~',X=x*T,Y=y*T;cx.fillStyle=top?lq[0]:lq[1];for(let i=0;i<16;i+=2){const w=top?Math.sin((X+i)*.12+frame*.06)*1.5+3:0;cx.fillRect(X+i,Y+w,2,16-w);if(top){cx.fillStyle=lq[2];cx.fillRect(X+i,Y+w,2,1);cx.fillStyle=lq[0]}}if((x*7+y*5+(frame>>4))%9<2){cx.fillStyle='rgba(180,240,240,.5)';cx.fillRect(X+3+(frame>>3)%8,Y+9,6,1)}}
+  if(L.wind)for(const w of L.wind){const k=(lvT+w.ph)%320;if(k>165)for(let i=0;i<(k>200?16:5);i++){const a=(i*61+frame*(k>200?4.5:2))%(w.w*T),X=(w.f>0?w.x*T+a:(w.x+w.w)*T-a);cx.fillStyle='rgba(255,255,255,.45)';cx.fillRect(X,cam.y+50+(i*47)%230+Math.sin(a*.05)*4,14,1)}}
   if(L.flood)drawFlood(L);
   for(const g of L.grass)for(let i=0;i<g.w*T;i+=2){const X=g.x*T+i,Y=g.y*T;if(!vis(X,4))continue;const near=Math.abs(X-P.x-5)<10&&Math.abs(P.y+P.h-Y)<4,h=15+((i*37)%9),s=Math.sin(frame*.04+i*.3)*1.5+(near?Math.sign(X-P.x-5)*2:0);cx.fillStyle=i%6?'#2c7038':'#48983c';cx.fillRect(X,Y-h*.6,1.5,h*.6);cx.fillStyle=i%4?'#58a840':'#98d858';cx.fillRect(X+s,Y-h,1.5,h*.45)}
   for(const l of leaves2){cx.fillStyle=l.p>3?'#d8c850':'#88b848';cx.fillRect(l.x,l.y,3,1.5)}
@@ -240,7 +245,7 @@ function drawInside(){const L=world,vh=viewH();cx.save();cx.beginPath();cx.rect(
   cx.restore();
   if(L.par3)tileX(L.par3,cam.x*1.35,vh-46+((L.h*T-vh)-cam.y)*.5);
   if(flashLife>0){cx.globalAlpha=flashLife/12;cx.fillStyle=flashColor;cx.fillRect(0,0,W,vh);cx.globalAlpha=1}
-  cx.restore();drawInsideHUD(L)}
+  cx.restore();if(L.hub)drawTicker();drawInsideHUD(L)}
 function icon(c,x,y,s=1){cx.drawImage(c,x,y,c.width/2*s,c.height/2*s)}
 function drawInsideHUD(L){cx.fillStyle='#140c1c';cx.fillRect(0,0,W,L.hub?15:26);cx.fillStyle='#302840';cx.fillRect(0,0,W,L.hub?14:25);cx.fillStyle='#5c5078';cx.fillRect(0,0,W,1);
   if(lives<=6)for(let i=0;i<lives;i++)icon(ITEM.heart,3+i*10,3);else{icon(ITEM.heart,3,3);ptxt('*'+lives,14,4)}if(P.shield)icon(ITEM.helmet,128,2,.8);

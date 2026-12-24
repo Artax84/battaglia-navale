@@ -100,6 +100,10 @@ function paintDecor(g,L){for(const d of L.decor){const x=d.x*32,y=d.y*32;switch(
   case'statue':R(g,x,y-26,40,26,'#b8a89c');R(g,x,y-26,40,4,'#fff4e8');R(g,x+12,y-66,16,40,'#e8e0d8');R(g,x+12,y-66,5,40,'#fff');R(g,x+8,y-60,24,8,'#e8e0d8');R(g,x+14,y-80,12,14,'#f4ece4');R(g,x+22,y-78,4,12,'#b8aca4');break;
   case'chandelier':R(g,x+30,d.top*32,2,40,'#a07828');for(let i=0;i<7;i++){const X=x+i*10,Y=d.top*32+40+Math.abs(3-i)*-4;R(g,X,Y,4,10,'#fff4c0');R(g,X-1,Y+10,6,3,'#e0b040');R(g,X+1,Y+14,2,6,'#d8f0f8')}R(g,x,d.top*32+50,64,3,'#e0b040');break;
   case'bed':R(g,x,y-60,8,60,'#50301c');R(g,x+8,y-34,112,24,d.c||'#5870a8');R(g,x+8,y-34,112,4,'#a0b8e0');R(g,x+10,y-46,30,14,'#f0f0e8');R(g,x+116,y-40,8,40,'#50301c');R(g,x+8,y-10,108,5,'#50301c');break;
+  case'antenna':R(g,x+10,y-110,4,110,'#383848');R(g,x+10,y-110,1,110,'#9898b0');for(let i=0;i<5;i++)R(g,x-10+i*3,y-106+i*12,44-i*6,3,'#484860');break;
+  case'dish':R(g,x+14,y-30,4,30,'#404050');g.fillStyle='#707088';g.beginPath();g.ellipse(x+16,y-40,20,16,-.5,0,7);g.fill();g.fillStyle='#e8e4f0';g.beginPath();g.ellipse(x+14,y-42,17,13,-.5,0,7);g.fill();R(g,x+2,y-58,3,18,'#404050');break;
+  case'tank':R(g,x,y-52,52,46,'#28507c');R(g,x+2,y-50,48,42,'#4888c0');R(g,x+5,y-50,8,42,'#90c8f0');for(let i=0;i<3;i++)R(g,x,y-40+i*13,52,2,'#28507c');R(g,x+4,y-6,8,6,'#404050');R(g,x+40,y-6,8,6,'#404050');break;
+  case'hut':R(g,x,y-110,76,110,'#c8a08c');R(g,x,y-110,8,110,'#e8c8b0');R(g,x-6,y-118,88,10,'#8c4030');R(g,x-6,y-118,88,3,'#d87858');break;
   case'tree':{const r=seeded(d.x*31),top=d.top*32,w=d.w||30;for(let Y=top;Y<y;Y+=2){const k=(Y-top)/(y-top),q=w*(.75+.5*k*k*k),s=Math.sin(Y*.021+d.x)*5;R(g,x-q/2+s,Y,q,2,'#4c3020');R(g,x-q/2+s+3,Y,q*.45,2,'#7c5434');R(g,x-q/2+s+5,Y,q*.14,2,'#a47848');if(r()<.4)R(g,x-q/2+s+r()*q*.8,Y,2,6,'#341f18');if(r()<.12)R(g,x-q/2+s+2,Y,5+r()*6,3,'#5c9440')}
     for(let i=0;i<9;i++)leaves(g,x+(r()-.5)*170,top+(r()-.6)*70,34+r()*26,22+r()*16,['#2c7440','#3c8c44','#58a048'][i%3],r,150);break}
 }}}
@@ -126,9 +130,9 @@ function paintSolids(L,g,rnd){const sy=STYLE[L.theme],st=sy.s||['#8c8290','#8478
     if(c==='^'){for(let k=0;k<5;k++){let a=X+2+k*6,b=Y+31;for(let i=0;i<14;i++){R(g,a,b,3,2,k&1?'#5c3850':'#7c4c5c');if(i%4===2){R(g,a-2,b,2,1,'#e8c8b8');R(g,a+3,b-1,2,1,'#e8c8b8')}a+=Math.sin(i*.6+k*2+x)*2.4;b-=2}}}
   }}
 function paintLevel(L,dmg=1){const c=mk(L.w*32,L.h*32),g=c.g,rnd=seeded(L.w*7+L.h);
-  if(L.theme==='giardino')paintGarden(L,g,rnd);else{paintInterior(L,g,rnd,dmg);paintDecor(g,L)}
+  if(L.theme==='tetto')paintDecor(g,L);else if(L.theme==='giardino')paintGarden(L,g,rnd);else{paintInterior(L,g,rnd,dmg);paintDecor(g,L)}
   paintSolids(L,g,rnd);for(const l of L.lights)if(!l.off)lampAt(g,l.x*32,l.y*32);L.art=c;
-  if(L.theme==='giardino'&&!L.par1)gardenParallax(L)}
+  if(L.theme==='tetto')roofParallax(L);if(L.theme==='giardino'&&!L.par1)gardenParallax(L)}
 let GP=null; // sfondi della giungla: si disegnano una volta sola
 function gardenParallax(L){const r=seeded(5);
   // 1: il palazzo visto dal giardino, nella foschia
@@ -151,6 +155,7 @@ function tileX(c,ox,y){const w=c.width/2;let x=-(((ox%w)+w)%w);for(;x<W;x+=w)cx.
 function drawBack(L){const vh=viewH(),k=L.h*T>vh?cam.y/(L.h*T-vh):1;
   if(L.theme==='giardino'){tileX(L.par1,cam.x*.15,-k*20);tileX(L.par2,cam.x*.45,-k*12);
     cx.save();cx.globalCompositeOperation='lighter';for(let i=0;i<4;i++){const x=((i*90-cam.x*.3)%360+360)%360-80,a=.07+.03*Math.sin(frame*.015+i*2);cx.fillStyle=`rgba(255,240,160,${a})`;cx.beginPath();cx.moveTo(x+60,0);cx.lineTo(x+92,0);cx.lineTo(x+20,vh);cx.lineTo(x-40,vh);cx.fill()}cx.restore()}
+  else if(L.theme==='tetto'){cx.drawImage(L.par1,0,-k*20,W,380);tileX(L.par2,cam.x*.3,-k*24)}
   else{cx.fillStyle='#181420';cx.fillRect(0,0,W,H)}}
 function drawArt(L){const x=Math.round(cam.x*2),y=Math.round(cam.y*2),vh=viewH();const sx=Math.max(0,x),sy=Math.max(0,y),w=Math.min(W*2,L.art.width-sx),h=Math.min(vh*2,L.art.height-sy);
   if(w>0&&h>0)cx.drawImage(L.art,sx,sy,w,h,(sx-x)/2,(sy-y)/2,w/2,h/2)}

@@ -42,7 +42,7 @@ function explore([id, sel, liftOn]) {
   const maps = async () => {
     const jobs = [];
     for (const [id, lift] of [['androne', 1], ['giardino', 0], ['scala', 0]]) for (const c of [2, 4]) jobs.push([id, c, lift]);
-    for (const id of ['stagno', 'nonna', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso']) jobs.push([id, 2, 0]);
+    for (const id of ['stagno', 'nonna', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'tetto']) jobs.push([id, 2, 0]);
     jobs.push(['androne', 2, 0]);
     // Ogni mappa in un browser suo, quattro alla volta: sono indipendenti
     const work = async () => { for (let a; (a = jobs.shift());) { const x = await pw.chromium.launch();
@@ -69,7 +69,7 @@ function explore([id, sel, liftOn]) {
           if (k === 'b_ispettore') { const s = b.stamps.find(s => s.st === 'stuck'); if (s) { P.x = s.x - 15; P.y = FY - P.h; bossAct(world); } }
           if (k === 'b_ammin' && b.items.length) { P.x = b.items[0].x - 5; P.y = b.items[0].y - 11; }
           if (k === 'b_gatto') { P.x = b.x < 144 ? 230 : 40; P.y = FY - P.h - 60; } });
-        o.sconfitto = b.st === 'dead'; o.fasi = phases.size === 3; const c0 = save.coins; run(400, () => state === 'idone'); o.premio = state === 'idone' && save.coins > c0 && save.boss[k] === 2; for (let i = 0; i < 90; i++) render(); resT = 99; afterResult(); o.scala = world.id === 'scala'; return o; }, k);
+        o.sconfitto = b.st === 'dead'; o.fasi = phases.size === 3; const c0 = save.coins; run(400, () => state === 'idone'); o.premio = state === 'idone' && save.coins > c0 && save.boss[k] === 2; for (let i = 0; i < 90; i++) render(); resT = 99; afterResult(); o.dopo = k === 'b_ammin' ? state === 'finale' : world.id === 'scala'; if (k === 'b_ammin') { for (let i = 0; i < 40; i++) { finT += 40; run(1); render(); } finT = FIN_L + 80; key.Enter = true; update(); key.Enter = false; o.finale = world.id === 'scala' && save.fine === 1; } return o; }, k);
       ok(Object.values(r).every(Boolean), 'boss ' + k + ' ' + JSON.stringify(r));
     }
     ok(await p.evaluate(() => { save.boss = {}; save.done = { androne: 2 }; enterRoom('androne'); const a = world.id; save.boss = { b_portiere: 2 }; enterRoom('androne'); return a === 'b_portiere' && world.id === 'androne'; }), 'boss in sospeso: la porta riporta da lui');
@@ -135,6 +135,8 @@ function explore([id, sel, liftOn]) {
       at('buio', 28, 21); const d = world.dark.length; finishAct(world, world.fix[0]); r.luce = world.dark.length === d - 1;
       at('scatoloni', 34.4, 21); P.y = 21 * 16 - P.h - 1; r.crollo = until(90, () => world.movers[0].off); r.rinasce = until(200, () => !world.movers[0].off && world.movers[0].y === 336); return r; });
     for (const k in hz) ok(hz[k], 'pericolo: ' + k);
+    ok(await p.evaluate(() => { let n = 0; for (let i = 0; i < 1300; i++) { if (!i) startTour(); update(); if (i % 20 === 0) render(); n += state === 'demo'; } return n > 1200 && state === 'title'; }), 'demo: visita ai livelli e ritorno al titolo');
+    ok(await p.evaluate(() => { enterLevel('tetto'); world.foes = []; P.x = 40 * 16; P.y = 15 * 16 - P.h; lvT = 201; const x = P.x; for (let i = 0; i < 40; i++) update(); const v = P.x < x - 10; P.x = 29.5 * 16; P.y = 19 * 16; P.vy = 0; let top = 999; for (let i = 0; i < 90; i++) { update(); top = Math.min(top, P.y + P.h); } return v && top < 15 * 16; }), 'tetto: vento e panni');
     // facciata originale
     await p.evaluate(() => enterFacade()); await sleep(300); await p.keyboard.press('Enter'); await sleep(4000);
     ok(await p.evaluate(() => (state === 'play' || state === 'intro') && P.h === 16), 'facciata: si gioca con le misure originali');

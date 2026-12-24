@@ -115,7 +115,7 @@ function launchStamp(s){s.st='fly';s.y-=8;s.rot=0;AU.hammer();hitStop=3;sparkTyp
 function bossAct(L){const b=L.boss;if(!b)return false;const s=b.stamps.find(s=>s.st==='stuck'&&Math.abs(s.x-P.x-5)<28&&Math.abs(P.y+P.h-FY)<20);if(!s)return false;P.actT=10;P.actMaxT=10;P.actRef=null;P.face=s.x>P.x?1:-1;launchStamp(s);return true}
 function bossFix(L){const b=L.boss;if(!b||b.k!=='b_idraulico')return;b.inv=0;bSay(b,'MA ERA QUASI ROTTO!',70);const g=b.gone;b.gone=false;if(g)b.x=P.x<AW*T/2?15*T:3*T;bossHit(b);if(b.st!=='dead'&&g)b.gone=true}
 function finishBoss(L){const prize=[20,30,60][selDiff];lvCoins+=prize;score+=2000;save.boss[L.id]=Math.max(save.boss[L.id]||0,selDiff+1);save.coins+=lvCoins;writeSave();res={boss:true,prize:lvCoins};saveHi();state='idone';resT=0;AU.win()}
-function afterResult(){const k=BOSS_OF[world.id];if(!world.boss&&k&&!save.boss[k])enterBoss(k);else enterHub(world.from||world.id)}
+function afterResult(){if(world.id==='b_ammin'){startFinale();return}const k=BOSS_OF[world.id];if(!world.boss&&k&&!save.boss[k])enterBoss(k);else enterHub(world.from||world.id)}
 function enterBoss(k){lives=maxLives();hammerCount=Math.max(hammerCount,startHammers());enterLevel(k)}
 // Livello finito ma boss ancora in piedi: la porta porta da lui
 function enterRoom(id){const k=BOSS_OF[id];if(k&&save.done[id]&&!save.boss[k])enterBoss(k);else enterLevel(id)}

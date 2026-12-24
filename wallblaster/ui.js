@@ -251,6 +251,7 @@ function drawCars(){for(const c of cars){
 
 // === ATTRACT MODE (MAME-style demo) ===
 let isDemo=false;
+let demoN=0;
 function startDemo(){isDemo=true;state='demo';selChar=Math.floor(Math.random()*6);selDiff=1;curLvl=1+Math.floor(Math.random()*2);score=0;lives=3;hammerCount=1;buildLevel();demoT=0;AU.stop()}
 function demoAI(){
   for(const k of ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyX','Space'])key[k]=false;
@@ -284,7 +285,7 @@ function update(){inputUp();frame++;switch(state){
   case'title':titleIdle++;
     if(jp.KeyC)toggleCRT();
     if(jp.Enter||jp.Space){AU.init();state='select';titleIdle=0;AU.titleM()}
-    else if(titleIdle>600)startDemo();
+    else if(titleIdle>600){tour=0;demoN++&1?startDemo():startTour()}
     break;
   case'select':if(jp.ArrowLeft){selChar=(selChar+5)%6;AU.sel()}if(jp.ArrowRight){selChar=(selChar+1)%6;AU.sel()}if(jp.ArrowUp||jp.ArrowDown){selDiff=(selDiff+(jp.ArrowUp?2:1))%3;AU.sel()}if(jp.KeyN){startNaming(selChar)}if(jp.Enter||jp.Space){isDemo=false;confirmSelect()}break;
   case'naming':break;
@@ -298,7 +299,8 @@ function update(){inputUp();frame++;switch(state){
   case'idone':updateParts();if(resT>70&&(jp.Enter||jp.Space||jp.KeyX))afterResult();break;
   case'iover':updateParts();if(resT>30){if(jp.Enter||jp.Space||jp.KeyX)retryInside();else if(jp.Escape)leaveInside()}break;
   case'pause':if(pausePrev==='inside'&&jp.KeyQ){leaveInside();break}if(jp.KeyP||jp.Escape||jp.Enter){togglePause()}break;
-  case'demo':demoT++;
+  case'finale':updateFinale();break;
+  case'demo':if(tour){updateTour();break}demoT++;
     if(hitStop>0){hitStop--;updateParts();break}
     demoAI();runWorld();
     if(state!=='demo'||demoT>1800)exitDemo();
@@ -311,8 +313,9 @@ function render(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   const shY=screenShake>0?(Math.random()-.5)*screenShake*2:0;
   if(screenShake>0){cx.save();cx.translate(Math.round(shX),Math.round(shY))}
   if(state==='inside'||state==='idone'||state==='iover'||(state==='pause'&&pausePrev==='inside')){drawInside();if(state==='idone')drawResult();else if(state==='iover')drawInsideOver();else if(state==='pause')drawInsidePause();drawTouchUI()}
+  else if(state==='demo'&&tour)drawTour();
   else switch(state){
-  case'shop':drawShop();break;case'map':drawMap();break;
+  case'finale':drawFinale();break;case'shop':drawShop();break;case'map':drawMap();break;
   case'title':drawTitle();break;case'select':case'naming':drawSelect();break;
   case'intro':drawSky();drawPalazzo();drawScafs();drawCars();drawIntro();break;
   case'play':drawSky();drawPalazzo();drawScafs();drawNPCs();drawPups();drawObs();drawHammers();drawPlayer();drawParts();drawCars();drawHUD();drawTouchUI();break;
