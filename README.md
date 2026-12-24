@@ -75,12 +75,14 @@ il palazzo prima che ti beccano! Platform in pixel art stile cabinato MAME
 - In locale: **http://localhost:3000/wallblaster.html**
 - Online: aggiungi `/wallblaster.html` all'indirizzo del deploy
 
-**Dentro il palazzo (v3.0, in costruzione):** la scala condominiale collega le porte dei livelli.
+**Dentro il palazzo (v3.0):** la scala condominiale collega le porte dei livelli.
 Si giocano l'androne, i due livelli del giardino, sei appartamenti, il tetto e la facciata; ogni zona si chiude
 con un boss e, dopo l'Amministratore, c'è il finale. Gli avvisi condominiali sono nell'elenco `AVVISI` di
 `wallblaster/facade-art.js`. Comandi: frecce o WASD
 per muoversi, Spazio per saltare, X per riparare, salvare, aprire le porte e lanciare il martello.
 Nella scala, M (o la bacheca) apre la mappa e la portineria è il negozio dove spendere le monete.
+In due sulla stessa tastiera (tasto 2 nella scelta dei personaggi): G1 frecce, Spazio, X; G2 WASD, F salta, G agisce.
+Le vite sono in comune; la facciata resta per un giocatore.
 Tre difficoltà: cambiano vite, nemici, bandiere e tempo; in Difficile le stelle sono rosse.
 
 ---

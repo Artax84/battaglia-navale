@@ -137,6 +137,22 @@ function explore([id, sel, liftOn]) {
     for (const k in hz) ok(hz[k], 'pericolo: ' + k);
     ok(await p.evaluate(() => { let n = 0; for (let i = 0; i < 1300; i++) { if (!i) startTour(); update(); if (i % 20 === 0) render(); n += state === 'demo'; } return n > 1200 && state === 'title'; }), 'demo: visita ai livelli e ritorno al titolo');
     ok(await p.evaluate(() => { enterLevel('tetto'); world.foes = []; P.x = 40 * 16; P.y = 15 * 16 - P.h; lvT = 201; const x = P.x; for (let i = 0; i < 40; i++) update(); const v = P.x < x - 10; P.x = 29.5 * 16; P.y = 19 * 16; P.vy = 0; let top = 999; for (let i = 0; i < 90; i++) { update(); top = Math.min(top, P.y + P.h); } return v && top < 15 * 16; }), 'tetto: vento e panni');
+    // due giocatori
+    const c2 = await p.evaluate(() => { const r = {}, run = n => { for (let i = 0; i < n; i++) update(); }; clearKeys(); selChar = 0; sel2 = 3; setPlayers(2); save.done = {}; enterHub(); enterLevel('androne'); world.foes = []; world.haz = [];
+      r.partenza = heroes.length === 2 && P2.w === 10 && P2.ci === 3 && P === P1;
+      let a = P1.x, b = P2.x; key.ArrowRight = true; run(20); r.g1 = P1.x > a + 8 && Math.abs(P2.x - b) < 1; clearKeys(); run(10);
+      a = P1.x; b = P2.x; key.KeyD = true; run(20); r.g2 = P2.x > b + 8 && Math.abs(P1.x - a) < 1; clearKeys(); run(10);
+      key.KeyF = true; run(5); r.salto2 = P2.vy < 0 && P1.vy >= 0; clearKeys(); run(60); key.Space = true; run(5); r.salto1 = P1.vy < 0 && P2.vy >= 0; clearKeys(); run(60);
+      hammerCount = 3; const h = hammers.length; key.KeyG = true; run(2); r.martello2 = hammerCount === 2 && hammers.length === h + 1; clearKeys(); run(5);
+      const l = lives; for (const q of heroes) { q.inv = 0; use(q); hurt(1); } toP1(); r.vite = lives === l - 2; hitStop = 0; run(80);
+      leader = P1; P1.x = P2.x; P2.x += 330; P2.y -= 60; let back = false; for (let i = 0; i < 140; i++) { key.ArrowRight = i % 40 < 20; key.ArrowLeft = !key.ArrowRight; update(); if (i > 40 && Math.abs(P2.x - P1.x) < 60) back = true; } clearKeys(); r.rientro = back;
+      const f = world.fix[0]; f.done = false; for (const q of heroes) { Object.assign(q, { x: f.px + 3, y: f.py - q.h, onG: true, vx: 0, vy: 0, stun: 0, actT: 0, stair: null, onL: false, actRef: null }); } hitStop = 0; const n0 = score; key.KeyG = key.KeyX = true; run(2); clearKeys(); r.lavoro = heroes.filter(q => q.actRef === f).length === 1; run(200); r.riparato = f.done;
+      render(); lives = 1; P2.inv = 0; use(P2); P.shield = false; hurt(1); toP1(); r.fine = state === 'iover'; retryInside(); r.riprova = state === 'inside' && heroes.length === 2 && selChar === 0;
+      const st = {}; for (const id of Object.keys(LEVELS)) { enterLevel(id); let ok2 = true; for (let i = 0; i < 700 && state === 'inside'; i++) { lives = 9; key.KeyD = i % 90 < 60; key.KeyF = i % 50 < 9; key.ArrowRight = i % 110 < 70; key.Space = i % 60 < 9; key.KeyG = i % 70 === 0; update(); if (i % 100 === 0) render(); if (![P1.x, P1.y, P2.x, P2.y, cam.x].every(Number.isFinite) || P !== P1) ok2 = false; } clearKeys(); st[id] = ok2; if (state !== 'inside') state = 'inside'; }
+      enterLevel('b_portiere'); Object.assign(P1, { x: 64 }); Object.assign(P2, { x: 224 }); for (let i = 0; i < 100; i++) update(); r.arena = [P1, P2].every(h => h.x > cam.x && h.x + h.w < cam.x + W) && P1.x === 64;
+      r.livelli = Object.values(st).every(Boolean);
+      enterFacade(); r.facciata = P === P1 && P1.normH === 16; selChar = 0; setPlayers(1); enterHub(); a = P1.x; key.KeyD = true; run(20); r.singolo = heroes.length === 1 && P1.x > a + 8; clearKeys(); return r; });
+    for (const k in c2) ok(c2[k], 'due giocatori: ' + k);
     // facciata originale
     await p.evaluate(() => enterFacade()); await sleep(300); await p.keyboard.press('Enter'); await sleep(4000);
     ok(await p.evaluate(() => (state === 'play' || state === 'intro') && P.h === 16), 'facciata: si gioca con le misure originali');

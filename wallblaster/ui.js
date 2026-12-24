@@ -90,15 +90,15 @@ function drawSelect(){
     if(sel){cx.fillStyle='rgba(255,255,255,0.2)';cx.fillRect(dx2,dy2,62,1);
       cx.fillStyle='rgba(0,0,0,0.15)';cx.fillRect(dx2,dy2+15,62,1)}
     txt16(DIFF[d].name,dx2+3,dy2+4,sel?'#FFF':'#808070',sel?'#000':'#C0B8A8')}
-  cx.fillStyle='rgba(0,0,0,0.08)';cx.fillRect(W/2-41,267,84,14);
-  cx.fillStyle='#4060A0';cx.fillRect(W/2-42,266,84,14);cx.fillStyle='rgba(255,255,255,0.12)';cx.fillRect(W/2-42,266,84,1);
-  txt16('RINOMINA',W/2-28,269,'#C0D0F0','#203060');
+  const btn=(x,w,t,c,on)=>{cx.fillStyle=c;cx.fillRect(x,266,w,14);cx.fillStyle='rgba(255,255,255,0.18)';cx.fillRect(x,266,w,1);txt16(t,x+w/2-t.length*2.42,269,on?'#FFF':'#C0D0F0','#203060')};
+  if(isMobile)btn(W/2-42,84,'RINOMINA','#4060A0');else{btn(4,94,'N: RINOMINA','#4060A0');btn(102,94,coop?'2: IN DUE':'2: DA SOLO',coop?'#C05020':'#4060A0',coop)}
+  if(coop&&!isMobile){const tag=(i,t,c)=>{const b=selBox(i);cx.fillStyle=c;for(const q of[[0,0,b.w,2],[0,b.h-2,b.w,2],[0,0,2,b.h],[b.w-2,0,2,b.h]])cx.fillRect(b.x+q[0],b.y+q[1],q[2],q[3]);cx.fillRect(b.x+b.w-18,b.y+b.h-13,16,11);ptxt(t,b.x+b.w-16,b.y+b.h-11,'#fff',{sh:null})};tag(selChar,'G1','#C07010');tag(sel2,'G2','#2070C0')}
   cx.fillStyle='rgba(0,0,0,0.08)';cx.fillRect(W/2-33,287,68,16);
   cx.fillStyle='#40A020';cx.fillRect(W/2-34,286,68,16);cx.fillStyle='rgba(255,255,255,0.18)';cx.fillRect(W/2-34,286,68,1);
   if(frame%40<25){cx.fillStyle='rgba(255,255,255,0.06)';cx.fillRect(W/2-34,286,68,16)}
   txt16('GIOCA!',W/2-20,289,'#FFF','#105008');
   cx.fillStyle='rgba(0,0,0,0.05)';cx.fillRect(0,304,W,H-304);
-  txt(CHARS[selChar].spec,4,308,'#2080A0');txt(DIFF[selDiff].desc,4,320,'#808070');
+  if(coop&&!isMobile){txt('G1: FRECCE, SPAZIO, X',4,308,'#A05808');txt('G2: WASD, F SALTA, G AGISCE',4,320,'#1860A8')}else{txt(CHARS[selChar].spec,4,308,'#2080A0');txt(DIFF[selDiff].desc,4,320,'#808070')}
   if(!isMobile)txt('CLICK=SCEGLI N=NOME',8,H-12,'#808070');else txt('TOCCA PERSONAGGIO',30,H-12,'#A0A090')}
 
 function drawIntro(){
@@ -252,7 +252,7 @@ function drawCars(){for(const c of cars){
 // === ATTRACT MODE (MAME-style demo) ===
 let isDemo=false;
 let demoN=0;
-function startDemo(){isDemo=true;state='demo';selChar=Math.floor(Math.random()*6);selDiff=1;curLvl=1+Math.floor(Math.random()*2);score=0;lives=3;hammerCount=1;buildLevel();demoT=0;AU.stop()}
+function startDemo(){heroes=[P1];P=P1;isDemo=true;state='demo';selChar=Math.floor(Math.random()*6);selDiff=1;curLvl=1+Math.floor(Math.random()*2);score=0;lives=3;hammerCount=1;buildLevel();demoT=0;AU.stop()}
 function demoAI(){
   for(const k of ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyX','Space'])key[k]=false;
   if(P.actT>0||P.stun>0)return;
@@ -287,7 +287,7 @@ function update(){inputUp();frame++;switch(state){
     if(jp.Enter||jp.Space){AU.init();state='select';titleIdle=0;AU.titleM()}
     else if(titleIdle>600){tour=0;demoN++&1?startDemo():startTour()}
     break;
-  case'select':if(jp.ArrowLeft){selChar=(selChar+5)%6;AU.sel()}if(jp.ArrowRight){selChar=(selChar+1)%6;AU.sel()}if(jp.ArrowUp||jp.ArrowDown){selDiff=(selDiff+(jp.ArrowUp?2:1))%3;AU.sel()}if(jp.KeyN){startNaming(selChar)}if(jp.Enter||jp.Space){isDemo=false;confirmSelect()}break;
+  case'select':if(jp.ArrowLeft){selChar=(selChar+5)%6;fixSel2(1);AU.sel()}if(jp.ArrowRight){selChar=(selChar+1)%6;fixSel2(1);AU.sel()}if(coop&&(jp.KeyA||jp.KeyD)){const d=jp.KeyA?-1:1;sel2=(sel2+d+6)%6;fixSel2(d);AU.sel()}if(!isMobile&&(jp.Digit2||jp.Numpad2)){togglePlayers()}if(jp.ArrowUp||jp.ArrowDown){selDiff=(selDiff+(jp.ArrowUp?2:1))%3;AU.sel()}if(jp.KeyN){startNaming(selChar)}if(jp.Enter||jp.Space){isDemo=false;confirmSelect()}break;
   case'naming':break;
   case'intro':introTimer++;if(introTimer>40&&(jp.Enter||jp.Space)){state='play';AU.gameM()}break;
   case'play':

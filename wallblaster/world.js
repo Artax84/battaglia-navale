@@ -33,12 +33,12 @@ function moveBody(L,b,dx,dy,drop){
 }
 function updateMovers(L){for(const m of L.movers){const ox=m.x,oy=m.y;
   if(m.kind==='beat'){if(--m.wait<=0){m.wait=BEAT;m.dir*=-1}}
-  else if(m.kind==='crumble'){if(m.off){m.y+=3.5;if(--m.t<-150){m.off=false;m.t=0;m.y=m.y0}}else if(P.ride===m||m.t>0){if(++m.t===20)AU.warn();if(m.t>48){m.off=true;m.t=0;AU.stomp()}}}
+  else if(m.kind==='crumble'){if(m.off){m.y+=3.5;if(--m.t<-150){m.off=false;m.t=0;m.y=m.y0}}else if(riding(m)||m.t>0){if(++m.t===20)AU.warn();if(m.t>48){m.off=true;m.t=0;AU.stomp()}}}
   else if(m.kind==='lift'){if(m.on){if(m.wait>0)m.wait--;else{m.y+=m.dir*0.8;if(m.y<=m.y0){m.y=m.y0;m.dir=1;m.wait=90}if(m.y>=m.y1){m.y=m.y1;m.dir=-1;m.wait=90}}}}
-  else if(m.kind==='lily'){const on=P.ride===m;m.sink=Math.max(0,Math.min(20,(m.sink||0)+(on?.22:-.4)));m.y=m.y0+m.sink+Math.sin(frame*.04+m.x)*.6}
+  else if(m.kind==='lily'){const on=riding(m);m.sink=Math.max(0,Math.min(20,(m.sink||0)+(on?.22:-.4)));m.y=m.y0+m.sink+Math.sin(frame*.04+m.x)*.6}
   m.dx=m.x-ox;m.dy=m.y-oy}}
 function camTarget(L,h){const vh=viewH(),mw=L.w*T,mh=L.h*T;
-  const B=L.boss&&!L.boss.gone&&L.boss;if(B){const c=h.x+h.w/2,x=Math.max(c-W+26,Math.min(c-26,(c+B.x)/2-W/2));return[Math.max(0,Math.min(mw-W,x)),Math.max(0,Math.min(mh-vh,h.y+h.h-vh*.62))]} // coi boss si inquadrano entrambi
+  const B=L.boss&&!L.boss.gone&&L.boss;if(B){const c=h.x+h.w/2,lo=two()?Math.max(P1.x,P2.x)+22-W:c-W+26,hi=two()?Math.min(P1.x,P2.x)-12:c-26,x=lo>hi?c-W/2:Math.max(lo,Math.min(hi,(c+B.x)/2-W/2));return[Math.max(0,Math.min(mw-W,x)),Math.max(0,Math.min(mh-vh,h.y+h.h-vh*.62))]} // coi boss si inquadrano entrambi
   const tx=mw<=W?(mw-W)/2:Math.max(0,Math.min(mw-W,h.x+h.w/2-W/2+h.face*18)),ty=mh<=vh?mh-vh:Math.max(0,Math.min(mh-vh,h.y+h.h-vh*.62));return[tx,ty]}
 function updateCam(L,h,snap){const[tx,ty]=camTarget(L,h);if(snap){cam.x=tx;cam.y=ty}else{cam.x+=(tx-cam.x)*.09;cam.y+=(ty-cam.y)*(h.onG||h.onL?.09:.05);
   const vh=viewH();if(h.y-cam.y<50)cam.y=Math.max(Math.min(0,ty),h.y-50);if(h.y+h.h-cam.y>vh-40)cam.y=Math.min(L.h*T-vh,h.y+h.h-vh+40)}}
@@ -161,11 +161,11 @@ function drawArt(L){const x=Math.round(cam.x*2),y=Math.round(cam.y*2),vh=viewH()
   if(w>0&&h>0)cx.drawImage(L.art,sx,sy,w,h,(sx-x)/2,(sy-y)/2,w/2,h/2)}
 // Luci: maschera di buio a bassa risoluzione, moltiplicata sulla scena
 const lightC=mk(100,178);
-function drawLight(L,h){const g=lightC.g,s=(x,y,r,a,c)=>{g.globalAlpha=a;g.drawImage(c||glowC,(x-cam.x-r)/2,(y-cam.y-r)/2,r,r)};
+function drawLight(L){const g=lightC.g,s=(x,y,r,a,c)=>{g.globalAlpha=a;g.drawImage(c||glowC,(x-cam.x-r)/2,(y-cam.y-r)/2,r,r)};
   g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=L.amb||STYLE[L.theme].amb;g.fillRect(0,0,100,178);
   for(const d of L.dark||[]){g.fillStyle=d.c||'#7078a8';g.fillRect((d.x*T-cam.x)/2,(d.y*T-cam.y)/2,d.w*8,d.h*8)}
   g.globalCompositeOperation='lighter';
   for(const l of L.lights)if(!l.off)s(l.x*T,l.y*T+6,70,.85+Math.sin(frame*.3+l.x)*.03);
   for(const f of L.flags)if(f.on)s(f.x,f.y-24,34,.5);
-  const inDark=(L.dark||[]).some(d=>h.x+h.w/2>d.x*T&&h.x<(d.x+d.w)*T&&h.y>=d.y*T-4&&h.y<(d.y+d.h)*T),tc=owned('torcia')?1.6:1;s(h.x+h.w/2,h.y+8,(inDark?74:40)*tc,inDark?.9:.4);g.globalAlpha=1;
+  for(const h of heroes){const inDark=(L.dark||[]).some(d=>h.x+h.w/2>d.x*T&&h.x<(d.x+d.w)*T&&h.y>=d.y*T-4&&h.y<(d.y+d.h)*T),tc=owned('torcia')?1.6:1;s(h.x+h.w/2,h.y+8,(inDark?74:40)*tc,inDark?.9:.4);}g.globalAlpha=1;
   cx.save();cx.globalCompositeOperation='multiply';cx.imageSmoothingEnabled=true;cx.drawImage(lightC,0,0,W,356);cx.restore();cx.imageSmoothingEnabled=false}

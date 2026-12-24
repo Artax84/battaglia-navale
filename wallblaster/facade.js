@@ -30,7 +30,7 @@ let state='title',selChar=0,curLvl=0,frame=0,score=0,lives=3,combo=0,maxCombo=0,
 let timer=120,timerAcc=0,urgStart=false,overReason='',maxFloor=0;
 let wins=[],paints=[],scafs=[],lads=[],obs=[],pups=[],parts=[],hammers=[],npcs=[];
 let obsTimer=0,pupTimer=0,blockMsg='',blockMsgT=0,introTimer=0,namingChar=-1,hammerCount=0,npcRescued=0;
-const P={x:90,y:268,w:12,h:16,vx:0,vy:0,spd:1.4,onG:false,onL:false,face:1,st:'idle',anim:0,animT:0,actT:0,actRef:null,actMaxT:60,inv:0,stun:0,crouch:false,crouchH:9,normH:16,coyote:0,jbuf:0,spdBoostT:0};
+let P={x:90,y:268,w:12,h:16,vx:0,vy:0,spd:1.4,onG:false,onL:false,face:1,st:'idle',anim:0,animT:0,actT:0,actRef:null,actMaxT:60,inv:0,stun:0,crouch:false,crouchH:9,normH:16,coyote:0,jbuf:0,spdBoostT:0};
 const GRAV=0.19;
 // Arcade extras: pause, hit-stop, attract mode, CRT toggle, persistent hi-score
 let pausePrev='play',hitStop=0,titleIdle=0,demoT=0,demoKeys={};
@@ -63,12 +63,15 @@ document.getElementById('nameCancel').onclick=()=>finishNaming(false);
 nameIn.addEventListener('keydown',e=>{if(e.key==='Enter'){finishNaming(true);e.preventDefault()}if(e.key==='Escape'){finishNaming(false);e.preventDefault()}});
 function selBox(i){const col=i%2,row=Math.floor(i/2);return{x:4+col*98,y:22+row*72,w:94,h:60}}
 function handleSelectTouch(tx,ty){
-  for(let i=0;i<6;i++){const b=selBox(i);if(hitRect(tx,ty,b.x,b.y,b.w,b.h)){selChar=i;AU.sel();return}}
+  for(let i=0;i<6;i++){const b=selBox(i);if(hitRect(tx,ty,b.x,b.y,b.w,b.h)){selChar=i;fixSel2(1);AU.sel();return}}
   for(let d=0;d<3;d++){const dx2=4+d*66,dy2=242;if(hitRect(tx,ty,dx2,dy2,62,16)){selDiff=d;AU.sel();return}}
-  if(hitRect(tx,ty,W/2-42,266,84,14)){startNaming(selChar);return}
+  if(!isMobile&&hitRect(tx,ty,102,266,94,14)){togglePlayers();return}
+  if(hitRect(tx,ty,isMobile?W/2-42:4,266,isMobile?84:94,14)){startNaming(selChar);return}
   if(hitRect(tx,ty,W/2-34,286,68,16)){confirmSelect();return}
 }
-function confirmSelect(){score=0;AU.coin();enterHub()}
+function fixSel2(d){while(sel2===selChar)sel2=(sel2+d+6)%6}
+function togglePlayers(){coop=!coop;fixSel2(1);AU.sel()}
+function confirmSelect(){setPlayers(coop&&!isMobile?2:1);score=0;AU.coin();enterHub()}
 
 function buildLevel(){const lvl=LVLS[curLvl];const df=DIFF[selDiff];maxFloor=lvl.maxFloor;wins=[];paints=[];scafs=[];lads=[];obs=[];pups=[];parts=[];hammers=[];npcs=[];obsTimer=0;pupTimer=0;urgStart=false;npcRescued=0;
   timer=Math.floor(lvl.time*df.timeMul);timerAcc=0;combo=0;maxCombo=0;comboMult=1;blockMsg='';blockMsgT=0;hammerCount=Math.max(hammerCount,1);
