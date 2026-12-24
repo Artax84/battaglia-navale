@@ -76,7 +76,7 @@ il palazzo prima che ti beccano! Platform in pixel art stile cabinato MAME
 - Online: aggiungi `/wallblaster.html` all'indirizzo del deploy
 
 **Dentro il palazzo (v3.0, in costruzione):** la scala condominiale collega le porte dei livelli.
-Per ora si giocano l'androne, la giungla del giardino e la facciata originale. Comandi: frecce o WASD
+Si giocano l'androne, i due livelli del giardino, sei appartamenti e la facciata originale. Comandi: frecce o WASD
 per muoversi, Spazio per saltare, X per riparare, salvare, aprire le porte e lanciare il martello.
 Nella scala, M (o la bacheca) apre la mappa e la portineria è il negozio dove spendere le monete.
 Tre difficoltà: cambiano vite, nemici, bandiere e tempo; in Difficile le stelle sono rosse.

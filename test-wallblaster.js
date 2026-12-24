@@ -11,12 +11,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function explore([id, sel, liftOn]) {
   for (const k in AU) if (typeof AU[k] === 'function') AU[k] = () => {};
   selChar = sel; const hold = updateParts; save.done = {}; enterLevel(id);
-  const L = world; state = 'inside'; L.foes = []; L.g = L.g.map(r => r.map(c => c === '^' ? '.' : c));
+  const L = world; state = 'inside'; L.foes = []; L.flood = null; const beats = L.movers.filter(m => m.kind === 'beat'); L.movers.forEach(m => { if (m.kind === 'crumble') m.kind = 'fermo'; }); L.g = L.g.map(r => r.map(c => c === '^' ? '.' : c));
   const lift = L.movers.find(m => m.kind === 'lift'); if (lift && liftOn) lift.on = true;
   const PK = ['x','y','w','h','vx','vy','onG','onL','face','coyote','jbuf','crouch','ride','stair','swing','swingCd','jumping','safe'];
   const snap = () => ({ p: PK.map(k => P[k]), m: L.movers.map(m => [m.y, m.dir, m.wait, m.sink, m.dx, m.dy]), s: L.swings.map(s => s.a || 0) });
   const load = o => { PK.forEach((k, i) => P[k] = o.p[i]); L.movers.forEach((m, i) => [m.y, m.dir, m.wait, m.sink, m.dx, m.dy] = o.m[i]); L.swings.forEach((s, i) => s.a = o.s[i]); P.stun = 0; P.inv = 0; P.actT = 0; P.spd = 1.4; lives = 9; state = 'inside'; };
-  const key1 = () => [Math.round(P.x / 6), Math.round(P.y / 6), P.onG ? 1 : 0, P.onL ? 1 : 0, P.crouch ? 1 : 0, Math.sign(Math.round(P.vx)), Math.round(P.vy / 1.5), P.swing ? 1 + Math.round(Math.sin(P.swing.a) * 3) + 10 * Math.sign(Math.cos(P.swing.a)) : 0, lift && liftOn && P.x > 50 * T && P.x < 58 * T ? (Math.round(lift.y / 12) + 100 * Math.ceil(lift.wait / 16)) * lift.dir : 0].join();
+  const key1 = () => [Math.round(P.x / 6), Math.round(P.y / 6), P.onG ? 1 : 0, P.onL ? 1 : 0, P.crouch ? 1 : 0, Math.sign(Math.round(P.vx)), Math.round(P.vy / 1.5), P.swing ? 1 + Math.round(Math.sin(P.swing.a) * 3) + 10 * Math.sign(Math.cos(P.swing.a)) : 0, beats.some(m => Math.abs(m.x + 17 - P.x) < 75) ? beats[0].dir * (1 + Math.floor(beats[0].wait / 25)) : 0, lift && liftOn && P.x > 50 * T && P.x < 58 * T ? (Math.round(lift.y / 12) + 100 * Math.ceil(lift.wait / 16)) * lift.dir : 0].join();
   const acts = []; for (const h of ['', 'ArrowLeft', 'ArrowRight']) for (const v of ['', 'ArrowUp', 'ArrowDown']) for (const j of [0, 1]) acts.push([h, v, j]);
   const got = new Set(), seen = new Set(), q = [snap()]; seen.add(key1()); let n = 0;
   const look = () => { if (!P.onG) return; const r = nearFix(L); if (r) { got.add((r.st ? 'folk' : 'fix') + (r.st ? L.folk : L.fix).indexOf(r)); }
@@ -42,15 +42,16 @@ function explore([id, sel, liftOn]) {
   const maps = async () => {
     const jobs = [];
     for (const [id, lift] of [['androne', 1], ['giardino', 0], ['scala', 0]]) for (const c of [2, 4]) jobs.push([id, c, lift]);
+    for (const id of ['stagno', 'nonna', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso']) jobs.push([id, 2, 0]);
     jobs.push(['androne', 2, 0]);
-    // Ogni mappa in un browser suo, tre alla volta: sono indipendenti
+    // Ogni mappa in un browser suo, quattro alla volta: sono indipendenti
     const work = async () => { for (let a; (a = jobs.shift());) { const x = await pw.chromium.launch();
       try { const p = await x.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL); await p.evaluate(() => { loop = () => {}; }); await sleep(100);
         const r = await p.evaluate(explore, a);
         if (a[0] === 'androne' && !a[2]) ok(!r.missing.includes('fix3') && r.missing.includes('exit'), 'androne: il quadro si raggiunge senza ascensore, l\'uscita no');
         else ok(!r.missing.length, `mappa ${a[0]}, personaggio ${a[1]}: tutto raggiungibile (${r.states} stati${r.missing.length ? ', mancano ' + r.missing : ''})`);
       } finally { await x.close(); } } };
-    await Promise.all([work(), work(), work()]);
+    await Promise.all([work(), work(), work(), work()]);
   };
   const touch = async () => {
     // touch
@@ -85,18 +86,32 @@ function explore([id, sel, liftOn]) {
     await p.evaluate(() => { world.foes = []; world.check = [33 * 16 + 8, 21 * 16]; lives = 1; P.inv = 0; hurt(1); }); await sleep(800); ok((await st()).startsWith('iover'), 'sconfitta');
     await p.keyboard.press('Enter'); await sleep(150); ok(await p.evaluate(() => state === 'inside' && world.fix[0].done && Math.abs(P.x - 531) < 5), 'si riparte dalla bandiera con i lavori fatti');
     await p.evaluate(() => { P.x = world.exit.x * 16 + 3; P.y = world.exit.y * 16 - P.h; P.vx = 0; P.onG = true; lvCoins = 7; }); await sleep(100); await p.keyboard.press('x'); await sleep(1500);
-    ok((await st()).startsWith('idone'), 'uscita -> risultati'); await p.keyboard.press('Enter'); await sleep(300); ok(await st() === 'inside:scala', 'ritorno alla scala');
+    ok((await st()).startsWith('idone'), 'uscita -> risultati'); await p.waitForFunction(() => resT > 75, null, { timeout: 15000 }); await p.keyboard.press('Enter'); await p.waitForFunction(() => state === 'inside', null, { timeout: 5000 }).catch(() => {}); ok(await st() === 'inside:scala', 'ritorno alla scala');
     await p.evaluate(() => { P.x = world.doors[1].x - 5; }); await p.keyboard.press('x'); await sleep(400); ok(await st() === 'inside:giardino', 'giardino sbloccato');
     await p.reload(); await sleep(400); ok(await p.evaluate(() => save.done.androne > 0 && save.coins === 7), 'salvataggio dopo ricarica');
     // negozio, mappa, difficoltà
     await p.evaluate(() => { selDiff = 1; selChar = 0; save.coins = 50; enterHub(); P.x = world.doors.find(d => d.id === 'shop').x - 5; }); await p.keyboard.press('x'); await sleep(150);
     ok(await p.evaluate(() => state) === 'shop', 'la portineria apre il negozio'); await p.keyboard.press('x'); await sleep(100); await p.keyboard.press('x'); await sleep(100);
     ok(await p.evaluate(() => save.coins === 10 && save.up.vita === 1 && lives === 4), 'acquisto: una sola volta, monete scalate, vita aggiunta'); await p.keyboard.press('Escape'); await sleep(100);
-    await p.keyboard.press('m'); await sleep(100); ok(await p.evaluate(() => state) === 'map', 'la mappa si apre'); await p.keyboard.press('ArrowUp'); await sleep(100); await p.keyboard.press('x'); await sleep(100); ok(await p.evaluate(() => state) === 'map', 'livello non costruito: non si entra'); await p.keyboard.press('ArrowDown'); await sleep(100);
+    await p.keyboard.press('m'); await sleep(100); ok(await p.evaluate(() => state) === 'map', 'la mappa si apre'); await p.keyboard.press('ArrowUp'); await sleep(100); await p.keyboard.press('x'); await sleep(100); ok(await p.evaluate(() => state) === 'map', 'livello bloccato: non si entra'); await p.keyboard.press('ArrowDown'); await sleep(100);
     await p.keyboard.press('x'); await sleep(500); ok(await st() === 'inside:giardino', 'dalla mappa si entra nella giungla');
     const df = await p.evaluate(() => { save.up = {}; const r = [0, 1, 2].map(d => { selDiff = d; enterHub(); const l = lives; enterLevel('giardino'); return [l, world.foes.length, world.flags.length, world.par]; }); selDiff = 1; return r; });
     ok(JSON.stringify(df.map(d => d[0])) === '[5,3,2]' && df[0][1] < df[1][1] && df[1][1] < df[2][1] && df[2][2] === 1 && df[0][3] > df[1][3] && df[1][3] > df[2][3], 'difficoltà (vite, nemici, bandiere, tempo): ' + JSON.stringify(df));
     ok(await p.evaluate(() => { save.up = { casco: 1 }; enterLevel('androne'); P.inv = 0; const l = lives; hurt(1); const a = lives; P.inv = 0; hurt(1); const r = a === l && lives === l - 1; save.up = {}; return r; }), 'il casco para solo il primo colpo');
+    // pericoli degli appartamenti
+    const hz = await p.evaluate(() => { const r = {}; selDiff = 1; selChar = 0; save.up = {};
+      const at = (id, x, y) => { enterLevel(id); world.foes = []; P.x = x * 16 + 3; P.y = y * 16 - P.h; P.safe = [P.x, P.y]; P.inv = 0; };
+      const until = (n, f) => { for (let i = 0; i < n; i++) { update(); if (f()) return true; } return false; };
+      let l; at('nonna', 11, 19); l = lives; r.vapore = until(200, () => lives < l);
+      at('buio', 11, 21); l = lives; r.cavi = until(160, () => lives < l);
+      at('lusso', 9, 21); l = lives; r.laser = until(210, () => lives < l);
+      at('musicista', 6, 21); l = lives; r.nota = until(400, () => lives < l);
+      at('musicista', 6, 21); l = lives; key.ArrowDown = true; r.accucciato = !until(400, () => lives < l); clearKeys();
+      at('allagato', 3, 49); l = lives; r.acqua = until(1500, () => lives < l) && !until(60, () => lives < l - 1);
+      at('allagato', 3, 21); world.flood.y = 500; world.fix.forEach(f => { if (f.t === 'pipe') finishAct(world, f); }); const y0 = world.flood.y; until(120, () => 0); r.scende = world.flood.y > y0 + 50;
+      at('buio', 28, 21); const d = world.dark.length; finishAct(world, world.fix[0]); r.luce = world.dark.length === d - 1;
+      at('scatoloni', 34.4, 21); P.y = 21 * 16 - P.h - 1; r.crollo = until(90, () => world.movers[0].off); r.rinasce = until(200, () => !world.movers[0].off && world.movers[0].y === 336); return r; });
+    for (const k in hz) ok(hz[k], 'pericolo: ' + k);
     // facciata originale
     await p.evaluate(() => enterFacade()); await sleep(300); await p.keyboard.press('Enter'); await sleep(4000);
     ok(await p.evaluate(() => (state === 'play' || state === 'intro') && P.h === 16), 'facciata: si gioca con le misure originali');
