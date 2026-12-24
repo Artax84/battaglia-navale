@@ -295,7 +295,7 @@ function update(){inputUp();frame++;switch(state){
     runWorld();break;
   case'inside':updateInside();break;
   case'shop':updateShop();break;case'map':updateMap();break;
-  case'idone':updateParts();if(resT>70&&(jp.Enter||jp.Space||jp.KeyX))enterHub(world.id);break;
+  case'idone':updateParts();if(resT>70&&(jp.Enter||jp.Space||jp.KeyX))afterResult();break;
   case'iover':updateParts();if(resT>30){if(jp.Enter||jp.Space||jp.KeyX)retryInside();else if(jp.Escape)leaveInside()}break;
   case'pause':if(pausePrev==='inside'&&jp.KeyQ){leaveInside();break}if(jp.KeyP||jp.Escape||jp.Enter){togglePause()}break;
   case'demo':demoT++;

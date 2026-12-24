@@ -38,6 +38,7 @@ function updateMovers(L){for(const m of L.movers){const ox=m.x,oy=m.y;
   else if(m.kind==='lily'){const on=P.ride===m;m.sink=Math.max(0,Math.min(20,(m.sink||0)+(on?.22:-.4)));m.y=m.y0+m.sink+Math.sin(frame*.04+m.x)*.6}
   m.dx=m.x-ox;m.dy=m.y-oy}}
 function camTarget(L,h){const vh=viewH(),mw=L.w*T,mh=L.h*T;
+  const B=L.boss&&!L.boss.gone&&L.boss;if(B){const c=h.x+h.w/2,x=Math.max(c-W+26,Math.min(c-26,(c+B.x)/2-W/2));return[Math.max(0,Math.min(mw-W,x)),Math.max(0,Math.min(mh-vh,h.y+h.h-vh*.62))]} // coi boss si inquadrano entrambi
   const tx=mw<=W?(mw-W)/2:Math.max(0,Math.min(mw-W,h.x+h.w/2-W/2+h.face*18)),ty=mh<=vh?mh-vh:Math.max(0,Math.min(mh-vh,h.y+h.h-vh*.62));return[tx,ty]}
 function updateCam(L,h,snap){const[tx,ty]=camTarget(L,h);if(snap){cam.x=tx;cam.y=ty}else{cam.x+=(tx-cam.x)*.09;cam.y+=(ty-cam.y)*(h.onG||h.onL?.09:.05);
   const vh=viewH();if(h.y-cam.y<50)cam.y=Math.max(Math.min(0,ty),h.y-50);if(h.y+h.h-cam.y>vh-40)cam.y=Math.min(L.h*T-vh,h.y+h.h-vh+40)}}

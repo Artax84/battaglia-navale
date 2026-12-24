@@ -53,6 +53,28 @@ function explore([id, sel, liftOn]) {
       } finally { await x.close(); } } };
     await Promise.all([work(), work(), work(), work()]);
   };
+  const bosses = async () => {
+    const x = await pw.chromium.launch(); try { const p = await x.newPage(); p.on('pageerror', e => errs.push('boss: ' + e.message)); await p.goto(URL); await p.evaluate(() => { loop = () => {}; }); await sleep(100);
+    // boss: ognuno attacca chi sta fermo e si batte solo nel suo modo
+    for (const k of Object.keys(await p.evaluate(() => BOSS_NAME))) {
+      const r = await p.evaluate(k => { selDiff = 1; selChar = 0; save.up = {}; save.boss = {}; clearKeys(); const o = {};
+        const run = (n, f) => { for (let i = 0; i < n; i++) { for (const q in jp) jp[q] = false; update(); if (f && f()) return true; } return false; };
+        enterBoss(k); const l0 = lives; o.colpisce = run(3000, () => lives < l0);
+        lives = 1; P.inv = 0; hurt(1, true); o.riparte = state === 'iover'; retryInside(); o.riparte = o.riparte && world.id === k && lives === l0 && world.boss.hp === world.boss.max;
+        const b = world.boss; let g = 0; const phases = new Set();
+        run(20000, () => { phases.add(bossPhase(b)); lives = l0; P.inv = 50; P.stun = 0; if (b.st === 'dead') return true;
+          if (k === 'b_portiere' && b.vuln && b.inv === 0) { P.x = b.x - 5; P.y = b.y - b.h - P.h + 4; P.vy = 2; P.onG = false; P.stair = P.ride = null; }
+          if (k === 'b_siepe' && b.fl >= 0 && b.n === 10) { hammers.push({ x: 9 * 16, y: FY - [20, 62, 104][b.fl], vx: 3.6, vy: -1, rot: 0, life: 90 }); }
+          if (k === 'b_idraulico') { const f = world.fix.find(f => !f.done); if (f && P.actT <= 0) { P.x = f.px + 3; P.y = f.py - P.h; P.vx = P.vy = 0; P.onG = true; tryAct(world, null, true); } }
+          if (k === 'b_ispettore') { const s = b.stamps.find(s => s.st === 'stuck'); if (s) { P.x = s.x - 15; P.y = FY - P.h; bossAct(world); } }
+          if (k === 'b_ammin' && b.items.length) { P.x = b.items[0].x - 5; P.y = b.items[0].y - 11; }
+          if (k === 'b_gatto') { P.x = b.x < 144 ? 230 : 40; P.y = FY - P.h - 60; } });
+        o.sconfitto = b.st === 'dead'; o.fasi = phases.size === 3; const c0 = save.coins; run(400, () => state === 'idone'); o.premio = state === 'idone' && save.coins > c0 && save.boss[k] === 2; for (let i = 0; i < 90; i++) render(); resT = 99; afterResult(); o.scala = world.id === 'scala'; return o; }, k);
+      ok(Object.values(r).every(Boolean), 'boss ' + k + ' ' + JSON.stringify(r));
+    }
+    ok(await p.evaluate(() => { save.boss = {}; save.done = { androne: 2 }; enterRoom('androne'); const a = world.id; save.boss = { b_portiere: 2 }; enterRoom('androne'); return a === 'b_portiere' && world.id === 'androne'; }), 'boss in sospeso: la porta riporta da lui');
+    } finally { await x.close(); }
+  };
   const touch = async () => {
     // touch
     const m = await b.newContext({ ...pw.devices['iPhone 13'] }), q = await m.newPage(); q.on('pageerror', e => errs.push('touch: ' + e.message)); await q.goto(URL); await sleep(400);
@@ -60,11 +82,12 @@ function explore([id, sel, liftOn]) {
     await q.evaluate(() => { enterHub(); P.x = world.doors[0].x - 5; }); await sleep(150); const B = await q.evaluate(() => [TB.b.x + (TB.b.w || 0) / 2, TB.b.y + (TB.b.h || 0) / 2]); await tap(...B);
     ok(await q.evaluate(() => world.id) === 'androne', 'touch: B apre la porta'); await tap(100, 12); ok(await q.evaluate(() => state) === 'pause', 'touch: pausa dalla barra in alto'); await tap(100, 168); ok(await q.evaluate(() => state + world.id) === 'insidescala', 'touch: torna alla scala');
   };
-  // node test-wallblaster.js [flusso|mappe]: senza argomenti esegue tutto
+  // node test-wallblaster.js [flusso|mappe|boss]: senza argomenti esegue tutto
   const only = process.argv[2];
   try {
-    if (only !== 'flusso') await maps();
-    if (only !== 'mappe') {
+    if (!only || only === 'mappe') await maps();
+    if (!only || only === 'boss') await bosses();
+    if (!only || only === 'flusso') {
     await touch();
     const ctx = await b.newContext({ viewport: { width: 440, height: 760 } }), p = await ctx.newPage();
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
@@ -86,9 +109,9 @@ function explore([id, sel, liftOn]) {
     await p.evaluate(() => { world.foes = []; world.check = [33 * 16 + 8, 21 * 16]; lives = 1; P.inv = 0; hurt(1); }); await sleep(800); ok((await st()).startsWith('iover'), 'sconfitta');
     await p.keyboard.press('Enter'); await sleep(150); ok(await p.evaluate(() => state === 'inside' && world.fix[0].done && Math.abs(P.x - 531) < 5), 'si riparte dalla bandiera con i lavori fatti');
     await p.evaluate(() => { P.x = world.exit.x * 16 + 3; P.y = world.exit.y * 16 - P.h; P.vx = 0; P.onG = true; lvCoins = 7; }); await sleep(100); await p.keyboard.press('x'); await sleep(1500);
-    ok((await st()).startsWith('idone'), 'uscita -> risultati'); await p.waitForFunction(() => resT > 75, null, { timeout: 15000 }); await p.keyboard.press('Enter'); await p.waitForFunction(() => state === 'inside', null, { timeout: 5000 }).catch(() => {}); ok(await st() === 'inside:scala', 'ritorno alla scala');
+    ok((await st()).startsWith('idone'), 'uscita -> risultati'); await p.waitForFunction(() => resT > 75, null, { timeout: 15000 }); await p.evaluate(() => { save.boss.b_portiere = 1; }); await p.keyboard.press('Enter'); await p.waitForFunction(() => state === 'inside', null, { timeout: 5000 }).catch(() => {}); ok(await st() === 'inside:scala', 'ritorno alla scala');
     await p.evaluate(() => { P.x = world.doors[1].x - 5; }); await p.keyboard.press('x'); await sleep(400); ok(await st() === 'inside:giardino', 'giardino sbloccato');
-    await p.reload(); await sleep(400); ok(await p.evaluate(() => save.done.androne > 0 && save.coins === 7), 'salvataggio dopo ricarica');
+    await p.reload(); await sleep(400); ok(await p.evaluate(() => save.done.androne > 0 && save.coins === 7 && save.boss), 'salvataggio dopo ricarica');
     // negozio, mappa, difficoltà
     await p.evaluate(() => { selDiff = 1; selChar = 0; save.coins = 50; enterHub(); P.x = world.doors.find(d => d.id === 'shop').x - 5; }); await p.keyboard.press('x'); await sleep(150);
     ok(await p.evaluate(() => state) === 'shop', 'la portineria apre il negozio'); await p.keyboard.press('x'); await sleep(100); await p.keyboard.press('x'); await sleep(100);
