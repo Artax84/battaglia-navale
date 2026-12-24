@@ -59,7 +59,9 @@ battaglia-navale/
 ├── package.json       ← Dipendenze
 ├── README.md          ← Questo file
 ├── index.html         ← Battaglia Navale (client)
-└── wallblaster.html   ← WALL BLASTER (secondo gioco, arcade)
+├── wallblaster.html   ← WALL BLASTER (secondo gioco, arcade)
+├── wallblaster/       ← codice di WALL BLASTER (sprite, mondo, livelli, facciata)
+└── test-wallblaster.js ← test di WALL BLASTER (npm run test:wallblaster, richiede Playwright)
 ```
 
 ---
@@ -72,6 +74,10 @@ il palazzo prima che ti beccano! Platform in pixel art stile cabinato MAME
 
 - In locale: **http://localhost:3000/wallblaster.html**
 - Online: aggiungi `/wallblaster.html` all'indirizzo del deploy
+
+**Dentro il palazzo (v3.0, in costruzione):** la scala condominiale collega le porte dei livelli.
+Per ora si giocano l'androne, la giungla del giardino e la facciata originale. Comandi: frecce o WASD
+per muoversi, Spazio per saltare, X per riparare, salvare, aprire le porte e lanciare il martello.
 
 ---
 

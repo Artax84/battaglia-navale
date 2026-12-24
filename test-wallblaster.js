@@ -1,0 +1,105 @@
+/* Test di WALL BLASTER: navigazione, mappe percorribili, passo fisso, salvataggio, offline. */
+const path = require('path');
+const { spawn } = require('child_process');
+let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
+const PORT = process.env.TEST_PORT || 3187, URL = `http://localhost:${PORT}/wallblaster.html`;
+let fail = 0;
+const ok = (c, m) => { console.log((c ? '  ok  ' : ' FAIL ') + m); if (!c) fail++; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// Esplora il livello con la fisica vera del gioco (nemici esclusi) e dice cosa si raggiunge
+function explore([id, sel, liftOn]) {
+  for (const k in AU) if (typeof AU[k] === 'function') AU[k] = () => {};
+  selChar = sel; const hold = updateParts; save.done = {}; enterLevel(id);
+  const L = world; state = 'inside'; L.foes = []; L.g = L.g.map(r => r.map(c => c === '^' ? '.' : c));
+  const lift = L.movers.find(m => m.kind === 'lift'); if (lift && liftOn) lift.on = true;
+  const PK = ['x','y','w','h','vx','vy','onG','onL','face','coyote','jbuf','crouch','ride','stair','swing','swingCd','jumping','safe'];
+  const snap = () => ({ p: PK.map(k => P[k]), m: L.movers.map(m => [m.y, m.dir, m.wait, m.sink, m.dx, m.dy]), s: L.swings.map(s => s.a || 0) });
+  const load = o => { PK.forEach((k, i) => P[k] = o.p[i]); L.movers.forEach((m, i) => [m.y, m.dir, m.wait, m.sink, m.dx, m.dy] = o.m[i]); L.swings.forEach((s, i) => s.a = o.s[i]); P.stun = 0; P.inv = 0; P.actT = 0; P.spd = 1.4; lives = 9; state = 'inside'; };
+  const key1 = () => [Math.round(P.x / 6), Math.round(P.y / 6), P.onG ? 1 : 0, P.onL ? 1 : 0, P.crouch ? 1 : 0, Math.sign(Math.round(P.vx)), Math.round(P.vy / 1.5), P.swing ? 1 + Math.round(Math.sin(P.swing.a) * 3) + 10 * Math.sign(Math.cos(P.swing.a)) : 0, lift && liftOn && P.x > 50 * T && P.x < 58 * T ? (Math.round(lift.y / 12) + 100 * Math.ceil(lift.wait / 16)) * lift.dir : 0].join();
+  const acts = []; for (const h of ['', 'ArrowLeft', 'ArrowRight']) for (const v of ['', 'ArrowUp', 'ArrowDown']) for (const j of [0, 1]) acts.push([h, v, j]);
+  const got = new Set(), seen = new Set(), q = [snap()]; seen.add(key1()); let n = 0;
+  const look = () => { if (!P.onG) return; const r = nearFix(L); if (r) { got.add((r.st ? 'folk' : 'fix') + (r.st ? L.folk : L.fix).indexOf(r)); }
+    for (const [a, l] of [['fix', L.fix], ['folk', L.folk]]) l.forEach((r, i) => { if (Math.abs(r.px + 8 - P.x - P.w / 2) < 20 && Math.abs(r.py - P.y - P.h) < 14) got.add(a + i); });
+    const d = nearDoor(L); if (d) got.add(d === L.exit ? 'exit' : 'door' + L.doors.indexOf(d)); };
+  const want = [...L.fix.map((_, i) => 'fix' + i), ...L.folk.map((_, i) => 'folk' + i), ...L.doors.map((_, i) => 'door' + i), ...(L.exit ? ['exit'] : [])];
+  while (q.length && n < 200000 && got.size < want.length) {
+    const s0 = q.shift(); n++;
+    for (const [h, v, j] of acts) {
+      load(s0); clearKeys(); for (const k in jp) jp[k] = false;
+      if (h) key[h] = true; if (v) key[v] = true; let dead = false;
+      for (let f = 0; f < 8; f++) { if (j) { key.Space = true; jp.Space = f === 0; } jp.ArrowUp = false; updateMovers(L); for (const s of L.swings) s.a += s.sp; const lv = lives; updateHero(L); if (lives < lv || state !== 'inside') { dead = true; break; } }
+      parts.length = 0; floats.length = 0; if (dead) continue; look();
+      const k = key1(); if (!seen.has(k)) { seen.add(k); q.push(snap()); }
+    }
+  }
+  clearKeys(); return { missing: want.filter(w => !got.has(w)), states: n };
+}
+
+(async () => {
+  const srv = spawn('node', [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT }, stdio: 'ignore' }); await sleep(900);
+  const b = await pw.chromium.launch(); const errs = [];
+  const maps = async () => {
+    const jobs = [];
+    for (const [id, lift] of [['androne', 1], ['giardino', 0], ['scala', 0]]) for (const c of [2, 4]) jobs.push([id, c, lift]);
+    jobs.push(['androne', 2, 0]);
+    // Ogni mappa in un browser suo, tre alla volta: sono indipendenti
+    const work = async () => { for (let a; (a = jobs.shift());) { const x = await pw.chromium.launch();
+      try { const p = await x.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL); await p.evaluate(() => { loop = () => {}; }); await sleep(100);
+        const r = await p.evaluate(explore, a);
+        if (a[0] === 'androne' && !a[2]) ok(!r.missing.includes('fix3') && r.missing.includes('exit'), 'androne: il quadro si raggiunge senza ascensore, l\'uscita no');
+        else ok(!r.missing.length, `mappa ${a[0]}, personaggio ${a[1]}: tutto raggiungibile (${r.states} stati${r.missing.length ? ', mancano ' + r.missing : ''})`);
+      } finally { await x.close(); } } };
+    await Promise.all([work(), work(), work()]);
+  };
+  const touch = async () => {
+    // touch
+    const m = await b.newContext({ ...pw.devices['iPhone 13'] }), q = await m.newPage(); q.on('pageerror', e => errs.push('touch: ' + e.message)); await q.goto(URL); await sleep(400);
+    const tap = async (x, y) => { const r = await q.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.left, r.top, r.width / 200, r.height / 356]; }); await q.touchscreen.tap(r[0] + x * r[2], r[1] + y * r[3]); await sleep(250); };
+    await q.evaluate(() => { enterHub(); P.x = world.doors[0].x - 5; }); await sleep(150); const B = await q.evaluate(() => [TB.b.x + (TB.b.w || 0) / 2, TB.b.y + (TB.b.h || 0) / 2]); await tap(...B);
+    ok(await q.evaluate(() => world.id) === 'androne', 'touch: B apre la porta'); await tap(100, 12); ok(await q.evaluate(() => state) === 'pause', 'touch: pausa dalla barra in alto'); await tap(100, 168); ok(await q.evaluate(() => state + world.id) === 'insidescala', 'touch: torna alla scala');
+  };
+  // node test-wallblaster.js [flusso|mappe]: senza argomenti esegue tutto
+  const only = process.argv[2];
+  try {
+    if (only !== 'flusso') await maps();
+    if (only !== 'mappe') {
+    await touch();
+    const ctx = await b.newContext({ viewport: { width: 440, height: 760 } }), p = await ctx.newPage();
+    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
+    const st = () => p.evaluate(() => state + (world ? ':' + world.id : ''));
+    await p.goto(URL); await sleep(500);
+    await p.keyboard.press('Enter'); await sleep(200); ok((await st()).startsWith('select'), 'titolo -> scelta');
+    for (let i = 0; i < 6 && !(await st()).startsWith('inside'); i++) { await p.keyboard.press('Enter'); await sleep(250); }
+    ok(await st() === 'inside:scala', 'scelta -> scala (' + await st() + ')');
+    await p.evaluate(() => { P.x = world.doors[1].x - 5; }); await p.keyboard.press('x'); await sleep(200);
+    ok(await st() === 'inside:scala', 'giardino chiuso all\'inizio');
+    await p.evaluate(() => { P.x = world.doors[0].x - 5; }); await p.keyboard.press('x'); await sleep(300);
+    ok(await st() === 'inside:androne', 'porta -> androne');
+    const x0 = await p.evaluate(() => P.x); await p.keyboard.down('ArrowRight'); await sleep(400); await p.keyboard.up('ArrowRight');
+    ok(await p.evaluate(() => P.x) > x0 + 15, 'il personaggio si muove');
+    await p.evaluate(() => { P.x = world.fix[0].px + 3; P.vx = 0; }); await p.keyboard.press('x'); await sleep(1500);
+    ok(await p.evaluate(() => world.fix[0].done), 'riparazione completata');
+    await p.keyboard.press('p'); await sleep(100); ok((await st()).startsWith('pause'), 'pausa'); await p.keyboard.press('p'); await sleep(100); ok((await st()).startsWith('inside'), 'ripresa');
+    // sconfitta e checkpoint
+    await p.evaluate(() => { world.foes = []; world.check = [33 * 16 + 8, 21 * 16]; lives = 1; P.inv = 0; hurt(1); }); await sleep(800); ok((await st()).startsWith('iover'), 'sconfitta');
+    await p.keyboard.press('Enter'); await sleep(150); ok(await p.evaluate(() => state === 'inside' && world.fix[0].done && Math.abs(P.x - 531) < 5), 'si riparte dalla bandiera con i lavori fatti');
+    await p.evaluate(() => { P.x = world.exit.x * 16 + 3; P.y = world.exit.y * 16 - P.h; P.vx = 0; P.onG = true; lvCoins = 7; }); await sleep(100); await p.keyboard.press('x'); await sleep(1500);
+    ok((await st()).startsWith('idone'), 'uscita -> risultati'); await p.keyboard.press('Enter'); await sleep(300); ok(await st() === 'inside:scala', 'ritorno alla scala');
+    await p.evaluate(() => { P.x = world.doors[1].x - 5; }); await p.keyboard.press('x'); await sleep(400); ok(await st() === 'inside:giardino', 'giardino sbloccato');
+    await p.reload(); await sleep(400); ok(await p.evaluate(() => save.done.androne > 0 && save.coins === 7), 'salvataggio dopo ricarica');
+    // facciata originale
+    await p.evaluate(() => enterFacade()); await sleep(300); await p.keyboard.press('Enter'); await sleep(4000);
+    ok(await p.evaluate(() => (state === 'play' || state === 'intro') && P.h === 16), 'facciata: si gioca con le misure originali');
+    // passo fisso
+    const steps = await p.evaluate(() => { const u = update; let n = 0; update = () => n++; const r = [60, 120, 144].map(hz => { n = 0; accT = 0; for (let i = 0; i < hz * 2; i++) advance(1000 / hz); return n; }); update = u; return r; });
+    ok(steps.every(s => Math.abs(s - 120) <= 2), 'stessa velocità a 60/120/144 Hz: ' + steps);
+    // offline: Battaglia Navale non viene sostituita
+    const o = await b.newContext(), w = await o.newPage(); await w.goto(`http://localhost:${PORT}/`); const home = await w.title(); await w.evaluate(() => navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready)); await sleep(500); await w.reload(); await w.goto(URL); await sleep(700); await w.reload(); await sleep(500);
+    srv.kill(); await sleep(300); await w.goto(`http://localhost:${PORT}/`); ok(await w.title() === home, 'offline: Battaglia Navale resta "' + home + '"');
+    await w.goto(URL); await sleep(400); ok(await w.evaluate(() => typeof enterHub === 'function'), 'offline: WALL BLASTER parte');
+    }
+    ok(!errs.length, 'nessun errore in console ' + errs.slice(0, 3).join(' | '));
+  } catch (e) { fail++; console.log(' FAIL ', e.message); } finally { await b.close(); srv.kill(); }
+  console.log(fail ? `\n${fail} test falliti` : '\nTutti i test superati'); process.exit(fail ? 1 : 0);
+})();
