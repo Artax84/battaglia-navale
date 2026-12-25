@@ -30,6 +30,9 @@ function askJump(d){jumpQ=6;jumpT=16;const h=me();airDir=d||(key.t_l?-1:key.t_r?
 function tapAt(sx,sy){const h=me(),[x,y]=toWorld(sx,sy);if(h.swing){askJump(Math.sign(x-mid(h)));return}
   const foe=(state==='inside'?(world.foes||[]):obs.filter(o=>o.active&&['pigeon','vase','scooter'].includes(o.t))).find(o=>x>o.x-7&&x<o.x+o.w+7&&y>o.y-7&&y<o.y+o.h+7);
   if(foe&&hammerCount>0&&Math.abs(foe.y+foe.h/2-h.y-h.h/2)<26&&!(state==='inside'&&world.hub)){goal={thr:1,x:foe.x+foe.w/2,y:foot(h)};return}
+  // toccare il boss (o un fiore aperto della siepe) tira un martello, se ce n'è uno
+  const B=state==='inside'&&world.boss;if(B&&hammerCount>0&&!B.gone&&!B.vuln&&B.st!=='dead'){const s=B.k==='b_siepe',X=s?12.5*T:B.x,Y=s?FY-[20,62,104][Math.max(0,B.fl)]:B.y-B.h/2;
+    if(s?B.fl>=0&&Math.abs(x-X)<20&&Math.abs(y-Y)<20:Math.abs(x-X)<B.w/2+8&&Math.abs(y-Y)<B.h/2+8){goal={thr:1,x:X,y:foot(h)};return}}
   if(Math.abs(x-mid(h))<9&&y>h.y-8&&y<foot(h)+5){goal=null;actCd=0;kq.t_x=true;return} // tocca il personaggio: azione
   let r=null;
   if(state==='play'){const n=npcs.find(n=>n.state==='trapped'&&x>n.x-6&&x<n.x+18&&y>n.y-6&&y<n.y+26)||paints.find(p=>p.state==='damaged'&&x>p.x-2&&x<p.x+p.w+2&&y>p.y-5&&y<p.y+p.h+6)||wins.find(w=>winActionable(w)&&x>w.x-5&&x<w.x+w.w+5&&y>w.y-5&&y<w.y+w.h+4);

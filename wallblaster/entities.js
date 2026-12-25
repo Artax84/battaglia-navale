@@ -36,7 +36,7 @@ function enterFacade(l=0){toP1();Object.assign(P,{normH:16,crouchH:9,spd:1.4});s
 function award(x,y,pts,col){const e=Math.floor(pts*comboMult*(selChar===3?1.5:1)*(selDiff===2?1.5:1));score+=e;combo++;updCombo();floatText(x-8,y,'+'+e,col||'#F8D800')}
 function hurt(kx,force){if((P.inv>0&&!force)||state!=='inside')return;
   if(P.shield&&!force){P.shield=false;P.inv=100;AU.stomp();doShake(2);sparkType(P.x+5,P.y,'#F8D800',12,'star');floatText(P.x-14,P.y-10,'CASCO ROTTO','#F8D800');return}
-  combo=0;comboMult=1;lives--;P.stun=22;P.inv=selChar===2?202:90;P.vx=kx||-P.face*1.6;P.vy=-2;P.onL=false;P.swing=null;P.stair=null;P.actT=0;if(P.actRef){P.actRef.prog=0;P.actRef=null}
+  combo=0;comboMult=1;lives--;P.stun=22;P.inv=(selChar===2?202:90)+(world.boss&&selDiff<2?45:0);P.vx=kx||-P.face*1.6;P.vy=-2;P.onL=false;P.swing=null;P.stair=null;P.actT=0;if(P.actRef){P.actRef.prog=0;P.actRef=null}
   AU.hit();sparkType(P.x+5,P.y+8,'#F8D800',8,'star');doShake(4);doFlash('#F83800',4);hitStop=4;floatText(P.x-2,P.y-10,'-1','#F83800');
   if(lives<=0){state='iover';resT=0;AU.stop();AU.over();saveHi()}}
 function setCrouch(v){if(v===P.crouch)return;if(!v){const x0=Math.floor((P.x+1)/T),x1=Math.floor((P.x+P.w-1)/T),y=Math.floor((P.y+P.h-P.normH)/T);if(world.solid(x0,y)||world.solid(x1,y))return}

@@ -251,6 +251,13 @@ function explore([id, sel, liftOn]) {
       setPlayers(2); state = 'victory'; curLvl = 0; onPath = true; save.done = { f1: 1 }; save.boss = {}; goNext(); for (let n = 0; n < 60; n++) { update(); render(); } r.inDue = state === 'porta' && heroes.length === 2; go(); r.inDue = r.inDue && where() === 'androne' && heroes.length === 2; setPlayers(1);
       clearKeys(); Object.keys(save).forEach(k => delete save[k]); Object.assign(save, JSON.parse(keep)); writeSave(); return r; });
     for (const k in pc) ok(pc[k] === true, 'percorso: ' + k + (pc[k] === true ? '' : ' ' + pc[k]));
+    // martelli: valgono contro i boss e si ricaricano, prima per il muratore; alla fine il boss lampeggia
+    const mb = await p.evaluate(() => { const r = {}, run = n => { for (let i = 0; i < n; i++) { for (const q in jp) jp[q] = false; lives = 9; P.inv = 999; update(); } }; clearKeys(); setPlayers(1);
+      const tira = (k, c) => { selChar = c; selDiff = 1; enterBoss(k); run(1); const b = world.boss; b.st = 'walk'; b.n = 0; P.x = b.x - 60; P.y = FY - P.h; P.face = 1; P.onG = true; hammerCount = 3; const h = b.hp; tryAct(world, null, true); run(20); return h - b.hp; };
+      r.portiere = tira('b_portiere', 0) === .5; r.gatto = tira('b_gatto', 3) === .5; r.dodici = world.boss.max / HAMMER_DMG === 12;
+      const ricarica = c => { selChar = c; enterBoss('b_portiere'); world.boss.st = 'walk'; hammerCount = 0; let n = 0; while (!hammerCount && n++ < 300) run(1); return n; }; const a = ricarica(0), z = ricarica(3); r.ricarica = a < z && z < 90;
+      const b = world.boss, lampi = hp => { b.hp = hp; b.hf = 0; let n = 0, was = ''; for (let i = 0; i < 120; i++) { frame++; const t = bossTint(b); if (t && !was) n++; was = t; } return n; }; r.lampeggia = lampi(6) === 0 && lampi(2) > 2 && lampi(.5) > lampi(2); render(); selChar = 0; return r; });
+    for (const k in mb) ok(mb[k], 'martelli ai boss: ' + k);
     // due giocatori
     const c2 = await p.evaluate(() => { const r = {}, run = n => { for (let i = 0; i < n; i++) update(); }; clearKeys(); selChar = 0; sel2 = 3; setPlayers(2); save.done = {}; enterHub(); enterLevel('androne'); world.foes = []; world.haz = [];
       r.partenza = heroes.length === 2 && P2.w === 10 && P2.ci === 3 && P === P1;
