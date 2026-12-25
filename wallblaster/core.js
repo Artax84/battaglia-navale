@@ -53,6 +53,8 @@ document.addEventListener('touchmove',e=>{if(state!=='naming')e.preventDefault()
 cv.addEventListener('mousedown',e=>{if(state==='naming')return;e.preventDefault();AU.init();tryFS();wakeAttract();
   const{x,y}=canvasXY(e);handleClick(x,y)});
 function handleClick(x,y){
+  if(net.guest){guestClick(x,y);return}
+  if(state==='net'){clickNet(x,y);return}
   if(state==='demo'){exitDemo();return}
   if(state==='title'){
     if(hitRect(x,y,W-52,H-22,50,14)){toggleCRT();return}

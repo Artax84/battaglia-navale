@@ -3,9 +3,10 @@
 // Stati: 'inside' (gioco e scala), 'iover' (sconfitta), 'idone' (livello finito)
 // ============================================================
 const SAVE_KEY='wb.save.v1';let save={done:{},hard:{},up:{},boss:{},coins:0};
-try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(s&&typeof s.done==='object'&&s.done)save.done=s.done;if(s&&s.fine)save.fine=1;if(s&&s.v)save.v=s.v;for(const k of['hard','up','boss'])if(s&&s[k]&&typeof s[k]==='object')save[k]=s[k];if(Number.isFinite(s&&s.coins))save.coins=s.coins}catch(e){}
+function readSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(s&&typeof s.done==='object'&&s.done)save.done=s.done;if(s&&s.fine)save.fine=1;if(s&&s.v)save.v=s.v;for(const k of['hard','up','boss'])if(s&&s[k]&&typeof s[k]==='object')save[k]=s[k];if(Number.isFinite(s&&s.coins))save.coins=s.coins}catch(e){}}
+readSave();
 function startHammers(){return 3+2*owned('martelli')}
-function writeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
+function writeSave(){if(typeof net!=='undefined'&&net.guest)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
 let lvT=0,lvCoins=0,startScore=0,bubble=null,res=null,resT=0,leaves2=[];
 const SONGS={androne:[[262,330,392,330,349,440,523,440,392,494,587,494,523,392,330,294],170],giardino:[[220,262,330,262,294,349,440,349,330,392,494,392,330,262,247,196],150],nonna:[[392,440,494,523,494,440,392,330,349,392,440,392,349,330,294,262],190],musicista:[[220,220,440,220,392,220,349,330,220,220,523,220,494,440,392,330],110],allagato:[[294,349,440,349,294,277,330,392,466,392,330,277],165],scatoloni:[[330,311,330,247,294,262,220,0,262,247,220,196],180],buio:[[165,0,175,0,165,0,208,196,165,0,147,0],280],lusso:[[523,659,784,659,587,698,880,698,523,659,784,988,880,784,659,587],170],scala:[[196,247,294,247,220,262,330,262],260]};
 function insideMusic(){AU.play(...SONGS[world.boss?'boss':world.theme])}
@@ -13,7 +14,7 @@ function insideMusic(){AU.play(...SONGS[world.boss?'boss':world.theme])}
 function heroReset(x,y){toP1();if(!two())P1.ci=selChar;leader=P1;heroes.forEach((h,i)=>{let hx=x-5;const t=Math.floor((hx-12)/T);if(i&&world.solid(t,Math.floor((y+1)/T))&&!world.solid(t,Math.floor((y-4)/T))&&!world.solid(t,Math.floor((y-20)/T)))hx-=12;
   Object.assign(h,{w:10,h:22,normH:22,crouchH:14,x:hx,y:y-22,vx:0,vy:0,onG:true,onL:false,face:1,st:'idle',actT:0,actRef:null,stun:0,crouch:false,coyote:0,jbuf:0,spdBoostT:0,spd:1.4,ride:null,stair:null,swing:null,hidden:false,swingCd:0,out:0,lx:hx,ly:y-22,inv:h.ci===2?180:60,shield:!world.hub&&owned('casco')>0,safe:[hx,y-22]})})}
 function enterLevel(id,atDoor){toP1();world=LEVELS[id]();const L=world,hub=id==='scala';
-  L.hub=hub;const n=Object.keys(save.done).length;
+  L.hub=hub;L.uid=++net.serial;const n=Object.keys(save.done).length;
   for(const f of L.fix){f.done=false;f.prog=0;f.px=f.x*T;f.py=f.y*T}
   for(const f of L.folk){f.px=f.x*T;f.py=f.y*T;f.st='trapped';f.t=0;f.prog=0}
   for(const f of L.flags){f.x=f.x*T+8;f.y*=T}
@@ -77,7 +78,7 @@ function updateHero(L){const h=P;if(h.ride&&moverOff(h.ride))h.ride=null;h.ride&
   const tv=mx*h.spd*sm*(h.crouch?0:1);h.vx+=(tv-h.vx)*(h.onG?(L.slip>0?.05:.3):.14);if(Math.abs(h.vx)<.05)h.vx=0;
   if(drop){h.jbuf=0;h.y+=2;h.vy=1;h.coyote=0;moveBody(L,h,0,2,true)}
   else if(h.jbuf>0&&h.coyote>0&&!h.crouch){h.vy=-3.6*jm;h.onG=false;h.coyote=0;h.jbuf=0;h.jumping=true;AU.jump();sparkType(cxh(),feet(),'#e8dcc8',3,'dust')}
-  if(h.jumping&&h.vy<-1.4&&!jheld&&!tState.a){h.vy*=.6;h.jumping=false} // salto più basso se rilasci
+  if(h.jumping&&h.vy<-1.4&&!jheld&&!(tState.a&&h===P1)){h.vy*=.6;h.jumping=false} // salto più basso se rilasci
   h.vy=Math.min(h.vy+GRAV,5.2);const vy0=h.vy,wasG=h.onG,wd=windAt(L,cxh());moveBody(L,h,h.vx+wd*(h.crouch?.2:1),h.vy);
   if(h.ride&&h.ride.kind==='panni'){h.ride.sq=10;h.ride=null;h.onG=false;h.vy=-6.5;h.jumping=false;h.coyote=0;AU.jump()}if(h.onG)h.jumping=false;
   if(h.onG&&!wasG&&vy0>3)sparkType(cxh(),feet(),'#e8dcc8',4,'dust');
@@ -134,7 +135,7 @@ function updateFoes(L){let hx,hy;const sm=DIFF[selDiff].obsSpdMul;
 const HAZ={steam:{per:190,on:80,w:12},wire:{per:150,on:55,w:16},laser:{per:200,on:105,w:4}};
 function hazPhase(z){const h=HAZ[z.t],n=(lvT+(z.ph||0))%h.per;return n>=h.per-h.on?2:n>=h.per-h.on-34?1:0}
 function updateHaz(L){const c=P.x+P.w/2,sm=DIFF[selDiff].obsSpdMul;
-  for(const z of L.haz){const x=z.x*T+8,y=z.y*T;if(Math.abs(x-c)>W)continue;
+  for(const z of L.haz){const x=z.x*T+8,y=z.y*T;if(heroes.every(h=>Math.abs(x-h.x)>W))continue;
     if(z.t==='amp'){if((lvT+(z.ph||0))%110===0){L.shots.push({x:x+z.d*10,y:y-18,y0:y-18,vx:z.d*1.25*sm,n:0});AU.sn(330,.08)}continue}
     if(hazPhase(z)===2)each(()=>{const c=P.x+P.w/2;if(Math.abs(x-c)<HAZ[z.t].w/2+4&&P.y+P.h>y-z.h*T&&P.y<y)hurt(c<x?-1.8:1.8)});if(state!=='inside')return}
   for(let i=L.shots.length-1;i>=0;i--){const s=L.shots[i];s.n++;s.x+=s.vx;s.y=s.y0+Math.sin(s.n*.12)*2;let hit=false;each(()=>{if(!hit&&Math.abs(s.x-P.x-P.w/2)<8&&s.y>P.y-2&&s.y<P.y+P.h){hit=true;hurt(Math.sign(s.vx)*1.8)}});
@@ -244,7 +245,7 @@ function drawInside(){const L=world,vh=viewH();cx.save();cx.beginPath();cx.rect(
   for(const s of L.signs)if(heroes.some(h=>atSign(s,h)))say(s.s,s.x*T+8,s.y*T-52);
   if(L.boss)drawBossSay(L.boss);
   if(bubble)say(bubble.s,bubble.x,bubble.y);
-  else for(const h of heroes){use(h);if(!P.onG||P.actT>0||L.signs.some(s=>atSign(s,h)))continue;const r=nearFix(L),d=nearDoor(L),k=actKey();if(r)say(k+': '+(r.st?'SALVA':FIXES[r.t].n),r.px+8,r.py-52);else if(d)say(d===L.exit?k+': ESCI':d.n,d===L.exit?d.x*T+8:d.x,(d===L.exit?d.y*T-64:d.y-52))}
+  else for(const h of heroes){use(h);if(!mine(h)||!P.onG||P.actT>0||L.signs.some(s=>atSign(s,h)))continue;const r=nearFix(L),d=nearDoor(L),k=actKey();if(r)say(k+': '+(r.st?'SALVA':FIXES[r.t].n),r.px+8,r.py-52);else if(d)say(d===L.exit?k+': ESCI':d.n,d===L.exit?d.x*T+8:d.x,(d===L.exit?d.y*T-64:d.y-52))}
   toP1();
   cx.restore();
   if(L.par3)tileX(L.par3,cam.x*1.35,vh-46+((L.h*T-vh)-cam.y)*.5);
@@ -265,7 +266,7 @@ function drawResult(){if(res.boss){drawBossResult();return}resT++;panel(60,180);
   row(148,'LAVORI',res.f+'/'+L.fix.length,res.s[0]);row(161,'SALVATI',npcRescued+'/'+L.folk.length,res.s[1]);row(174,'TEMPO (MAX '+L.par+'S)',s+'S',res.s[2]);row(187,'MONETE','+'+lvCoins,true);
   ptxt('PUNTI '+score,W/2,204,'#fff',{al:'c'});if(frame%50<34)ptxt(isMobile?'TOCCA PER CONTINUARE':BOSS_OF[world.id]&&!save.boss[BOSS_OF[world.id]]?'INVIO: TI ASPETTA IL BOSS!':'INVIO: TORNA ALLA SCALA',W/2,223,'#f8d048',{al:'c'})}
 function drawInsideOver(){resT++;panel(80,120);ptxt('LICENZIATO!',W/2,94,'#f85038',{al:'c',z:2});blit(HERO[selChar].hit[0],W/2,152);ptxt('PUNTI '+score,W/2,160,'#fff',{al:'c'});if(frame%50<34)ptxt(isMobile?'TOCCA: RIPROVA':'INVIO: RIPROVA  ESC: SCALA',W/2,180,'#f8d048',{al:'c'})}
-function drawInsidePause(){panel(100,96);ptxt('PAUSA',W/2,112,'#f8d048',{al:'c',z:2});ptxt(isMobile?'TOCCA: RIPRENDI':'P: RIPRENDI',W/2,140,'#fff',{al:'c'});cx.fillStyle='#884028';cx.fillRect(W/2-55,158,110,20);cx.fillStyle='#c87048';cx.fillRect(W/2-55,158,110,2);ptxt(world.hub?(isMobile?'TITOLO':'Q: TITOLO'):(isMobile?'TORNA ALLA SCALA':'Q: ALLA SCALA'),W/2,165,'#fff',{al:'c'})}
+function drawInsidePause(){panel(100,96);ptxt('PAUSA',W/2,112,'#f8d048',{al:'c',z:2});ptxt(isMobile?'TOCCA: RIPRENDI':'P: RIPRENDI',W/2,140,'#fff',{al:'c'});cx.fillStyle='#884028';cx.fillRect(W/2-55,158,110,20);cx.fillStyle='#c87048';cx.fillRect(W/2-55,158,110,2);ptxt(quitText(world.hub?(isMobile?'TITOLO':'Q: TITOLO'):(isMobile?'TORNA ALLA SCALA':'Q: ALLA SCALA')),W/2,165,'#fff',{al:'c'})}
 function leaveInside(){if(world.hub){state='title';titleIdle=0;AU.titleM()}else{score=startScore;enterHub(world.from||world.id)}}
 // Dopo una bandiera si riparte da lì, tenendo riparazioni e condòmini salvati (-500 punti)
 function retryInside(){if(world.check){lives=maxLives();hammerCount=Math.max(1,hammerCount);score=Math.max(startScore,score-500);if(world.flood)world.flood.y=Math.max(world.flood.y,world.check[1]+70);world.shots=[];parts=[];floats=[];hammers=[];heroReset(...world.check);updateCam(world,camHero(),true);state='inside';insideMusic();return}

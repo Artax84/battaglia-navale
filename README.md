@@ -102,3 +102,9 @@ Tre difficoltà: cambiano vite, nemici, bandiere e tempo; in Difficile le stelle
 ---
 
 *© Girolamo Artale — Tutti i diritti riservati*
+
+### WALL BLASTER online in due
+
+*Scegli operaio* → **Online**: chi crea la partita riceve un codice di 4 lettere, l'altro lo scrive. La partita è calcolata da chi crea
+(`wallblaster/net.js`); `wallblaster-server.js` inoltra soltanto i messaggi sul canale Socket.IO `/wallblaster`.
+Test: `node test-wallblaster.js rete`.

@@ -89,7 +89,8 @@ LEVELS.tetto=function(){const L=new GameMap('tetto','IL TETTO','tetto',92,28);L.
 // ---------- FINALE ----------
 let finT=0;
 const TITOLI=['IL PALAZZO È SALVO!','','INFISSI NUOVI','TUBI CHE NON PERDONO','LUCE IN TUTTE LE SCALE','ERBA POTATA','','HANNO SOFFERTO CON TE','NONNA, IL MUSICISTA,','L\'ALLAGATO, SCATOLONI,','QUELLO AL BUIO','E QUELLO DELL\'ATTICO','','UN GIOCO DI ARTAX','','GRAZIE PER LA PAZIENZA'];
-function startFinale(){maxFloor=4;curLvl=4;buildLevel();for(const w of wins)w.state='shuttered';paints=[];npcs=[];scafs=[];lads=[];pups=[];floats=[];finT=0;state='finale';save.fine=1;writeSave();AU.play(...SONGS.finale)}
+function startFinale(){finaleScene();save.fine=1;writeSave();AU.play(...SONGS.finale)}
+function finaleScene(){maxFloor=4;curLvl=4;buildLevel();for(const w of wins)w.state='shuttered';paints=[];npcs=[];scafs=[];lads=[];pups=[];floats=[];finT=0;state='finale'}
 function updateFinale(){finT++;updateParts();if(finT%14===0&&finT<1500)sparkType(20+Math.random()*160,20+Math.random()*90,['#F8D800','#ff6890','#58c8f0','#58f070'][finT%4],7,'confetti');if((finT>150)&&(jp.Enter||jp.Space||jp.KeyX)){if(finT<FIN_L)finT=FIN_L;else if(finT>FIN_L+70)enterHub('tetto')}}
 const FIN_L=TITOLI.length*52+420;
 function drawFinale(){drawSky();drawPalazzo();for(let i=0;i<5;i++)blit(NPCS[i].wave[Math.floor(frame/9+i)%4],26+i*20+(i>2?50:0),GROUND_Y+4);heroes.forEach((h,i)=>blit(HERO[two()?h.ci:selChar].jump[0],W/2+(two()?i*24-12:0),GROUND_Y+3-Math.abs(Math.sin(frame*.09+i))*12));drawParts();

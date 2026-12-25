@@ -7,7 +7,7 @@
     "start": "node server.js",
     "test:e2e": "node test-e2e.js",
     "test:wallblaster": "node test-wallblaster.js",
-    "check": "node --check server.js && node --check sw.js"
+    "check": "node --check server.js && node --check wallblaster-server.js && node --check sw.js"
   },
   "dependencies": {
     "express": "^4.21.0",

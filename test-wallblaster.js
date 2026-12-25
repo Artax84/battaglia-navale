@@ -82,11 +82,55 @@ function explore([id, sel, liftOn]) {
     await q.evaluate(() => { save.done.f1 = 2; enterHub(); P.x = world.doors[0].x - 5; }); await sleep(150); const B = await q.evaluate(() => [TB.b.x + (TB.b.w || 0) / 2, TB.b.y + (TB.b.h || 0) / 2]); await tap(...B);
     ok(await q.evaluate(() => world.id) === 'androne', 'touch: B apre la porta'); await tap(100, 12); ok(await q.evaluate(() => state) === 'pause', 'touch: pausa dalla barra in alto'); await tap(100, 168); ok(await q.evaluate(() => state + world.id) === 'insidescala', 'touch: torna alla scala');
   };
-  // node test-wallblaster.js [flusso|mappe|boss]: senza argomenti esegue tutto
+  // online: due browser veri, il secondo con schermo da telefono e ritardo di rete simulato
+  const online = async () => {
+    const c1 = await b.newContext({ viewport: { width: 440, height: 760 } }), c2 = await b.newContext({ ...pw.devices['iPhone 13'] }), h = await c1.newPage(), g = await c2.newPage();
+    for (const [n, q] of [['ospite', g], ['chi crea', h]]) { q.on('pageerror', e => errs.push(n + ': ' + e.message)); q.on('console', m => m.type() === 'error' && errs.push(n + ': ' + m.text())); }
+    const until = async (q, f, a) => q.waitForFunction(f, a, { timeout: 8000 }).then(() => true, () => false);
+    const tap = async (x, y) => { const r = await g.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.left, r.top, r.width / 200, r.height / 356]; }); await g.touchscreen.tap(r[0] + x * r[2], r[1] + y * r[3]); await sleep(150); };
+    // l'ospite ha progressi suoi, che non devono cambiare
+    await g.addInitScript(() => { if (!localStorage.getItem('wb.save.v1')) localStorage.setItem('wb.save.v1', JSON.stringify({ v: 2, done: { f1: 3 }, hard: {}, up: {}, boss: {}, coins: 77 })); });
+    await Promise.all([h.goto(URL), g.goto(URL)]); await sleep(400);
+    await h.keyboard.press('Enter'); await sleep(150); await h.keyboard.press('o'); await sleep(150); ok(await h.evaluate(() => state) === 'net', 'online: menu'); await h.keyboard.press('Enter');
+    ok(await until(h, () => net.view === 'wait' && net.code.length === 4), 'online: codice di 4 lettere'); const code = await h.evaluate(() => net.code);
+    await tap(100, 180); await tap(169, 294); ok(await g.evaluate(() => state) === 'net', 'online: menu dal telefono'); await tap(100, 192);
+    const type = async w => { for (const c of w) { const p = await g.evaluate(c => { const b = netKey(LETTERS.indexOf(c)); return [b.x + 16, b.y + 15]; }, c); await tap(...p); } };
+    await type(code === 'BBBB' ? 'CCCC' : 'BBBB'); ok(await until(g, () => net.msg.includes('NON TROVATO')), 'online: codice errato rifiutato');
+    await type(code); ok(await until(g, () => net.guest && state === 'select') && await until(h, () => net.host && net.peer && state === 'select'), 'online: collegati');
+    ok(await h.evaluate(async code => { const s = io('/wallblaster', { forceNew: true }); const r = await new Promise(k => s.emit('join', code, k)); s.close(); return r.err; }, code) === 'busy', 'online: il terzo non entra');
+    await g.evaluate(() => guestSend(['c', 4])); ok(await until(h, () => sel2 === 4) && await until(g, () => sel2 === 4), 'online: l\'ospite sceglie il personaggio');
+    // ritardo di 75 ms per verso (150 andata e ritorno)
+    await g.evaluate(() => { const a = netApply, s = guestSend; netApply = t => setTimeout(() => a(t), 75); guestSend = v => setTimeout(() => s(v), 75); });
+    await h.evaluate(() => { save.done = {}; save.boss = {}; save.coins = 5; }); await h.keyboard.press('Enter'); ok(await until(g, () => state === 'mode'), 'online: stessa schermata di scelta');
+    await h.evaluate(() => { enterFacade(1); state = 'play'; obs = []; spawnObs = () => {}; }); ok(await until(g, () => state === 'play' && curLvl === 1 && wins.length === 3), 'online: il prospetto arriva all\'ospite');
+    const x0 = await h.evaluate(() => [P1.x, P2.x]); await g.evaluate(() => { tState.right = 1; key.ArrowRight = true; }); await sleep(450); await g.evaluate(() => { tState.right = 0; key.ArrowRight = false; }); await sleep(500);
+    const x1 = await h.evaluate(() => [P1.x, P2.x]), xg = await g.evaluate(() => [P1.x, P2.x]); ok(x1[1] > x0[1] + 12 && x1[0] === x0[0], 'online: i tasti dell\'ospite muovono solo G2'); ok(Math.abs(xg[1] - x1[1]) < 1.5 && Math.abs(xg[0] - x1[0]) < 1.5, 'online: stessa posizione sui due schermi ' + JSON.stringify([x1, xg]));
+    await h.evaluate(() => { const w = wins[0]; Object.assign(P2, { x: w.x + 8, y: floorY(1) - 16, vx: 0, vy: 0, onG: true }); }); await sleep(250); await g.evaluate(() => { key.KeyX = true; }); await sleep(120); await g.evaluate(() => { key.KeyX = false; }); ok(await until(g, () => wins[0].state === 'framed'), 'online: l\'ospite ripara e vede il lavoro fatto');
+    ok(await g.evaluate(() => save.coins === 5 && JSON.parse(localStorage.getItem('wb.save.v1')).coins === 77), 'online: i progressi salvati dell\'ospite non cambiano');
+    // tutti i livelli e i boss, disegnati da entrambi
+    const same = [];
+    for (const id of ['scala', 'androne', 'giardino', 'stagno', 'nonna', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'tetto', ...await h.evaluate(() => Object.values(BOSS_OF))]) {
+      await h.evaluate(id => { selDiff = 1; id === 'scala' ? enterHub() : BOSS_NAME[id] ? enterBoss(id) : enterLevel(id); lives = 9; heroes.forEach(q => q.inv = 9999); }, id); const a = await until(g, id => state === 'inside' && world.id === id, id); await sleep(450);
+      const f = () => [world.foes.length, world.fix.length, world.boss ? world.boss.hp : 0, lives].join(); const pos = () => [...world.foes, ...world.movers].flatMap(o => [o.tx ?? o.x, o.ty ?? o.y]); const u = await h.evaluate(f), v = await g.evaluate(f), [m, w] = await Promise.all([h.evaluate(pos), g.evaluate(pos)]); if (m.some((q, i) => Math.abs(q - w[i]) > 45)) same.push(id + ' posizioni'); if (!a || u !== v) same.push(id + ' ' + u + ' / ' + v); }
+    ok(!same.length, 'online: livelli e boss uguali sui due schermi ' + same.join('; '));
+    await h.evaluate(() => { enterHub(); openMap(); }); ok(await until(g, () => state === 'map'), 'online: mappa'); await h.evaluate(() => startFinale()); ok(await until(g, () => state === 'finale' && finT > 20), 'online: finale');
+    const rate = await h.evaluate(async () => { enterLevel('giardino'); lives = 9; let n = 0, z = 0; const e = net.sock.emit; net.sock.emit = function (k, t) { if (k === 's') { n++; z += t.length; } return e.apply(this, arguments); }; await new Promise(r => setTimeout(r, 2000)); net.sock.emit = e; return [n / 2, Math.round(z / 2048)]; }); ok(rate[0] >= 12 && rate[1] < 200, 'online: traffico ' + rate[0] + ' messaggi/s, ' + rate[1] + ' KB/s');
+    // caduta e rientro
+    await g.evaluate(() => net.sock.io.engine.close()); ok(await until(h, () => state === 'pause' && !net.peer), 'online: se l\'ospite cade si va in pausa'); ok(await until(h, () => net.peer && state === 'inside') && await until(g, () => state === 'inside' && world.id === 'giardino'), 'online: l\'ospite rientra da solo');
+    await g.reload(); await sleep(500); ok(await until(h, () => state === 'pause' && !net.peer), 'online: ospite uscito, pausa'); await tap(100, 180); await tap(169, 294); await tap(100, 192); await type(code); ok(await until(h, () => net.peer && state === 'inside') && await until(g, () => state === 'inside' && world.id === 'giardino'), 'online: rientro con lo stesso codice');
+    await h.close(); ok(await until(g, () => state === 'net' && !net.on && net.msg.includes('CHIUSA')) && await g.evaluate(() => save.coins === 77 && save.done.f1 === 3 && heroes.length === 1), 'online: se chiude chi ha creato, l\'altro torna al menu con i suoi progressi');
+    // senza server
+    const q = await c1.newPage(); await q.goto('file://' + path.join(__dirname, 'wallblaster.html')); await sleep(300); ok(await q.evaluate(() => { openNet(); netCreate(); return net.msg.includes('SERVE IL SITO') && state === 'net'; }), 'online: senza sito lo spiega');
+    // vecchio salvataggio, scritto prima degli sblocchi
+    await q.goto(URL); await q.evaluate(() => localStorage.setItem('wb.save.v1', JSON.stringify({ done: { androne: 2, nonna: 1 }, hard: {}, up: {}, boss: {}, coins: 9 }))); await q.reload(); await sleep(300); ok(await q.evaluate(() => typeof enterHub === 'function' && isOpen('nonna') && save.done.f2 > 0 && save.coins === 9 && typeof netCreate === 'function'), 'vecchio salvataggio caricato davvero');
+    await c1.close(); await c2.close();
+  };
+  // node test-wallblaster.js [flusso|mappe|boss|rete]: senza argomenti esegue tutto
   const only = process.argv[2];
   try {
     if (!only || only === 'mappe') await maps();
     if (!only || only === 'boss') await bosses();
+    if (!only || only === 'rete') await online();
     if (!only || only === 'flusso') {
     await touch();
     const ctx = await b.newContext({ viewport: { width: 440, height: 760 } }), p = await ctx.newPage();
