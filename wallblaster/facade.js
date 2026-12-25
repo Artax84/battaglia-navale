@@ -20,11 +20,11 @@ const DIFF=[
 ];
 let selDiff=1;
 const LVLS=[
-  {name:'PRIMA MANO',time:120,maxFloor:0,desc:'Bonifica il Piano Terra'},
-  {name:'APPRENDISTA',time:150,maxFloor:1,desc:'1° Piano — salva i condòmini!'},
-  {name:'MANI IN PASTA',time:180,maxFloor:2,desc:'2° Piano — attento ai vigili!'},
-  {name:'MAESTRO',time:210,maxFloor:3,desc:'3° Piano — arriva la Finanza!'},
-  {name:'IL SOTTOTETTO',time:260,maxFloor:4,desc:'Il sottotetto segreto!'},
+  {name:'PRIMA MANO',time:60,maxFloor:0,desc:'Bonifica il Piano Terra'},
+  {name:'APPRENDISTA',time:80,maxFloor:1,desc:'1° Piano — salva i condòmini!'},
+  {name:'MANI IN PASTA',time:100,maxFloor:2,desc:'2° Piano — attento ai vigili!'},
+  {name:'MAESTRO',time:120,maxFloor:3,desc:'3° Piano — arriva la Finanza!'},
+  {name:'IL SOTTOTETTO',time:120,maxFloor:4,desc:'Il sottotetto segreto!'},
 ];
 let state='title',selChar=0,curLvl=0,frame=0,score=0,lives=3,combo=0,maxCombo=0,comboMult=1;
 let timer=120,timerAcc=0,urgStart=false,overReason='',maxFloor=0;
@@ -73,9 +73,10 @@ function handleSelectTouch(tx,ty){
 }
 function fixSel2(d){while(sel2===selChar)sel2=(sel2+d+6)%6}
 function togglePlayers(){if(net.on)return;coop=!coop;fixSel2(1);AU.sel()}
-function confirmSelect(){setPlayers(coop&&(!isMobile||net.on)?2:1);score=0;AU.coin();openMode()}
+function confirmSelect(){setPlayers(coop&&(!isMobile||net.on)?2:1);score=0;AU.coin();goNext()}
 
 let facUid=0;
+const onTop=o=>o.fl===maxFloor;
 function buildLevel(){facUid++;const lvl=LVLS[curLvl];const df=DIFF[selDiff];maxFloor=lvl.maxFloor;wins=[];paints=[];scafs=[];lads=[];obs=[];pups=[];parts=[];hammers=[];npcs=[];obsTimer=0;pupTimer=0;urgStart=false;npcRescued=0;
   timer=Math.floor(lvl.time*df.timeMul);timerAcc=0;combo=0;maxCombo=0;comboMult=1;blockMsg='';blockMsgT=0;hammerCount=Math.max(hammerCount,1);
   screenShake=0;flashLife=0;floats=[];hitStop=0;
@@ -102,10 +103,12 @@ function buildLevel(){facUid++;const lvl=LVLS[curLvl];const df=DIFF[selDiff];max
   // Spawn trapped NPCs (condòmini) from level 2+.
   // fix: pick each spot from the remaining FREE (floor,position) pairs so two
   // NPCs can never overlap (the old retry could land on an occupied slot).
+  // I piani già passati restano riparati: si lavora solo su quello nuovo
+  for(const w of wins)if(w.fl<maxFloor)w.state='shuttered';for(const p of paints)if(p.fl<maxFloor)p.state='painted';
   if(curLvl>=1){
-    const npcCount=Math.min(curLvl,3);
+    const npcCount=Math.min(curLvl,2);
     const slots=[];const positions=[PX+18,PX+PW/2-8,PX+PW-30];
-    for(let f=1;f<=Math.min(maxFloor,3);f++)positions.forEach(px2=>slots.push({f,px2}));
+    const f=Math.min(maxFloor,3);positions.forEach(px2=>slots.push({f,px2}));
     for(let n=0;n<npcCount&&slots.length>0;n++){
       const ntype=NPC_TYPES[Math.floor(Math.random()*NPC_TYPES.length)];
       const si=Math.floor(Math.random()*slots.length);const slot=slots.splice(si,1)[0];
@@ -218,7 +221,7 @@ function spawnObs(){const df=DIFF[selDiff];obsTimer++;const rate=Math.max(60,Mat
       obs.push({t:'scooter',x:d>0?-20:W+20,y:GROUND_Y-14,vx:d*(1.2+Math.random()*0.6+curLvl*0.1)*sm,vy:0,w:18,h:14,active:true})}break}
     case'signora':{const f=Math.min(Math.min(maxFloor,3),2+Math.floor(Math.random()*2));obs.push({t:'signora',x:PX+20+Math.random()*(PW-40),y:floorY(f)-FH/2,vx:0,vy:0,w:16,h:18,active:true,life:150,splash:70});break}}
   if(curLvl>=2&&!obs.find(o=>o.t==='municipale'&&o.active)){const d=Math.random()>.5?1:-1;obs.push({t:'municipale',x:d>0?-16:W+16,y:GROUND_Y-16,vx:d*0.3*sm,vy:0,w:14,h:16,active:true,lookT:0,looking:false})}
-  if(curLvl>=4&&!obs.find(o=>o.t==='finanza'&&o.active)){const d=Math.random()>.5?1:-1;obs.push({t:'finanza',x:d>0?-16:W+16,y:GROUND_Y-16,vx:d*0.35*sm,vy:0,w:14,h:16,active:true,lookT:0,looking:false})}}
+  if(curLvl>=3&&!obs.find(o=>o.t==='finanza'&&o.active)){const d=Math.random()>.5?1:-1;obs.push({t:'finanza',x:d>0?-16:W+16,y:GROUND_Y-16,vx:d*0.35*sm,vy:0,w:14,h:16,active:true,lookT:0,looking:false})}}
 
 function updateObs(){for(let i=obs.length-1;i>=0;i--){const o=obs[i];if(!o.active){obs.splice(i,1);continue}
   if(o.t==='pigeon'){o.x+=o.vx;o.ph+=.07;o.y+=Math.sin(o.ph)*.5;if(o.x<-30||o.x>W+30)o.active=false}
@@ -233,7 +236,7 @@ function updateObs(){for(let i=obs.length-1;i>=0;i--){const o=obs[i];if(!o.activ
     if(!o.looking&&o.lookT>180){o.looking=true;o.lookT=0;AU.warn()}
     else if(o.looking){
       const c=heroes.find(h=>Math.abs(h.x-o.x)<18&&h.y<GROUND_Y-20&&h.inv<=0);if(c){use(c);
-        const fixed=wins.filter(w=>w.state==='shuttered'||w.state==='glazed'||w.state==='framed');
+        const fixed=wins.filter(w=>onTop(w)&&(w.state==='shuttered'||w.state==='glazed'||w.state==='framed'));
         if(fixed.length>0){const tw=fixed[Math.floor(Math.random()*fixed.length)];tw.state='broken';tw.progress=0;
           AU.arrest();sparkType(tw.x+tw.w/2,tw.y+tw.h/2,'#F83800',10,'shard');doShake(5);doFlash('#0058F8',6);
           floatText(tw.x,tw.y-10,'SEQUESTRO!','#F83800');blockMsg='SEQUESTRO!';blockMsgT=90}
@@ -334,8 +337,8 @@ function drawHUD(){B2(0,0,W,15,'#140c1c');B2(0,0,W,14,'#302840');B2(0,0,W,1,'#5c
   icon(ITEM.hammer,58,2,.75);ptxt(hammerCount,70,4);
   const m=Math.floor(timer/60),s=Math.floor(timer%60);ptxt(m+':'+String(s).padStart(2,'0'),86,4,timer<=30?(frame%8<4?'#ff5038':'#f8d048'):timer<=60?'#f8d048':'#fff');ptxt(String(score).padStart(6,'0'),W-4,4,'#f8d048',{al:'r'});
   const Y=GROUND_Y+7;B2(0,Y,W,14,'#140c1c');B2(0,Y+1,W,12,'#302840');const bar=(x,w,k,c)=>{B2(x,Y+4,w,6,'#140c1c');B2(x+1,Y+5,(w-2)*k,4,c);B2(x+1,Y+5,(w-2)*k,1,'rgba(255,255,255,.45)')};
-  const tw=wins.length,fw=wins.filter(w=>winDone(w)).length,tp=paints.length,fp=paints.filter(p=>p.state==='painted').length;
-  if(tw){const k=wins.reduce((a,w)=>a+(w.state==='framed'?1:w.state==='glazed'?2:w.state==='shuttered'?3:0),0)/(tw*3);ptxt('INF',3,Y+4,'#a89cc0');bar(23,20,k,'#30b848');ptxt(fw+'/'+tw,46,Y+4,fw===tw?'#58f070':'#fff')}
+  const W2=wins.filter(onTop),P3=paints.filter(onTop),tw=W2.length,fw=W2.filter(w=>winDone(w)).length,tp=P3.length,fp=P3.filter(p=>p.state==='painted').length;
+  if(tw){const k=W2.reduce((a,w)=>a+(w.state==='framed'?1:w.state==='glazed'?2:w.state==='shuttered'?3:0),0)/(tw*3);ptxt('INF',3,Y+4,'#a89cc0');bar(23,20,k,'#30b848');ptxt(fw+'/'+tw,46,Y+4,fw===tw?'#58f070':'#fff')}
   ptxt('PIT',82,Y+4,'#a89cc0');bar(102,20,fp/tp,'#f8a020');ptxt(fp+'/'+tp,125,Y+4,fp===tp?'#58f070':'#fff');
   if(npcs.length){const n=npcs.filter(n=>n.state==='rescued').length;ptxt('SOS'+n+'/'+npcs.length,W-3,Y+4,n===npcs.length?'#58f070':'#ff9070',{al:'r'})}
   if(comboMult>1)ptxt('X'+comboMult+'!',W-6,19+Math.sin(frame*.2),comboMult>=5?'#f878f8':comboMult>=3?'#f8a800':'#f8d800',{al:'r',z:2});

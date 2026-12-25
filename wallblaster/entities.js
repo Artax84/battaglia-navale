@@ -264,7 +264,7 @@ function drawResult(){if(res.boss){drawBossResult();return}resT++;panel(60,180);
   for(let i=0;i<3;i++)star(W/2-34+i*34,122,resT>20+i*18?13:Math.max(2,13),i<res.n&&resT>20+i*18,selDiff===2);
   const L=world,s=Math.floor(lvT/60),row=(y,a,b,ok)=>{ptxt(a,20,y,'#e8dcc8');ptxt(b,W-20,y,ok?'#58f070':'#f87850',{al:'r'})};
   row(148,'LAVORI',res.f+'/'+L.fix.length,res.s[0]);row(161,'SALVATI',npcRescued+'/'+L.folk.length,res.s[1]);row(174,'TEMPO (MAX '+L.par+'S)',s+'S',res.s[2]);row(187,'MONETE','+'+lvCoins,true);
-  ptxt('PUNTI '+score,W/2,204,'#fff',{al:'c'});if(frame%50<34)ptxt(isMobile?'TOCCA PER CONTINUARE':BOSS_OF[world.id]&&!save.boss[BOSS_OF[world.id]]?'INVIO: TI ASPETTA IL BOSS!':'INVIO: TORNA ALLA SCALA',W/2,223,'#f8d048',{al:'c'})}
+  ptxt('PUNTI '+score,W/2,200,'#fff',{al:'c'});ptxt(nextText(),W/2,213,'#58f070',{al:'c'});if(frame%50<34)ptxt(isMobile?'TOCCA PER CONTINUARE':'INVIO: AVANTI',W/2,226,'#f8d048',{al:'c'});drawStop()}
 function drawInsideOver(){resT++;panel(80,120);ptxt('LICENZIATO!',W/2,94,'#f85038',{al:'c',z:2});blit(HERO[selChar].hit[0],W/2,152);ptxt('PUNTI '+score,W/2,160,'#fff',{al:'c'});if(frame%50<34)ptxt(isMobile?'TOCCA: RIPROVA':'INVIO: RIPROVA  ESC: SCALA',W/2,180,'#f8d048',{al:'c'})}
 function drawInsidePause(){panel(100,96);ptxt('PAUSA',W/2,112,'#f8d048',{al:'c',z:2});ptxt(isMobile?'TOCCA: RIPRENDI':'P: RIPRENDI',W/2,140,'#fff',{al:'c'});cx.fillStyle='#884028';cx.fillRect(W/2-55,158,110,20);cx.fillStyle='#c87048';cx.fillRect(W/2-55,158,110,2);ptxt(quitText(world.hub?(isMobile?'TITOLO':'Q: TITOLO'):(isMobile?'TORNA ALLA SCALA':'Q: ALLA SCALA')),W/2,165,'#fff',{al:'c'})}
 function leaveInside(){if(world.hub){state='title';titleIdle=0;AU.titleM()}else{score=startScore;enterHub(world.from||world.id)}}

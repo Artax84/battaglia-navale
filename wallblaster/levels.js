@@ -150,7 +150,7 @@ scala(){const L=new GameMap('scala','LA SCALA','scala',18,32);const F=i=>29-i*5;
   for(let i=1;i<=4;i++)i&1?L.box(12,F(i),5,1):L.box(1,F(i),5,1);
   for(let i=0;i<4;i++){const r=!(i&1);L.stairs.push({x0:(r?6:12)*T,y0:F(i)*T,x1:(r?12:6)*T,y1:F(i+1)*T})}
   const D=(x,f,id,n,need)=>L.doors.push({x:x*T,y:F(f)*T,id,n,need});
-  D(2,0,'androne','ANDRONE');D(4.6,0,'giardino','GIARDINO');D(8.4,0,'facciata','PROSPETTO');D(10.8,0,'stagno','STAGNO');D(15.4,0,'shop','PORTINERIA');L.doors.push({x:13*T,y:29*T,id:'map',n:'MAPPA',board:1});
+  D(2,0,'androne','ANDRONE');D(4.6,0,'giardino','GIARDINO');D(8.4,0,'facciata','FACCIATA');D(10.8,0,'stagno','STAGNO');D(15.4,0,'shop','PORTINERIA');L.doors.push({x:13*T,y:29*T,id:'map',n:'MAPPA',board:1});
   D(13.4,1,'nonna','NONNA');D(15.8,1,'musicista','MUSICISTA');D(2,2,'allagato','ALLAGATO');D(4.6,2,'scatoloni','SCATOLONI');D(13.4,3,'buio','AL BUIO');D(15.8,3,'lusso','ATTICO');D(4.6,4,'tetto','TETTO');
   L.signs.push({x:6.2,y:29,s:isMobile&&!padOn?'TOCCA UNA PORTA:\nCI VAI DA SOLO':'SU: SALI LE RAMPE\n'+(isMobile?'B':'X')+': APRI LE PORTE'});
   L.lights=[[9,26.5],[14.6,20.6],[3.4,15.6],[14.6,10.6],[3.4,5.6],[9,3]].map(([x,y])=>({x,y}));

@@ -115,7 +115,7 @@ function launchStamp(s){s.st='fly';s.y-=8;s.rot=0;AU.hammer();hitStop=3;sparkTyp
 function bossAct(L){const b=L.boss;if(!b)return false;const s=b.stamps.find(s=>s.st==='stuck'&&Math.abs(s.x-P.x-5)<28&&Math.abs(P.y+P.h-FY)<20);if(!s)return false;P.actT=10;P.actMaxT=10;P.actRef=null;P.face=s.x>P.x?1:-1;launchStamp(s);return true}
 function bossFix(L){const b=L.boss;if(!b||b.k!=='b_idraulico')return;b.inv=0;bSay(b,'MA ERA QUASI ROTTO!',70);const g=b.gone;b.gone=false;if(g)b.x=P.x<AW*T/2?15*T:3*T;bossHit(b);if(b.st!=='dead'&&g)b.gone=true}
 function finishBoss(L){const prize=[20,30,60][selDiff];lvCoins+=prize;score+=2000;save.boss[L.id]=Math.max(save.boss[L.id]||0,selDiff+1);save.coins+=lvCoins;writeSave();res={boss:true,prize:lvCoins};saveHi();state='idone';resT=0;AU.win()}
-function afterResult(){if(world.id==='b_ammin'){startFinale();return}const k=BOSS_OF[world.id];if(!world.boss&&k&&!save.boss[k])enterBoss(k);else enterHub(world.from||world.id)}
+function afterResult(){if(world.id==='b_ammin'){startFinale();return}const k=BOSS_OF[world.id];if(!world.boss&&k&&!save.boss[k])enterBoss(k);else if(onPath)goNext();else enterHub(world.from||world.id)}
 function enterBoss(k){lives=maxLives();hammerCount=Math.max(hammerCount,startHammers());enterLevel(k)}
 // Livello finito ma boss ancora in piedi: la porta porta da lui
 function enterRoom(id){const k=BOSS_OF[id];if(k&&save.done[id]&&!save.boss[k])enterBoss(k);else enterLevel(id)}
@@ -157,5 +157,5 @@ function drawBossBar(b){const w=112,x=W-w-5;ptxt(BOSS_SHORT[b.k],4,16,'#f8b0a0')
   if(b.k==='b_ammin')ptxt(b.q+'/3',62,16,'#58f070')}
 const BOSS_SHORT={b_portiere:'PORTIERE',b_siepe:'LA SIEPE',b_gatto:'IL GATTO',b_idraulico:'IDRAULICO',b_ispettore:'ISPETTORE',b_ammin:'AMM.RE'};
 function drawBossResult(){resT++;panel(60,170);const k=world.id;ptxt('SCONFITTO!',W/2,74,'#58f070',{al:'c',z:2});ptxt(BOSS_NAME[k],W/2,98,'#f8d048',{al:'c'});medal(W/2,134,13,save.boss[k]);
-  ptxt('PREMIO',30,164,'#e8dcc8');ptxt('+'+res.prize+' MONETE',W-30,164,'#f8d048',{al:'r'});ptxt('PUNTI '+score,W/2,184,'#fff',{al:'c'});if(frame%50<34)ptxt(isMobile?'TOCCA PER CONTINUARE':'INVIO: TORNA ALLA SCALA',W/2,208,'#f8d048',{al:'c'})}
+  ptxt('PREMIO',30,164,'#e8dcc8');ptxt('+'+res.prize+' MONETE',W-30,164,'#f8d048',{al:'r'});ptxt('PUNTI '+score,W/2,184,'#fff',{al:'c'});ptxt(nextText(),W/2,201,'#58f070',{al:'c'});if(frame%50<34)ptxt(isMobile?'TOCCA PER CONTINUARE':'INVIO: AVANTI',W/2,215,'#f8d048',{al:'c'});drawStop()}
 function medal(x,y,r,v){const c=v===3?['#902020','#f05038','#ffc0a8']:['#906010','#f8c828','#fff4b0'];cx.fillStyle='#c03050';cx.fillRect(x-r*.6,y-r*1.7,r*.5,r);cx.fillStyle='#3060c0';cx.fillRect(x+r*.1,y-r*1.7,r*.5,r);[1.15,1,.55].forEach((q,i)=>{cx.fillStyle=c[i===0?0:i];cx.beginPath();cx.arc(x,y,r*q,0,7);cx.fill()});if(r>8)ptxt('*',x-2,y-3,c[0],{sh:null})}

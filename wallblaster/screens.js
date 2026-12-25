@@ -49,15 +49,15 @@ function drawSelect(){B2(0,0,W,H,NIGHT);for(let y=0;y<H;y+=16)for(let x=(y/16&1)
   const btn=(x,w,t,c,y=266,h=14)=>{B2(x-1,y-1,w+2,h+2,INKC);B2(x,y,w,h,c);B2(x,y,w,1.5,'rgba(255,255,255,.35)');ptxt(t,x+w/2,y+(h-7)/2,'#fff',{al:'c'})};
   if(net.on)btn(20,160,'ONLINE - TU SEI '+(net.guest?'G2':'G1'),'#287048');else if(isMobile)btn(W/2-42,84,'RINOMINA','#405898');else{btn(4,94,'N: RINOMINA','#405898');btn(102,94,coop?'2: IN DUE':'2: DA SOLO',coop?'#c05020':'#405898')}
   if(frame%40<26)B2(W/2-37,283,74,22,'#f8c028');btn(W/2-34,68,net.guest?'ESCI':'GIOCA!','#288840',286,16);if(ONLINE&&!net.on)btn(140,56,press('ONLINE','O:ONLINE'),'#205880',286,16);
-  frameBox(6,312,W-12,38,'#2c2448','#584878');
-  if(coop&&!isMobile&&!net.on){ptxt('G1 FRECCE, SPAZIO, X',W/2,319,'#ffb030',{al:'c'});ptxt('G2 WASD, F SALTA, G AGISCE',W/2,334,'#58b8ff',{al:'c'})}
-  else{ptxt(CHARS[selChar].type+': '+TALENT[selChar],W/2,319,'#78e8f8',{al:'c'});ptxt(DIFF[selDiff].desc,W/2,334,'#e8dcc8',{al:'c'})}}
+  frameBox(6,310,W-12,43,'#2c2448','#584878');const nx=nextOf(PATH);ptxt(!nx?'TUTTO FATTO: SI APRE LA MAPPA':nx==='f1'?'SI COMINCIA DALLA FACCIATA':'RIPRENDI: '+stepName(nx),W/2,341,'#58f070',{al:'c'});
+  if(coop&&!isMobile&&!net.on){ptxt('G1 FRECCE, SPAZIO, X',W/2,315,'#ffb030',{al:'c'});ptxt('G2 WASD, F SALTA, G AGISCE',W/2,328,'#58b8ff',{al:'c'})}
+  else{ptxt(CHARS[selChar].type+': '+TALENT[selChar],W/2,315,'#78e8f8',{al:'c'});ptxt(DIFF[selDiff].desc,W/2,328,'#e8dcc8',{al:'c'})}}
 
 // ---------- INIZIO DI UN PROSPETTO ----------
 const VIA=['BONIFICA IL PIANO TERRA','SALVA I CONDÒMINI!','ATTENTO AI VIGILI!','ARRIVA LA FINANZA!','IL SOTTOTETTO SEGRETO!'];
 function drawIntro(){const a=Math.min(1,introTimer/20),s=Math.max(0,14-introTimer)*14;cx.globalAlpha=a;cx.fillStyle='rgba(20,12,40,.62)';cx.fillRect(0,0,W,H);cx.globalAlpha=1;
   B2(0,38,W,48,INKC);B2(0,40,W,44,'#c84828');B2(0,40,W,2,'#f89860');B2(0,82,W,2,'#802818');for(let x=0;x<W;x+=16)B2(x,62,1,20,'rgba(80,20,10,.25)');
-  ptxt('PROSPETTO '+(curLvl+1),W/2-s,48,'#ffe0a0',{al:'c'});ptxt(LVLS[curLvl].name,W/2+s,63,'#fff',{al:'c',z:LVLS[curLvl].name.length>15?1:2});
+  ptxt('FACCIATA: '+PIANI[curLvl],W/2-s,48,'#ffe0a0',{al:'c'});ptxt(LVLS[curLvl].name,W/2+s,63,'#fff',{al:'c',z:LVLS[curLvl].name.length>15?1:2});
   frameBox(12,100,W-24,140);ptxt(VIA[curLvl],W/2,109,'#78e8f8',{al:'c'});
   for(let f=4;f>=0;f--){const u=f<=maxFloor,y=124+(4-f)*16,now=f===maxFloor;if(introTimer<8+(4-f)*4)continue;B2(22,y,66,14,INKC);B2(23,y+1,64,12,u?'#d8b078':'#50485c');for(let k=0;k<3;k++){B2(28+k*20,y+3,12,8,INKC);B2(29+k*20,y+4,10,6,u?(now?'#f8d048':'#b05060'):'#302838')}if(now&&blinkOn())ptxt('>',14,y+4,'#f8d048')}
   bigHero(selChar,130,190,2.1,'run',introTimer/6);if(two())bigHero(P2.ci,164,190,2.1,'run',introTimer/6+3);else{ptxt(cName(selChar),W-20,126,'#fff',{al:'r'});}
@@ -73,13 +73,30 @@ function drawOver(){const ar=overReason==='arrested',ti=overReason==='time';cx.f
   if(blinkOn())ptxt(press('TOCCA PER RIPROVARE','INVIO: RIPROVA'),W/2,226,'#f8d048',{al:'c'});button(press('TORNA ALLA SCALA','ESC: ALLA SCALA'),W/2-55,246,110,'#884028')}
 let vicUid=-1,vicT=0;
 function drawVictory(){if(vicUid!==facUid){vicUid=facUid;vicT=0}vicT++;cx.fillStyle='rgba(20,12,40,.5)';cx.fillRect(0,0,W,H);const ns=facStars(),all=npcRescued===npcs.length;
-  frameBox(10,44,W-20,214);ptxt('FATTO!',W/2,54,'#58f070',{al:'c',z:2});ptxt('PROSPETTO '+(curLvl+1)+': '+LVLS[curLvl].name,W/2,75,'#f8d048',{al:'c'});
+  frameBox(10,44,W-20,214);ptxt('FATTO!',W/2,54,'#58f070',{al:'c',z:2});ptxt(PIANI[curLvl]+' RIPARATO',W/2,75,'#f8d048',{al:'c'});
   for(let i=0;i<3;i++)star(W/2-34+i*34,102,vicT>14+i*16&&vicT<22+i*16?16:13,i<ns&&vicT>14+i*16,selDiff===2);
   bigHero(selChar,30,150,1.7,'idle',frame/12);if(two())bigHero(P2.ci,W-30,150,1.7,'idle',frame/12+2,true);
-  let y=126;const row=(a,b,ok)=>{ptxt(a,54,y,'#e8dcc8');ptxt(b,W-(two()?52:22),y,ok?'#58f070':'#f87850',{al:'r'});y+=13},fd=wins.filter(winDone).length,pd=paints.filter(p=>p.state==='painted').length;
-  if(wins.length)row('INFISSI',fd+'/'+wins.length,fd===wins.length);row('PITTURA',pd+'/'+paints.length,pd===paints.length);if(npcs.length)row('SALVATI',npcRescued+'/'+npcs.length,all);row('TEMPO',Math.floor(Math.floor(LVLS[curLvl].time*DIFF[selDiff].timeMul)-timer)+'S',ns===3||timer>0);
+  let y=126;const row=(a,b,ok)=>{ptxt(a,54,y,'#e8dcc8');ptxt(b,W-(two()?52:22),y,ok?'#58f070':'#f87850',{al:'r'});y+=13},W2=wins.filter(onTop),P3=paints.filter(onTop),fd=W2.filter(winDone).length,pd=P3.filter(p=>p.state==='painted').length;
+  if(W2.length)row('INFISSI',fd+'/'+W2.length,fd===W2.length);row('PITTURA',pd+'/'+P3.length,pd===P3.length);if(npcs.length)row('SALVATI',npcRescued+'/'+npcs.length,all);row('TEMPO',Math.floor(Math.floor(LVLS[curLvl].time*DIFF[selDiff].timeMul)-timer)+'S',ns===3||timer>0);
   B2(20,184,W-40,1,'#786898');ptxt('PUNTI '+score,20,191,'#fff');icon(ITEM.coin[Math.floor(frame/8)%ITEM.coin.length],W-52,190);ptxt('+'+facPrize,W-20,191,'#f8d048',{al:'r'});
-  const nw=openList().filter(k=>!known.includes(k));if(nw.length){const two2=nw.length>2,rows=two2?Math.ceil(nw.length/2):nw.length;B2(16,204,W-32,14+rows*11,INKC);B2(17,205,W-34,12+rows*11,'#187048');ptxt('SBLOCCATO!',W/2,208,'#f8f080',{al:'c'});nw.forEach((k,i)=>two2?ptxt(roomLabel(k),i&1?W*.71:W*.29,219+(i>>1)*11,'#fff',{al:'c'}):ptxt(roomLabel(k),W/2,219+i*11,'#fff',{al:'c'}))}else ptxt(curLvl===4?'IL PALAZZO RINASCE!':'BEL LAVORO!',W/2,212,'#58f070',{al:'c'});
+  B2(16,206,W-32,38,INKC);B2(17,207,W-34,36,'#187048');ptxt(curLvl===4?'IL PALAZZO RINASCE!':'BEL LAVORO!',W/2,214,'#f8f080',{al:'c'});ptxt(nextText(),W/2,229,'#fff',{al:'c'});drawStop();
   if(vicT>50&&blinkOn())ptxt(press('TOCCA PER CONTINUARE','INVIO: AVANTI'),W/2,268,'#f8d048',{al:'c'})}
 function drawPause(){cx.fillStyle='rgba(20,12,40,.66)';cx.fillRect(0,0,W,H);frameBox(14,122,W-28,122);ptxt('PAUSA',W/2,134,'#f8d048',{al:'c',z:2});if(blinkOn())ptxt(press('TOCCA PER RIPRENDERE','P: RIPRENDI'),W/2,162,'#fff',{al:'c'});ptxt('PUNTI '+score,W/2,184,'#e8dcc8',{al:'c'});ptxt('RECORD '+Math.max(hiScore,score),W/2,197,'#a89cc0',{al:'c'});
   button(quitText(press('TORNA ALLA SCALA','Q: ALLA SCALA')),W/2-55,216,110,'#884028')}
+
+// ---------- IL PORTONE: si entra dopo la facciata, si esce dopo il boss ----------
+let portT=0,portTo='androne',portOut=false;const PORT_L=130;
+function openPorta(id,out){toP1();portTo=id;portOut=out;portT=0;if(out){curLvl=FAC.indexOf(id);buildLevel()}state='porta';AU.stop();AU.shutter()}
+function updatePorta(){portT++;if(portT===(portOut?34:52))AU.ding();if(portT>=PORT_L||(portT>12&&(jp.Enter||jp.Space||jp.KeyX)))startStep(portTo)}
+function drawPorta(){drawSky();drawPalazzo();drawScafs();const t=portT,X=PX+PW/2,Y=GROUND_Y,cl=v=>Math.max(0,Math.min(1,v)),k=portOut?1-cl((t-78)/22):cl((t-14)/26),w=15*(1-k);
+  // battenti che si aprono sulla luce dell'androne
+  B2(X-15,Y-42,30,42,'#30180c');const g=cx.createLinearGradient(0,Y-42,0,Y);g.addColorStop(0,'#c87830');g.addColorStop(1,'#ffe8a0');cx.fillStyle=g;cx.fillRect(X-14,Y-41,28,41);for(let i=0;i<4;i++)B2(X-14+i*2,Y-4-i*4,28-i*4,2,'rgba(120,60,30,.45)');
+  for(const s of[-1,1]){const x=s<0?X-15:X+15-w;if(w>1){B2(x,Y-42,w,42,'#8c4c28');B2(x,Y-42,1,42,'#c07848');for(const q of[4,23]){B2(x+w*.2,Y-42+q,w*.6,15,'#5c2c18');B2(x+w*.28,Y-41+q,w*.45,13,'#a86038')}}}
+  if(k>0){cx.fillStyle=`rgba(255,220,130,${.3*k})`;cx.beginPath();cx.moveTo(X-14,Y);cx.lineTo(X+14,Y);cx.lineTo(X+30,Y+12);cx.lineTo(X-30,Y+12);cx.fill()}
+  heroes.forEach((h,i)=>{const s=i?1:-1,A=HERO[two()?h.ci:selChar];let x,y=Y+3,a=1,run=true,sc=1.1;
+    if(portOut){const q=cl((t-34)/30);x=X+(two()?s*6:0)+(two()?s*8:0)*q;a=cl((t-26)/14);y=Y-2+5*q;run=t<64;sc=.95+.15*q}
+    else{const q=cl(t/52),e=cl((t-52)/26);x=X+s*(1-q)*70+(two()?s*5:0);y=Y+3-5*e;a=1-cl((t-66)/14);sc=1.1-.15*e}
+    if(a<=0)return;cx.globalAlpha=a;const L=run?A.run:A.idle;blitS(L[Math.floor(frame/(run?5:12)+i)%L.length],x,y,!portOut&&s>0,sc);cx.globalAlpha=1});
+  B2(0,Y+22,W,40,INKC);B2(0,Y+24,W,36,'#c84828');B2(0,Y+24,W,2,'#f89860');B2(0,Y+58,W,2,'#802818');ptxt(portOut?'DI NUOVO FUORI: ORA TOCCA A':'IL PORTONE SI APRE',W/2,Y+31,'#ffe0a0',{al:'c'});ptxt(stepName(portTo),W/2,Y+45,'#fff',{al:'c'});
+  // dissolvenza a cerchio sul portone
+  const r=portOut?cl(t/30):1-cl((t-88)/34);if(r<1){cx.fillStyle=INKC;cx.beginPath();cx.rect(0,0,W,H);cx.arc(X,Y-20,Math.max(.01,r*r*330),0,Math.PI*2,true);cx.fill('evenodd')}}
