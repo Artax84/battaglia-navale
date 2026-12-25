@@ -68,7 +68,7 @@ function handleClick(x,y){
   if(state==='intro'){if(introTimer>40){key.Enter=true;setTimeout(()=>{key.Enter=false},100)}return}
   if(state==='pause'){if(pausePrev!=='inside'&&hitRect(x,y,W/2-55,212,110,28)){enterHub('facciata');return}if(pausePrev==='inside'&&hitRect(x,y,W/2-55,154,110,28))leaveInside();else togglePause();return}
   if((state==='idone'?resT>30:state==='victory')&&stopHit(x,y)){stopHere();return}
-  if(state==='porta'||state==='idone'||state==='iover'||state==='finale'){kq.Enter=true;key.Enter=false;return}
+  if(state==='porta'||state==='storia'||state==='idone'||state==='iover'||state==='finale'){kq.Enter=true;key.Enter=false;return}
   if(state==='shop'){clickShop(x,y);return}
   if(state==='map'){clickMap(x,y);return}
   if(state==='inside'){if(y<26){pausePrev='inside';state='pause';AU.stop()}return}

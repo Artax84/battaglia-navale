@@ -57,10 +57,10 @@ function drawMap(){const b=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(x,y,w,h)};
     else if(open&&(st||r.id==='shop'))for(let k=2;k<r.w-4;k+=6){b(r.x+k,r.y+r.h-8,5,6,'#e8e4d4');b(r.x+k+2,r.y+r.h-6,1.5,2,'#2858a8')}
     ptxt(r.n,r.x+r.w/2,r.y+5,open?'#fff':'#8c849c',{al:'c'});
     if(!open){const X=r.x+r.w/2,Y=r.y+r.h-14+(r.h<30?4:0);b(X-4,Y,8,6,r.id?'#d8a830':'#68607c');b(X-2.5,Y-3,5,3,r.id?'#c0c0c8':'#585068')}
-    else if(st)for(let k=0;k<3;k++)star(r.x+r.w/2-(r.f?8:10)+k*(r.f?8:10),r.f?r.y+r.h-7:r.y+21,r.f?3:4,k<Math.floor(st),save.hard[r.id]>k);if(st&&save.boss[BOSS_OF[r.id]])medal(r.x+r.w-7,r.y+r.h-7,4,save.boss[BOSS_OF[r.id]]);
+    else if(st)for(let k=0;k<3;k++)star(r.x+r.w/2-(r.f?8:10)+k*(r.f?8:10),r.f?r.y+r.h-7:r.y+21,r.f?3:4,k<Math.floor(st),save.hard[r.id]>k);if(st&&save.boss[bossOf(r.id)])medal(r.x+r.w-7,r.y+r.h-7,4,save.boss[bossOf(r.id)]);
     if(todo&&frame%50<34){b(r.x+r.w-9,r.y-2,9,10,'#140c1c');b(r.x+r.w-8,r.y-1,7,8,'#f04028');ptxt('!',r.x+r.w-6.5,r.y-.5,'#fff',{sh:null})}
     if(i===mapSel){cx.strokeStyle=frame%30<20?'#f8d048':'#fff';cx.lineWidth=1.5;cx.strokeRect(r.x,r.y,r.w,r.h)}});
   const r=ROOMS[mapSel],o=doorOpen(r);b(8,250,184,58,'#140c1c');b(9,251,182,56,'#342a48');ptxt(r.f?'FACCIATA: '+PIANI[r.n-1]:LV_NAMES[r.id]||r.n,W/2,258,'#f8d048',{al:'c'});
-  ptxt(!o?whyShut(r.id).replace('\n',' '):r.id==='shop'?'SPENDI LE TUE MONETE':save.done[r.id]&&BOSS_OF[r.id]&&!save.boss[BOSS_OF[r.id]]?'BOSS: '+BOSS_NAME[BOSS_OF[r.id]]:save.done[r.id]?'STELLE '+Math.floor(save.done[r.id])+'/3':'DA RISTRUTTURARE',W/2,272,o?'#fff':'#ff9070',{al:'c'});
+  ptxt(!o?whyShut(r.id).replace('\n',' '):r.id==='shop'?'SPENDI LE TUE MONETE':save.done[r.id]&&BOSS_OF[r.id]&&!save.boss[bossOf(r.id)]?'BOSS: '+BOSS_NAME[bossOf(r.id)]:save.done[r.id]?'STELLE '+Math.floor(save.done[r.id])+'/3':'DA RISTRUTTURARE',W/2,272,o?'#fff':'#ff9070',{al:'c'});
   const tot=Object.values(save.done).reduce((a,v)=>a+Math.floor(v),0);ptxt('TOTALE STELLE '+tot+'  MONETE '+save.coins,W/2,290,'#b8e0f0',{al:'c'});
   button(isMobile?'ENTRA':'X: ENTRA',8,322,88,o?'#187048':'#504a5c');button(isMobile?'CHIUDI':'ESC: CHIUDI',104,322,88,'#884028')}

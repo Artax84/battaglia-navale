@@ -65,7 +65,7 @@ function step(){inputUp();frame++;switch(state){
   case'idone':updateParts();if(resT>70&&(jp.Enter||jp.Space||jp.KeyX))afterResult();else if(resT>30&&jp.KeyQ)stopHere();break;
   case'iover':updateParts();if(resT>30){if(jp.Enter||jp.Space||jp.KeyX)retryInside();else if(jp.Escape)leaveInside()}break;
   case'pause':if(jp.KeyQ){pausePrev==='inside'?leaveInside():enterHub('facciata');break}if(jp.KeyP||jp.Escape||jp.Enter){togglePause()}break;
-  case'finale':updateFinale();break;case'porta':updatePorta();break;case'net':updateNet();break;
+  case'finale':updateFinale();break;case'porta':updatePorta();break;case'storia':updateStory();break;case'net':updateNet();break;
   case'demo':if(tour){updateTour();break}demoT++;
     if(hitStop>0){hitStop--;updateParts();break}
     demoAI();runWorld();
@@ -81,7 +81,7 @@ function render(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   if(state==='inside'||state==='idone'||state==='iover'||(state==='pause'&&pausePrev==='inside')){drawInside();if(state==='idone')drawResult();else if(state==='iover')drawInsideOver();else if(state==='pause')drawInsidePause();drawTouchUI()}
   else if(state==='demo'&&tour)drawTour();
   else switch(state){
-  case'finale':drawFinale();break;case'porta':drawPorta();break;case'net':drawNet();break;case'shop':drawShop();break;case'map':drawMap();break;
+  case'finale':drawFinale();break;case'porta':drawPorta();break;case'storia':drawStory();break;case'net':drawNet();break;case'shop':drawShop();break;case'map':drawMap();break;
   case'title':drawTitle();break;case'select':case'naming':drawSelect();break;
   case'intro':drawSky();drawPalazzo();drawScafs();drawCars();drawIntro();break;
   case'play':drawSky();drawPalazzo();drawScafs();drawNPCs();drawPups();drawObs();drawHammers();drawPlayer();drawParts();drawCars();drawHUD();drawTouchUI();break;

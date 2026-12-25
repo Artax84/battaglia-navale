@@ -62,7 +62,7 @@ function deref(r){return r?({w:wins,p:paints,n:npcs,x:world&&world.fix,f:world&&
 const HF=['x','y','w','h','vx','vy','face','st','anim','inv','stun','crouch','onG','onL','actT','actMaxT','climbN','hidden','ci','spdBoostT','shield'];
 const WL=['fix','folk','foes','coins','pups','flags','movers','haz','lights','dark','shots','flood','boss','slip'];
 let tagId=1;
-const inFac=s=>['intro','play','over','victory','porta'].includes(s)||(s==='pause'&&pausePrev==='play');
+const inFac=s=>['intro','play','over','victory','porta','storia'].includes(s)||(s==='pause'&&pausePrev==='play');
 const inPal=s=>['inside','idone','iover','shop','map'].includes(s)||(s==='pause'&&pausePrev==='inside');
 function snapshot(){const s={st:state==='naming'?'select':state,pp:pausePrev,g:[score,lives,combo,comboMult,maxCombo,hammerCount,selDiff,selChar,sel2,npcRescued,curLvl,lvCoins],u:[shopSel,shopMsg,mapSel,onPath],sv:save,hi:hiScore,mu:net.mu,fr:fresh};
   s.h=heroes.map(h=>[...HF.map(k=>h[k]),refOf(h.actRef),h.swing?1:0]);s.hm=hammers;
@@ -102,7 +102,7 @@ function netApply(t){let s;try{s=JSON.parse(t)}catch(e){return}net.seen=performa
   if(s.ob){glide(obs,s.ob);obs=s.ob}if(s.pu)pups=s.pu;if('tm'in s)timer=s.tm;if(s.bm)[blockMsg,blockMsgT]=s.bm;if('or'in s)overReason=s.or;if('pz'in s)facPrize=s.pz;if('ft'in s)finT=s.ft;
   if(s.h)s.h.forEach((a,i)=>{const h=heroes[i],x=h.x,y=h.y;HF.forEach((k,j)=>h[k]=a[j]);h.actRef=deref(a[HF.length]);h.swing=a[HF.length+1]?{}:null;h.tx=h.x;h.ty=h.y;if(!s.lv&&!s.fl&&Math.abs(x-h.x)<40&&Math.abs(y-h.y)<40){h.x=x;h.y=y}});
   if(s.fr){fresh=s.fr;freshT=fresh.length?300:0}
-  if(s.po)[portTo,portOut]=s.po;if(s.st){state=s.st;if(state!==was){if(['idone','iover'].includes(state))resT=0;if(state==='intro')introTimer=0;if(state==='porta')portT=0;if(state==='finale')finaleScene()}}
+  if(s.po)[portTo,portOut]=s.po;if(s.st){state=s.st;if(state!==was){if(['idone','iover'].includes(state))resT=0;if(state==='intro')introTimer=0;if(state==='porta')portT=0;if(state==='storia')storyT=0;if(state==='finale')finaleScene()}}
   if(s.lv)updateCam(world,camHero(),true);
   if('mu'in s){if(s.mu)AU.play(...s.mu);else AU.stop()}
   for(const[n,...a]of s.ev||[]){if(n.startsWith('a:')){const f=n.slice(2);if(f!=='init'&&typeof AU[f]==='function')AU[f](...a)}else if(n==='sparkType')sparkType(...a);else if(n==='floatText')floatText(...a);else if(n==='doShake')doShake(a[0]);else if(n==='doFlash')doFlash(a[0],a[1])}}
@@ -112,12 +112,12 @@ function guestStep(){inputUp();frame++;const inPlay=state==='inside'||state==='p
   // un tocco più breve di un fotogramma vale comunque: jp lo conserva
   let b='';for(const n of BITS)if(KEYS.solo[n].some(c=>key[c]||jp[c]))b+=n;if(b!==net.bits||frame%60===0){net.bits=b;guestSend(['k',b])}
   for(const h of heroes)ease(h);hammers.forEach(ease);obs.forEach(ease);if(world){world.foes.forEach(ease);world.movers.forEach(ease);world.shots.forEach(ease);ease(world.boss)}
-  if(state==='inside'){lvT++;updateCam(world,camHero())}if(state==='intro')introTimer++;if(state==='porta')portT++;if(state==='finale')finT++;if(state==='play')updCars();updateParts()}
+  if(state==='inside'){lvT++;updateCam(world,camHero())}if(state==='intro')introTimer++;if(state==='porta')portT++;if(state==='storia')storyT++;if(state==='finale')finT++;if(state==='play')updCars();updateParts()}
 function guestClick(x,y){if(net.seen<performance.now()-4000&&y>H/2){netEnd('');return}
   if(state==='select'){for(let i=0;i<6;i++){const b=selBox(i);if(hitRect(x,y,b.x,b.y,b.w,b.h))guestSend(['c',i])}if(hitRect(x,y,W/2-34,286,68,16))netEnd('')}
   else if((state==='inside'&&y<26)||(state==='play'&&y<14))guestSend(['p']);else if(state==='pause'){if(hitRect(x,y,W/2-55,154,110,28)||hitRect(x,y,W/2-55,212,110,28))netEnd('');else guestSend(['p'])}}
 function drawNetInfo(){if(!net.on)return;const strip=(s,c)=>{const y=padUI()&&(state==='inside'||state==='play')?272:H-16;cx.fillStyle='rgba(20,12,28,.9)';cx.fillRect(0,y,W,14);ptxt(s,W/2,y+4,c,{al:'c'})};
   if(net.guest&&performance.now()-net.seen>1500)strip(performance.now()-net.seen>4000&&isMobile?'PERSO G1... TOCCA PER USCIRE':'ASPETTO IL COMPAGNO...','#ffb070');
   else if(net.host&&!net.peer)strip('G2 SCOLLEGATO - CODICE '+net.code,'#ffb070');
-  else if(net.guest&&['map','shop','idone','iover','victory','over','intro'].includes(state))strip('SCEGLIE G1','#b8e0f0')}
+  else if(net.guest&&['storia','map','shop','idone','iover','victory','over','intro'].includes(state))strip('SCEGLIE G1','#b8e0f0')}
 const quitText=t=>net.guest?(isMobile?'ESCI DALLA PARTITA':'Q: ESCI'):t;

@@ -100,3 +100,24 @@ function drawPorta(){drawSky();drawPalazzo();drawScafs();const t=portT,X=PX+PW/2
   B2(0,Y+22,W,40,INKC);B2(0,Y+24,W,36,'#c84828');B2(0,Y+24,W,2,'#f89860');B2(0,Y+58,W,2,'#802818');ptxt(portOut?'DI NUOVO FUORI: ORA TOCCA A':'IL PORTONE SI APRE',W/2,Y+31,'#ffe0a0',{al:'c'});ptxt(stepName(portTo),W/2,Y+45,'#fff',{al:'c'});
   // dissolvenza a cerchio sul portone
   const r=portOut?cl(t/30):1-cl((t-88)/34);if(r<1){cx.fillStyle=INKC;cx.beginPath();cx.rect(0,0,W,H);cx.arc(X,Y-20,Math.max(.01,r*r*330),0,Math.PI*2,true);cx.fill('evenodd')}}
+
+// ---------- LA STORIA: si vede una volta sola, prima di cominciare ----------
+let storyT=0;const STORY=[[170,'UN BEL GIORNO SI PRESENTA','IL GENERAL CONTRACTOR...'],[360,'"FIRMATE QUI! PONTEGGI,','FINESTRE NUOVE, TUTTO!"'],[560,'POI SPARISCE CON I CREDITI.','I CONDÒMINI RESTANO CHIUSI.'],[790,'NESSUNO VERRÀ A FINIRE.','TRANNE VOI.']];
+function openStory(){toP1();save.storia=1;writeSave();curLvl=3;buildLevel();npcs=[];storyT=0;state='storia';AU.stop()}
+function updateStory(){storyT++;if(storyT===172||storyT===210||storyT===248)AU.hammer();if(storyT===372)AU.throwH();if(storyT===430)AU.nope();if(storyT===580)AU.pwup();
+  if(storyT>=STORY[3][0]||(storyT>15&&(jp.Enter||jp.Space||jp.KeyX))){const n=nextOf(PATH);if(n)startStep(n);else{enterHub();openMap()}}}
+function drawStory(){const t=storyT,cl=v=>Math.max(0,Math.min(1,v)),Y=GROUND_Y+3,k=STORY.findIndex(s=>t<s[0]),sc=k<0?3:k,bad=t>240;
+  for(const w of wins)w.state=bad?'broken':'shuttered';for(const p of paints)p.state=bad?'damaged':'painted';const sf=scafs,ld=lads,n=t<170?0:t<210?1:t<248?2:t<286?3:9;scafs=sf.filter(s=>s.fl<n);lads=ld.filter(l=>l.fl<n);
+  drawSky();drawPalazzo();drawScafs();scafs=sf;lads=ld;
+  const bub=(s,x,y,c)=>{const l=s.split('\n'),w=Math.max(...l.map(a=>a.length))*6+8,h=l.length*10+5,X=Math.max(w/2+4,Math.min(W-w/2-4,x));B2(X-w/2-1,y-1,w+2,h+2,INKC);B2(X-w/2,y,w,h,'#fff8e8');B2(x-2,y+h,4,4,'#fff8e8');l.forEach((a,i)=>ptxt(a,X,y+4+i*10,c||'#302038',{al:'c',sh:null}))};
+  // condòmini: prima applaudono, poi restano dietro le sbarre
+  if(t<372)for(let i=0;i<4;i++){const x=34+i*22;blit(NPCS[i].wave[Math.floor(frame/9+i)%4],x,Y)}
+  else for(let i=0;i<3;i++){const x=[PX+24,PX+PW/2,PX+PW-24][i],y=floorY(1+(i&1))-1,p=cl((t-395-i*12)/14);if(p<=0)continue;blit(NPCS[i].wave[Math.floor(frame/9+i)%4],x,y);for(let j=-2;j<=2;j++){B2(x+j*5-1,y-29,2,29*p,'#282830');B2(x+j*5-1,y-29,1,29*p,'#a0a8b8')}if(sc===2&&(frame+i*30)%90<55)bub('AIUTO!',x,y-48,'#c83020')}
+  // l'impresa: arriva, promette, scappa
+  const S=BSPR.b_general,gone=t>372,x=gone?150+(t-372)*2.6:Math.max(150,240-t*1.1),run=gone||x>150;
+  if(x<250){const s=1.35;blitS(run?S.run[Math.floor(frame/(gone?3:6))%8]:S.wave[Math.floor(frame/9)%4],x,Y,!gone,s);const q=x+(gone?-13:13);B2(q-8,Y-17,16,12,'#38201c');B2(q-7,Y-16,14,10,'#844030');B2(q-7,Y-16,14,2,'#c07050');if(gone)for(let i=1;i<7;i++)if((frame+i)%3)B2(q-i*11,Y-14-(i*7%9),6,3,'#58b868')}
+  if(t>85&&t<170)bub('È TUTTO GRATIS!',150,Y-64);else if(t>=180&&t<350)bub('FIRMATE QUI,\nQUI E ANCHE QUI',148,Y-74);else if(t>=372&&t<415)bub('TORNO SUBITO!',Math.min(150,x),Y-64);
+  if(sc===3)heroes.forEach((h,i)=>{const X=Math.min(W/2+(two()?i*26-13:0),-14-i*24+(t-560)*1.3),st=X<W/2+(two()?i*26-13:0),A=HERO[two()?h.ci:selChar];blitS(st?A.run[Math.floor(frame/5)%8]:A['act:hammer'][Math.floor(frame/10)%4],X,Y,false,1.35)});
+  if(bad){cx.fillStyle=`rgba(40,20,70,${.38*cl((t-372)/40)*(1-.6*cl((t-600)/50))})`;cx.fillRect(0,0,W,GROUND_Y+8)}
+  B2(0,Y+13,W,H,NIGHT);B2(0,Y+13,W,1,INKC);B2(0,Y+14,W,2,'#f8c028');const a=STORY[sc],f=t-(sc?STORY[sc-1][0]:0);ptxt(a[1].slice(0,Math.floor(f/1.5)),W/2-a[1].length*3,Y+25,'#fff');ptxt(a[2].slice(0,Math.max(0,Math.floor(f/1.5)-a[1].length)),W/2-a[2].length*3,Y+39,sc===3?'#f8d048':'#fff');
+  if(blinkOn())ptxt(press('TOCCA PER SALTARE','INVIO: SALTA'),W-5,H-11,'#8878a8',{al:'r'})}

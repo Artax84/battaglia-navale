@@ -13,7 +13,7 @@ FAC.forEach((k,i)=>LV_NAMES[k]=LVLS[i].name);
 const has=k=>k.startsWith('b_')?save.boss[k]:save.done[k];
 function isOpen(id){return!NEED[id]||!!save.done[id]||NEED[id].every(has)}
 function whyShut(id){const k=(NEED[id]||[]).find(k=>!has(k));return!k?'':k.startsWith('b_')?'BATTI: '+BOSS_NAME[k]:FAC.includes(k)?'RIPARA DA FUORI:\n'+PIANI[FAC.indexOf(k)]:'FINISCI:\n'+LV_NAMES[k]}
-const pending=id=>!save.done[id]||!!(BOSS_OF[id]&&!save.boss[BOSS_OF[id]]);
+const pending=id=>!save.done[id]||!!(BOSS_OF[id]&&!save.boss[bossOf(id)]);
 const nextOf=list=>list.find(id=>isOpen(id)&&pending(id));
 const openList=()=>Object.keys(NEED).filter(isOpen);
 // Salvataggi precedenti agli sblocchi: i piani del prospetto già superati contano come fatti
@@ -38,15 +38,15 @@ const PIANI=['PIANO TERRA','1° PIANO','2° PIANO','3° PIANO','SOTTOTETTO'];
 // Vero se la tappa in corso era ancora da fare: alla fine si va avanti invece di tornare alla scala
 let onPath=false;
 const nextAfter=id=>nextOf(PATH.slice(PATH.indexOf(id)+1))||nextOf(PATH);
-const stepName=id=>FAC.includes(id)?PIANI[FAC.indexOf(id)]:save.done[id]&&pending(id)?BOSS_NAME[BOSS_OF[id]]:LV_NAMES[id];
-const hereId=()=>state==='victory'?FAC[curLvl]:world.boss?Object.keys(BOSS_OF).find(k=>BOSS_OF[k]===world.id):world.id;
-const bossWaits=()=>state==='idone'&&!world.boss&&!!BOSS_OF[world.id]&&!save.boss[BOSS_OF[world.id]];
+const stepName=id=>FAC.includes(id)?PIANI[FAC.indexOf(id)]:save.done[id]&&pending(id)?BOSS_NAME[bossOf(id)]:LV_NAMES[id];
+const hereId=()=>state==='victory'?FAC[curLvl]:world.boss?world.from:world.id;
+const bossWaits=()=>state==='idone'&&!world.boss&&!!BOSS_OF[world.id]&&!save.boss[bossOf(world.id)];
 function startStep(id){known=openList();lives=maxLives();hammerCount=startHammers();goTo(id)}
-function goNext(){const n=state==='select'?nextOf(PATH):nextAfter(hereId());if(!n){enterHub();openMap();return}
+function goNext(){const n=state==='select'?nextOf(PATH):nextAfter(hereId());if(state==='select'&&!save.storia){openStory();return}if(!n){enterHub();openMap();return}
   const out=FAC.includes(n);if(state==='victory'&&!out)openPorta(n,false);else if(state==='idone'&&out)openPorta(n,true);else startStep(n)}
 // Che cosa succede dopo un risultato, detto al giocatore
-function nextText(){if(world&&state==='idone'&&world.id==='b_ammin')return'E ORA... IL FINALE!';if(bossWaits())return'TI ASPETTA IL BOSS!';const n=onPath&&nextAfter(hereId());if(!n)return'SI TORNA ALLA SCALA';return(FAC.includes(n)?(state==='victory'?'SI SALE: ':'SI TORNA FUORI: '):state==='victory'?'SI ENTRA: ':'AVANTI: ')+stepName(n)}
-const canStop=()=>onPath&&!(state==='idone'&&(world.id==='b_ammin'||bossWaits()));
+function nextText(){if(world&&state==='idone'&&world.id==='b_general')return'SIETE LIBERI!';if(world&&state==='idone'&&NEXT_BOSS[world.id])return'GLI CADE LA MASCHERA...';if(bossWaits())return'TI ASPETTA IL BOSS!';const n=onPath&&nextAfter(hereId());if(!n)return'SI TORNA ALLA SCALA';return(FAC.includes(n)?(state==='victory'?'SI SALE: ':'SI TORNA FUORI: '):state==='victory'?'SI ENTRA: ':'AVANTI: ')+stepName(n)}
+const canStop=()=>onPath&&!(state==='idone'&&(world.id==='b_general'||NEXT_BOSS[world.id]||bossWaits()));
 const stopY=()=>state==='victory'?284:252;
 function drawStop(){if(canStop()&&!net.guest)button(isMobile?'SCALA E NEGOZIO':'Q: SCALA E NEGOZIO',W/2-60,stopY(),120,'#405898')}
 const stopHit=(x,y)=>canStop()&&hitRect(x,y,W/2-60,stopY()-4,120,26);
