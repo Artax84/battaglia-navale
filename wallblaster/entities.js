@@ -24,7 +24,7 @@ function enterLevel(id,atDoor){toP1();world=LEVELS[id]();const L=world,hub=id===
   for(const f of L.foes)initFoe(f);
   L.boss=BOSS_NAME[id]?initBoss(L):null;
   for(const f of L.pups){f.x=f.x*T;f.y=f.y*T+4}
-  paintLevel(L,hub?Math.max(.12,1-n*.06):L.dmg||1);
+  if(L.boss)upstairsDecor(L);paintLevel(L,hub?Math.max(.12,1-n*.06):L.dmg||1);
   let s=[L.start[0]*T+8,L.start[1]*T];if(hub&&atDoor){const d=L.doors.find(d=>d.id===atDoor);if(d)s=[d.x,d.y]}
   heroReset(...s);
   parts=[];floats=[];hammers=[];screenShake=0;flashLife=0;hitStop=0;combo=0;maxCombo=0;comboMult=1;lvT=0;lvCoins=0;npcRescued=0;leaves2=[];
@@ -182,7 +182,7 @@ function drawFix(r){if(r.t==='stamp'||r.t==='crack'){drawOfficeFix(r);return}con
     if(!d&&frame%26<9){cx.strokeStyle=frame%4<2?'#fff':'#70d0ff';cx.lineWidth=1;cx.beginPath();cx.moveTo(x-6,y-22);for(let i=1;i<6;i++)cx.lineTo(x-6+i*3,y-22+(Math.random()-.5)*14);cx.stroke()}}
   if(!d&&!(r.prog>0)){const b=Math.sin(frame*.1)*1.5;cx.fillStyle='#140c1c';cx.fillRect(x-5,y-51+b,10,10);cx.fillStyle='#f04028';cx.fillRect(x-4,y-50+b,8,8);ptxt('!',x-2.5,y-49.5+b,'#fff',{sh:null})}}
 function bar(x,y,k,c){cx.fillStyle='#140c1c';cx.fillRect(x-14,y,28,5);cx.fillStyle=c;cx.fillRect(x-13,y+1,26*k,3);cx.fillStyle='rgba(255,255,255,.45)';cx.fillRect(x-13,y+1,26*k,1)}
-function say(s,x,y,col='#201828'){const l=s.split('\n'),w=Math.max(...l.map(a=>a.length))*6+8,h=l.length*10+5;x=Math.max(cam.x+w/2+3,Math.min(cam.x+W-w/2-3,x));y=Math.max(cam.y+20,y-h);
+function say(s,x,y,col='#201828'){const l=s.split('\n'),w=Math.max(...l.map(a=>a.length))*6+8,h=l.length*10+5;const zq=camZ(),zl=cam.x+zm.ax*(1-1/zq);x=Math.max(zl+w/2+3,Math.min(zl+W/zq-w/2-3,x));y=Math.max(cam.y+(zq>1?zm.ay*(1-1/zq)+28/zq:20),y-h);
   cx.fillStyle='#140c1c';cx.fillRect(x-w/2-1,y,w+2,h);cx.fillRect(x-w/2,y-1,w,h+2);cx.fillStyle='#fff8e8';cx.fillRect(x-w/2,y,w,h);l.forEach((a,i)=>ptxt(a,x,y+4+i*10,col,{al:'c',sh:null}))}
 function drawDoor(L,d){if(d.board)return;const open=doorOpen(d),x=d.x,y=d.y,b=(a,c,w,h,f)=>{cx.fillStyle=f;cx.fillRect(x+a,y+c,w,h)},st=save.done[d.id];
   b(-13,-39,26,39,'#30202c');b(-12,-38,24,38,'#c8b8a0');b(-10,-35,20,35,'#301c18');const c=open?['#88482c','#b87040','#d89860']:['#504c58','#686470','#807c88'];b(-9,-34,18,34,c[0]);for(const[a,e]of[[-7,-31],[1,-31],[-7,-15],[1,-15]]){b(a,e,6,13,c[1]);b(a,e,6,1,c[2])}b(5.5,-18,2,3,'#f8d048');
@@ -204,7 +204,7 @@ function drawFolk(f){const S=NPCS[f.k],x=f.px+8,y=f.py;
   if(world.theme==='giardino'){for(let k=0;k<3;k++)for(let i=-12;i<=12;i++){const Y=y-5-k*7+Math.sin(i*.35+k*2)*3;cx.fillStyle='#1c4c2c';cx.fillRect(x+i,Y,1,2.5);cx.fillStyle='#68b048';cx.fillRect(x+i,Y,1,1);if((i+k)%7===0){cx.fillStyle='#50983c';cx.fillRect(x+i,Y-2,3,2)}}}
   else{for(let i=-2;i<=2;i++){cx.fillStyle='#282830';cx.fillRect(x+i*5-1,y-30,2,30);cx.fillStyle='#a0a8b8';cx.fillRect(x+i*5-1,y-30,1,30)}cx.fillStyle='#282830';cx.fillRect(x-13,y-31,26,2.5);cx.fillRect(x-13,y-3,26,3)}
   if(frame%110<66)say(world.theme==='ufficio'?'TOCCA A ME?':'AIUTO!',x,y-36,'#c83020')}
-function drawInside(){const L=world,vh=viewH();cx.save();cx.beginPath();cx.rect(0,0,W,vh);cx.clip();drawBack(L);
+function drawInside(){const L=world,vh=viewH();cx.save();cx.beginPath();cx.rect(0,0,W,vh);cx.clip();const zq=camZ();if(zq>1){cx.translate(zm.ax,zm.ay);cx.scale(zq,zq);cx.translate(-zm.ax,-zm.ay)}drawBack(L);
   cx.save();cx.translate(-Math.round(cam.x*2)/2,-Math.round(cam.y*2)/2);
   const vis=(x,m=50)=>x>cam.x-m&&x<cam.x+W+m;
   cx.save();cx.translate(Math.round(cam.x*2)/2,Math.round(cam.y*2)/2);drawArt(L);cx.restore();
@@ -245,7 +245,7 @@ function drawInside(){const L=world,vh=viewH();cx.save();cx.beginPath();cx.rect(
   const fl=flashLife;flashLife=0;drawParts();flashLife=fl;
   const atSign=(s,h)=>Math.abs(s.x*T+8-h.x-5)<20&&Math.abs(s.y*T-h.y-h.h)<20;
   for(const s of L.signs)if(heroes.some(h=>atSign(s,h)))say(s.s,s.x*T+8,s.y*T-52);
-  if(L.boss)drawBossSay(L.boss);
+  if(L.boss){drawUpstairs(L);drawBossSay(L.boss)}
   if(bubble)say(bubble.s,bubble.x,bubble.y);
   else for(const h of heroes){use(h);if(!mine(h)||!P.onG||P.actT>0||L.signs.some(s=>atSign(s,h)))continue;const r=nearFix(L),d=nearDoor(L),k=actKey();if(r)say(k+': '+(r.st?'SALVA':FIXES[r.t].n),r.px+8,r.py-52);else if(d)say(d===L.exit?k+': ESCI':d.n,d===L.exit?d.x*T+8:d.x,(d===L.exit?d.y*T-64:d.y-52))}
   toP1();

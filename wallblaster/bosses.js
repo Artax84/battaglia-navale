@@ -12,7 +12,11 @@ const BOSS_HINT={b_portiere:'MARTELLI! E SALTA SE È STANCO',b_siepe:'MARTELLO S
 SONGS.boss=[[165,165,330,165,311,165,294,165,262,277,294,277,247,196,220,247],120];
 STYLE.assemblea={w:['#a8b0a0','#788074'],f:['#c8c0b0','#686058','#989080'],s:['#787078','#706870'],p:'righe',k:'legno',amb:'#b0acb8'};
 function arena(id,theme,from){const L=new GameMap(id,BOSS_NAME[id],theme,AW,23);L.from=from;L.dmg=.4;
-  L.box(0,20,AW,3).box(0,0,1,23).box(AW-1,0,1,23);if(theme!=='giardino'&&theme!=='tetto'){L.box(0,0,AW,3);L.lights=[{x:4,y:9},{x:13,y:9}]}
+  L.box(0,20,AW,3).box(0,0,1,23).box(AW-1,0,1,23);// al chiuso: soffitto ad altezza d'uomo e, sopra, due piani in sezione coi condòmini che guardano
+  if(theme!=='giardino'&&theme!=='tetto'){L.ceil=12*T;L.box(0,0,AW,1).box(0,5,AW,1).box(0,11,AW,1).box(9,6,1,5);L.lights=[{x:4,y:12.8},{x:13,y:12.8},{x:5.4,y:6.7},{x:13.6,y:6.7},{x:5,y:1.6},{x:12.6,y:1.6}];
+    L.rooms=[[1,6,8,5,'#e0b890','#c08868'],[10,6,7,5,'#a8c0d0','#7890a8'],[1,1,16,4,'#d0c890','#a89860']];
+    if(id==='b_ammin'){L.ceil=9*T;L.box(1,1,AW-2,11,'.').box(0,8,AW,1).box(9,1,1,7);L.lights=[{x:4,y:9.8},{x:13,y:9.8},{x:5.4,y:3},{x:13.6,y:3}];L.rooms=[[1,1,8,7,'#e0b890','#c08868'],[10,1,7,7,'#a8c0d0','#7890a8']]} // la scrivania volante vuole spazio
+    L.upst=[{x:6.9,y:11,k:0},{x:11.6,y:11,k:3},{x:14.9,y:11,k:1},{x:8.6,y:5,k:2}];if(id==='b_ammin'){L.upst.pop();L.upst.forEach(u=>u.y=8)}}
   L.start=[2,20];return L}
 Object.assign(LEVELS,{
 b_portiere(){const L=arena('b_portiere','androne','androne');L.box(4,18,3,1,'=').box(11,18,3,1,'=').box(7,16,4,1,'=');L.decor=[{t:'mail',x:7.5,y:20},{t:'booth',x:13,y:20},{t:'notice',x:3,y:20}];return L},
@@ -62,6 +66,16 @@ function tinted(c,col){let m=TINTS.get(c);if(!m)TINTS.set(c,m={});if(!m[col]){co
 const dying=b=>b.st!=='dead'&&b.st!=='intro'&&b.hp>0&&b.hp<=b.max/3;
 const blinkPer=b=>b.hp<=b.max/8?10:b.hp<=b.max/4?16:26;
 function bossTint(b){if(b.st==='dead')return b.n<130&&frame%10<5?(frame%20<10?'#fff':'#ff3820'):'';if(b.hf>4)return'#fff';return dying(b)&&frame%blinkPer(b)<blinkPer(b)/2?'#ff3820':''}
+// ---------- IL PIANO DI SOPRA ----------
+const SHOUTS=['MA CHE SUCCEDE\nLÌ SOTTO?','FORZA!\nSIAMO CON VOI!','SILENZIO!\nSONO LE DUE!','MARTELLO!\nUSA IL MARTELLO!','STO CUCINANDO,\nFATE PIANO!','DAI CHE È STANCO!'];
+function upstairsDecor(L){if(!L.rooms)return;const v=L.id.length%3,a=[['stove',2],['sofa',2],['piano',2]][v],b=[['shelfb',15],['fridge',15.4],['shelfb',15]][v];
+  if(L.id==='b_ammin'){L.decor=[...L.decor,{t:'sofa',x:2,y:8,c:'#5878a0'},{t:'picture',x:5.4,y:8},{t:'curtain',x:12.2,y:8,c:'#c8a048'},{t:'shelfb',x:15,y:8}];return}
+  L.decor=[...L.decor,{t:a[0],x:a[1],y:11,c:'#5878a0'},{t:'picture',x:5.4,y:11},{t:'curtain',x:12.2,y:11,c:'#c8a048'},{t:b[0],x:b[1],y:11},{t:'bed',x:2.2,y:5,c:'#a05878'},{t:'sofa',x:10.4,y:5,c:'#588858'}]}
+function drawUpstairs(L){if(!L.upst)return;const b=L.boss,joy=b.st==='dead'||b.hf>0||b.inv>0;for(const u of L.upst){const S=NPCS[u.k];blit(S.wave[Math.floor(frame/(joy?5:22)+u.x)%4],u.x*T,u.y*T+1-(joy?Math.abs(Math.sin(frame*.25+u.x))*4:0))}
+  // una voce ogni sette secondi, solo se chi parla è inquadrato
+  const n=Math.floor(lvT/420),k=lvT%420,u=L.upst[n%3];if(b.st==='dead'){const w=L.upst[0];if(b.n>30&&b.n<150)say('EVVIVA!',w.x*T,w.y*T-34)}else if(k>230&&k<350&&u.x*T>cam.x+30&&u.x*T<cam.x+W-30)say(SHOUTS[n%SHOUTS.length],u.x*T,u.y*T-32)}
+// Ciò che cade si vede solo dal soffitto in giù: prima c'è l'avviso a terra
+const aboveCeil=(L,o)=>!!L.ceil&&o.y<L.ceil+6;
 function groundSlam(x){sparkType(x,FY,'#e8dcc8',8,'dust');doShake(3);AU.stomp()}
 
 const BRAIN={
@@ -181,9 +195,9 @@ function drawBoss(L){const b=L.boss,tc=bossTint(b),tn=c=>tc?tinted(c,tc):c,B=(x,
       if(b.k==='b_ispettore'){B(b.x+b.d*8-4,b.y-22,9,11,'#a06838');B(b.x+b.d*8-3,b.y-20,7,8,'#fff')}}
     if(b.st==='tired'||b.st==='dizzy'||b.st==='grab')for(let i=0;i<4;i++){const a=frame*.12+i*1.57;ptxt('*',b.x-2+Math.cos(a)*15,b.y-b.h-8+Math.sin(a)*4,'#f8d848')}
     cx.restore()}
-  for(const s of b.stamps){const X=s.x,Y=s.y;if(s.st==='warn'){if(frame%8<5){cx.globalAlpha=.5;B(X-16,FY-3,32,3,'#e03030');cx.globalAlpha=1;ptxt('!',X-2,FY-16,'#f84028')}continue}cx.save();cx.translate(X,Y-17);if(s.rot)cx.rotate(s.rot);B(-5,-19,10,20,'#5c3420');B(-4,-18,4,18,'#b87848');cx.fillStyle='#b87848';cx.beginPath();cx.arc(0,-18,7,0,7);cx.fill();B(-16,1,32,11,'#5c3420');B(-15,2,30,5,'#c88850');B(-16,12,32,5,'#c02030');cx.restore();if(s.st==='stuck')say((padUI()?'B':isMobile?'TOCCA':shared()?'X/G':'X')+': RISPEDISCI',X,Y-40)}
+  for(const s of b.stamps){const X=s.x,Y=s.y;if(s.st==='warn'||(s.st==='fall'&&aboveCeil(L,s))){if(frame%8<5){cx.globalAlpha=.5;B(X-16,FY-3,32,3,'#e03030');cx.globalAlpha=1;ptxt('!',X-2,FY-16,'#f84028')}continue}cx.save();cx.translate(X,Y-17);if(s.rot)cx.rotate(s.rot);B(-5,-19,10,20,'#5c3420');B(-4,-18,4,18,'#b87848');cx.fillStyle='#b87848';cx.beginPath();cx.arc(0,-18,7,0,7);cx.fill();B(-16,1,32,11,'#5c3420');B(-15,2,30,5,'#c88850');B(-16,12,32,5,'#c02030');cx.restore();if(s.st==='stuck')say((padUI()?'B':isMobile?'TOCCA':shared()?'X/G':'X')+': RISPEDISCI',X,Y-40)}
   for(const it of b.items){const y=it.y+Math.sin(frame*.1+it.x)*2;B(it.x-7,y-9,14,17,'#140c1c');B(it.x-6,y-8,12,15,frame%30<15?'#fffbe0':'#ffe890');B(it.x-4,y-5,8,1.5,'#806850');B(it.x-4,y-2,8,1,'#a89878');B(it.x-1,y+1,5,4,'#30a850')}
-  for(const s of b.shots){if(s.delay>0){if(frame%8<5){B(s.x-7,FY-2,14,2,'#f84028');ptxt('!',s.x-2,FY-14,'#f84028')}continue}cx.save();cx.translate(Math.round(s.x*2)/2,Math.round(s.y*2)/2);
+  for(const s of b.shots){if(s.delay>0||aboveCeil(L,s)){if(frame%8<5){B(s.x-7,FY-2,14,2,'#f84028');ptxt('!',s.x-2,FY-14,'#f84028')}continue}cx.save();cx.translate(Math.round(s.x*2)/2,Math.round(s.y*2)/2);
     switch(s.k){case'keys':cx.rotate(s.n*.25);cx.strokeStyle='#f0c840';cx.lineWidth=1.5;cx.beginPath();cx.arc(0,-3,3.5,0,7);cx.stroke();for(const a of[-3,0,3]){B(a-1,0,2,7,a?'#c0c8d0':'#f0c840');B(a,5,2.5,1.5,a?'#c0c8d0':'#f0c840')}break;
       case'thorn':cx.rotate(Math.atan2(s.vy,s.vx));B(-6,-1.5,12,3,'#8c5838');B(3,-1,5,2,'#fff0d0');break;
       case'vase':B(-6,-7,12,14,'#5c2c18');B(-5,-6,10,12,'#d07c48');B(-7,-8,14,3,'#e89860');B(-3,-13,2,6,'#48983c');B(1,-15,2,8,'#68b848');B(0,-17,4,4,'#f8d040');break;

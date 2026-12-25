@@ -258,6 +258,14 @@ function explore([id, sel, liftOn]) {
       const ricarica = c => { selChar = c; enterBoss('b_portiere'); world.boss.st = 'walk'; hammerCount = 0; let n = 0; while (!hammerCount && n++ < 300) run(1); return n; }; const a = ricarica(0), z = ricarica(3); r.ricarica = a < z && z < 90;
       const b = world.boss, lampi = hp => { b.hp = hp; b.hf = 0; let n = 0, was = ''; for (let i = 0; i < 120; i++) { frame++; const t = bossTint(b); if (t && !was) n++; was = t; } return n; }; r.lampeggia = lampi(6) === 0 && lampi(2) > 2 && lampi(.5) > lampi(2); render(); selChar = 0; return r; });
     for (const k in mb) ok(mb[k], 'martelli ai boss: ' + k);
+    // stanze dei boss: soffitto basso, inquadratura che si stringe, tocco sempre preciso
+    const st2 = await p.evaluate(() => { const r = {}, run = n => { for (let i = 0; i < n; i++) { for (const q in jp) jp[q] = false; lives = 9; P.inv = 999; update(); } }; clearKeys(); setPlayers(1); selDiff = 1; selChar = 1;
+      r.soffitto = ['b_portiere', 'b_gatto', 'b_idraulico', 'b_ispettore', 'b_ammin'].every(k => { enterBoss(k); const top = Math.min(...world.g.map((q, y) => q.includes('=') ? y : 99), ...world.movers.map(m => m.y / 16)); return world.ceil === (k === 'b_ammin' ? 144 : 192) && top * 16 - world.ceil >= 60; }); run(170); r.scrivania = world.id === 'b_ammin' && world.boss.y - 30 >= world.ceil;
+      enterBoss('b_portiere'); run(1); const b = world.boss, put = (a, c) => { for (let i = 0; i < 150; i++) { b.st = 'tired'; b.n = 1; b.x = c; P.x = a; P.y = FY - P.h; P.vx = 0; run(1); } }; put(100, 150); r.vicino = zm.z > 1.15; render();
+      r.tocco = [[20, 60], [100, 200], [190, 330]].every(([x, y]) => { const [a, c] = toWorld(x, y); return Math.abs((a - cam.x - zm.ax) * zm.z + zm.ax - x) < .01 && Math.abs((c - cam.y - zm.ay) * zm.z + zm.ay - y) < .01; });
+      put(30, 250); r.lontano = zm.z === 1; for (const x of [100, 260]) { put(x, x > 180 ? 200 : 40); const f = v => (v - cam.x - zm.ax) * zm.z + zm.ax; r['inquadrati' + x] = [P.x, P.x + 10, b.x - 8, b.x + 8].every(v => f(v) >= 0 && f(v) <= W); }
+      enterLevel('nonna'); r.altrove = camZ() === 1; selChar = 0; return r; });
+    for (const k in st2) ok(st2[k], 'stanze dei boss: ' + k);
     // due giocatori
     const c2 = await p.evaluate(() => { const r = {}, run = n => { for (let i = 0; i < n; i++) update(); }; clearKeys(); selChar = 0; sel2 = 3; setPlayers(2); save.done = {}; enterHub(); enterLevel('androne'); world.foes = []; world.haz = [];
       r.partenza = heroes.length === 2 && P2.w === 10 && P2.ci === 3 && P === P1;

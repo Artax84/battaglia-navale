@@ -9,7 +9,7 @@ const VK={l:'t_l',r:'t_r',u:'t_u',d:'t_d',j:'t_j',x:'t_x'};
 for(const n in VK)KEYS.solo[n].push(VK[n]);
 const me=()=>net.guest?P2:P1;
 const touchOn=()=>(state==='play'||state==='inside')&&!shared()&&!padUI();
-const toWorld=(x,y)=>state==='inside'?[x+cam.x,y+cam.y]:[x,y];
+const toWorld=(x,y)=>{if(state!=='inside')return[x,y];const z=camZ();return[(x-zm.ax)/z+zm.ax+cam.x,(y-zm.ay)/z+zm.ay+cam.y]};
 const mid=h=>h.x+h.w/2,foot=h=>h.y+h.h;
 function resetTouch(){finger=goal=null;jumpQ=jumpT=airDir=downT=actCd=0;for(const n in VK)key[VK[n]]=false}
 function togglePad(){padOn=!padOn;resetTouch();saveSet();AU.sel()}
@@ -167,5 +167,5 @@ function askJump2(d){jumpQ=4;jumpT=16;airDir=d;me().jumpF=frame}
 function drawTouchMark(){if(!(isMobile||finger||goal)||!(state==='play'||state==='inside'))return;const px=state==='inside'?[125,world.hub?2:14]:[117,3];
   if(isMobile){if(state==='play'){cx.fillStyle='#fff';cx.fillRect(px[0]+2,px[1],2,8);cx.fillRect(px[0]+6,px[1],2,8)}else{cx.fillStyle='#f8d048';const y=2;cx.fillRect(116,y+2,2,8);cx.fillRect(120,y+2,2,8)}}
   if(padUI())return;
-  if(goal&&!goal.hold&&!goal.thr&&mark){const ox=state==='inside'?cam.x:0,oy=state==='inside'?cam.y:0,x=Math.round(mark.x-ox),y=Math.round(mark.y-oy),r=5+Math.round(markT/5)+(frame>>3&1);cx.fillStyle='#f8d048';for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]]){cx.fillRect(x+a*r-(a>0?3:0),y+b*r,4,1);cx.fillRect(x+a*r,y+b*r-(b>0?3:0),1,4)}}
+  if(goal&&!goal.hold&&!goal.thr&&mark){const ox=state==='inside'?cam.x:0,oy=state==='inside'?cam.y:0,zq=state==='inside'?camZ():1,x=Math.round((mark.x-ox-zm.ax)*zq+zm.ax),y=Math.round((mark.y-oy-zm.ay)*zq+zm.ay),r=5+Math.round(markT/5)+(frame>>3&1);cx.fillStyle='#f8d048';for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]]){cx.fillRect(x+a*r-(a>0?3:0),y+b*r,4,1);cx.fillRect(x+a*r,y+b*r-(b>0?3:0),1,4)}}
   if(finger&&frame-finger.t>8&&!finger.sw){cx.strokeStyle='rgba(248,208,72,.7)';cx.lineWidth=1.5;cx.beginPath();cx.arc(finger.x,finger.y,13,0,7);cx.stroke()}}

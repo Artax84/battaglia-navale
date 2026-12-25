@@ -40,7 +40,13 @@ function updateMovers(L){for(const m of L.movers){const ox=m.x,oy=m.y;
 function camTarget(L,h){const vh=viewH(),mw=L.w*T,mh=L.h*T;
   const B=L.boss&&!L.boss.gone&&L.boss;if(B){const c=h.x+h.w/2,lo=shared()?Math.max(P1.x,P2.x)+22-W:c-W+26,hi=shared()?Math.min(P1.x,P2.x)-12:c-26,x=lo>hi?c-W/2:Math.max(lo,Math.min(hi,(c+B.x)/2-W/2));return[Math.max(0,Math.min(mw-W,x)),Math.max(0,Math.min(mh-vh,h.y+h.h-vh*.62))]} // coi boss si inquadrano entrambi
   const tx=mw<=W?(mw-W)/2:Math.max(0,Math.min(mw-W,h.x+h.w/2-W/2+h.face*18)),ty=mh<=vh?mh-vh:Math.max(0,Math.min(mh-vh,h.y+h.h-vh*.62));return[tx,ty]}
-function updateCam(L,h,snap){const[tx,ty]=camTarget(L,h);if(snap){cam.x=tx;cam.y=ty}else{cam.x+=(tx-cam.x)*.09;cam.y+=(ty-cam.y)*(h.onG||h.onL?.09:.05);
+// Contro i boss l'inquadratura si stringe quando si è vicini e si riapre quando ci si allontana
+const zm={z:1,ax:100,ay:300};const camZ=()=>world&&world.boss&&state!=='play'?zm.z:1;
+function updateZoom(L,h,snap){const b=L.boss;if(!b||snap){zm.z=1;zm.ax=W/2;zm.ay=viewH()-40;if(!b)return}
+  const xs=(shared()?heroes:[h]).map(q=>q.x+q.w/2),on=!b.gone;if(on)xs.push(b.k==='b_siepe'?12.4*T:b.x);const lo=Math.min(...xs),hi=Math.max(...xs),t=on&&state==='inside'?Math.max(1,Math.min(1.25,W/(hi-lo+90))):1;
+  zm.z+=(t-zm.z)*.035;if(Math.abs(zm.z-1)<.004)zm.z=1;zm.ax+=(Math.max(0,Math.min(W,(lo+hi)/2-cam.x))-zm.ax)*.08;zm.ay=L.h*T-3*T-cam.y+6}
+function updateCam(L,h,snap){moveCam(L,h,snap);updateZoom(L,h,snap)}
+function moveCam(L,h,snap){const[tx,ty]=camTarget(L,h);if(snap){cam.x=tx;cam.y=ty}else{cam.x+=(tx-cam.x)*.09;cam.y+=(ty-cam.y)*(h.onG||h.onL?.09:.05);
   const vh=viewH();if(h.y-cam.y<50)cam.y=Math.max(Math.min(0,ty),h.y-50);if(h.y+h.h-cam.y>vh-40)cam.y=Math.min(L.h*T-vh,h.y+h.h-vh+40)}}
 
 // ---------- FONDALI ----------
@@ -68,6 +74,7 @@ function wallpaper(g,W2,H2,p){
   if(p==='muffa'){const r=seeded(3);for(let i=0;i<W2*H2/14000;i++){const x=r()*W2,y=r()*H2;for(let k=0;k<26;k++)R(g,x+(r()-.5)*46,y+(r()-.5)*30,3+r()*5,2+r()*3,'rgba(40,90,70,.2)');R(g,x,y,2,30+r()*50,'rgba(40,80,90,.22)')}}}
 function paintInterior(L,g,rnd,dmg){const W2=L.w*32,H2=L.h*32,[a,b]=STYLE[L.theme].w,sty=STYLE[L.theme];
   dither(g,0,0,W2,H2,a,b);wallpaper(g,W2,H2,sty.p);
+  (L.rooms||[]).forEach(([x,y,w,h,c,d],i)=>{dither(g,x*32,y*32,w*32,h*32,c,d);for(let k=0;k<w*2;k++)i&1?R(g,x*32+k*16+6,y*32,2,h*32,'rgba(255,255,255,.12)'):R(g,x*32+k*16+5,y*32+(k*37%(h*32-8)),4,4,'rgba(150,60,50,.28)')});
   for(let i=0;i<W2*H2/900;i++)R(g,rnd()*W2,rnd()*H2,2+rnd()*4,1,rnd()<.5?'rgba(255,240,210,.18)':'rgba(70,40,40,.12)');
   for(let i=0;i<L.w*L.h/70*dmg;i++){const x=rnd()*W2,y=rnd()*H2;if(rnd()<.45)brickPatch(g,x,y,18+rnd()*30,12+rnd()*22,rnd);else{let X=x,Y=y;for(let k=0;k<18;k++){R(g,X,Y,2,3,'#7c5c48');X+=(rnd()-.5)*7;Y+=3}}}
   // zoccolo di maioliche e lesene sopra ogni pavimento
