@@ -15,7 +15,7 @@ function use(h){P=h;if(two())selChar=h.ci}
 function toP1(){use(P1)}
 function setPlayers(n){coop=n===2;heroes=coop?[P1,P2]:[P1];leader=P1;P=P1;P1.ci=selChar;P2.ci=sel2}
 // Esegue f per ogni protagonista; si ferma se il gioco cambia stato
-function each(f){if(!two()){f(P);return}const cur=P;for(const h of heroes){use(h);f(h);if(state!=='inside')break}use(cur)}
+function each(f){if(!two()){f(P);return}const cur=P,st=state;for(const h of heroes){use(h);f(h);if(state!==st)break}use(cur)}
 function useNear(x,y){if(!two())return;const d=h=>(h.hidden?400:0)+Math.hypot(h.x+h.w/2-x,(h.y+h.h/2-y)*.7);use(d(P2)<d(P1)?P2:P1)}
 const riding=m=>heroes.some(h=>h.ride===m);
 const busyWith=r=>heroes.some(h=>h!==P&&h.actRef===r);

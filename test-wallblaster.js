@@ -79,7 +79,7 @@ function explore([id, sel, liftOn]) {
     // touch
     const m = await b.newContext({ ...pw.devices['iPhone 13'] }), q = await m.newPage(); q.on('pageerror', e => errs.push('touch: ' + e.message)); await q.goto(URL); await sleep(400);
     const tap = async (x, y) => { const r = await q.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.left, r.top, r.width / 200, r.height / 356]; }); await q.touchscreen.tap(r[0] + x * r[2], r[1] + y * r[3]); await sleep(250); };
-    await q.evaluate(() => { enterHub(); P.x = world.doors[0].x - 5; }); await sleep(150); const B = await q.evaluate(() => [TB.b.x + (TB.b.w || 0) / 2, TB.b.y + (TB.b.h || 0) / 2]); await tap(...B);
+    await q.evaluate(() => { save.done.f1 = 2; enterHub(); P.x = world.doors[0].x - 5; }); await sleep(150); const B = await q.evaluate(() => [TB.b.x + (TB.b.w || 0) / 2, TB.b.y + (TB.b.h || 0) / 2]); await tap(...B);
     ok(await q.evaluate(() => world.id) === 'androne', 'touch: B apre la porta'); await tap(100, 12); ok(await q.evaluate(() => state) === 'pause', 'touch: pausa dalla barra in alto'); await tap(100, 168); ok(await q.evaluate(() => state + world.id) === 'insidescala', 'touch: torna alla scala');
   };
   // node test-wallblaster.js [flusso|mappe|boss]: senza argomenti esegue tutto
@@ -94,8 +94,11 @@ function explore([id, sel, liftOn]) {
     const st = () => p.evaluate(() => state + (world ? ':' + world.id : ''));
     await p.goto(URL); await sleep(500);
     await p.keyboard.press('Enter'); await sleep(200); ok((await st()).startsWith('select'), 'titolo -> scelta');
-    for (let i = 0; i < 6 && !(await st()).startsWith('inside'); i++) { await p.keyboard.press('Enter'); await sleep(250); }
-    ok(await st() === 'inside:scala', 'scelta -> scala (' + await st() + ')');
+    await p.keyboard.press('Enter'); await sleep(200); ok((await st()).startsWith('mode'), 'scelta -> prospetto o interno');
+    await p.keyboard.press('ArrowDown'); await sleep(100); await p.keyboard.press('Enter'); await sleep(150); ok((await st()).startsWith('mode'), 'interno chiuso finché non si ripara il piano terra');
+    await p.keyboard.press('ArrowUp'); await sleep(100); await p.keyboard.press('Enter'); await sleep(900); ok((await st()).startsWith('intro') && await p.evaluate(() => curLvl) === 0, 'il prospetto parte dal piano terra'); await p.keyboard.press('Enter'); await sleep(200);
+    await p.evaluate(() => { wins.forEach(w => w.state = 'shuttered'); paints.forEach(q => q.state = 'painted'); checkWin(); }); await sleep(200); ok(await p.evaluate(() => state === 'victory' && save.done.f1 === 3 && save.coins === 15), 'prospetto 1: stelle e monete salvate'); await p.keyboard.press('Enter'); await sleep(300);
+    ok(await p.evaluate(() => state === 'inside' && world.id === 'scala' && fresh.join() === 'androne'), 'prospetto 1 -> si sblocca l\'androne'); await p.evaluate(() => { save.coins = 0; });
     await p.evaluate(() => { P.x = world.doors[1].x - 5; }); await p.keyboard.press('x'); await sleep(200);
     ok(await st() === 'inside:scala', 'giardino chiuso all\'inizio');
     await p.evaluate(() => { P.x = world.doors[0].x - 5; }); await p.keyboard.press('x'); await sleep(300);
@@ -109,7 +112,7 @@ function explore([id, sel, liftOn]) {
     await p.evaluate(() => { world.foes = []; world.check = [33 * 16 + 8, 21 * 16]; lives = 1; P.inv = 0; hurt(1); }); await sleep(800); ok((await st()).startsWith('iover'), 'sconfitta');
     await p.keyboard.press('Enter'); await sleep(150); ok(await p.evaluate(() => state === 'inside' && world.fix[0].done && Math.abs(P.x - 531) < 5), 'si riparte dalla bandiera con i lavori fatti');
     await p.evaluate(() => { P.x = world.exit.x * 16 + 3; P.y = world.exit.y * 16 - P.h; P.vx = 0; P.onG = true; lvCoins = 7; }); await sleep(100); await p.keyboard.press('x'); await sleep(1500);
-    ok((await st()).startsWith('idone'), 'uscita -> risultati'); await p.waitForFunction(() => resT > 75, null, { timeout: 15000 }); await p.evaluate(() => { save.boss.b_portiere = 1; }); await p.keyboard.press('Enter'); await p.waitForFunction(() => state === 'inside', null, { timeout: 5000 }).catch(() => {}); ok(await st() === 'inside:scala', 'ritorno alla scala');
+    ok((await st()).startsWith('idone'), 'uscita -> risultati'); await p.waitForFunction(() => resT > 75, null, { timeout: 15000 }); await p.evaluate(() => { save.boss.b_portiere = 1; writeSave(); }); await p.keyboard.press('Enter'); await p.waitForFunction(() => state === 'inside', null, { timeout: 5000 }).catch(() => {}); ok(await st() === 'inside:scala', 'ritorno alla scala');
     await p.evaluate(() => { P.x = world.doors[1].x - 5; }); await p.keyboard.press('x'); await sleep(400); ok(await st() === 'inside:giardino', 'giardino sbloccato');
     await p.reload(); await sleep(400); ok(await p.evaluate(() => save.done.androne > 0 && save.coins === 7 && save.boss), 'salvataggio dopo ricarica');
     // negozio, mappa, difficoltà
@@ -137,6 +140,15 @@ function explore([id, sel, liftOn]) {
     for (const k in hz) ok(hz[k], 'pericolo: ' + k);
     ok(await p.evaluate(() => { let n = 0; for (let i = 0; i < 1300; i++) { if (!i) startTour(); update(); if (i % 20 === 0) render(); n += state === 'demo'; } return n > 1200 && state === 'title'; }), 'demo: visita ai livelli e ritorno al titolo');
     ok(await p.evaluate(() => { enterLevel('tetto'); world.foes = []; P.x = 40 * 16; P.y = 15 * 16 - P.h; lvT = 201; const x = P.x; for (let i = 0; i < 40; i++) update(); const v = P.x < x - 10; P.x = 29.5 * 16; P.y = 19 * 16; P.vy = 0; let top = 999; for (let i = 0; i < 90; i++) { update(); top = Math.min(top, P.y + P.h); } return v && top < 15 * 16; }), 'tetto: vento e panni');
+    // sblocchi: si gioca tutto seguendo solo ciò che è aperto
+    const ub = await p.evaluate(() => { const keep = JSON.stringify(save), r = {}; save.done = {}; save.boss = {}; save.v = 2; const seq = []; r.inizio = openList().join() === 'f1';
+      for (let i = 0; i < 40; i++) { const n = nextOf(Object.keys(NEED)); if (!n) break; seq.push(n); save.done[n] = 1; if (BOSS_OF[n]) save.boss[BOSS_OF[n]] = 1; } r.tutto = seq.length === Object.keys(NEED).length; r.ordine = seq.indexOf('f5') > seq.indexOf('stagno') && seq.indexOf('f3') > seq.indexOf('musicista') && seq[seq.length - 1] === 'tetto';
+      r.porte = (enterHub(), world.doors.filter(d => !['shop', 'map', 'facciata'].includes(d.id)).every(d => NEED[d.id])) && INT.every(k => world.doors.some(d => d.id === k)) && Object.keys(NEED).every(k => ROOMS.some(q => q.id === k));
+      // vecchi salvataggi: nulla di già fatto si chiude, e si arriva sempre in fondo
+      const old = ['androne', 'giardino', 'stagno', 'nonna', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'tetto']; r.vecchi = true;
+      for (let n = 0; n <= old.length; n++) for (const b of [0, 1]) { save.done = {}; save.boss = {}; delete save.v; old.slice(0, n).forEach(k => { save.done[k] = 2; if (b && BOSS_OF[k]) save.boss[BOSS_OF[k]] = 1; }); migrateSave(); if (!old.slice(0, n).every(isOpen)) r.vecchi = false; for (let i = 0; i < 40; i++) { const q = nextOf(Object.keys(NEED)); if (!q) break; save.done[q] = 1; if (BOSS_OF[q]) save.boss[BOSS_OF[q]] = 1; } if (Object.keys(NEED).some(pending)) r.vecchi = false; }
+      Object.keys(save).forEach(k => delete save[k]); Object.assign(save, JSON.parse(keep)); writeSave(); return r; });
+    for (const k in ub) ok(ub[k], 'sblocchi: ' + k);
     // due giocatori
     const c2 = await p.evaluate(() => { const r = {}, run = n => { for (let i = 0; i < n; i++) update(); }; clearKeys(); selChar = 0; sel2 = 3; setPlayers(2); save.done = {}; enterHub(); enterLevel('androne'); world.foes = []; world.haz = [];
       r.partenza = heroes.length === 2 && P2.w === 10 && P2.ci === 3 && P === P1;
@@ -151,7 +163,15 @@ function explore([id, sel, liftOn]) {
       const st = {}; for (const id of Object.keys(LEVELS)) { enterLevel(id); let ok2 = true; for (let i = 0; i < 700 && state === 'inside'; i++) { lives = 9; key.KeyD = i % 90 < 60; key.KeyF = i % 50 < 9; key.ArrowRight = i % 110 < 70; key.Space = i % 60 < 9; key.KeyG = i % 70 === 0; update(); if (i % 100 === 0) render(); if (![P1.x, P1.y, P2.x, P2.y, cam.x].every(Number.isFinite) || P !== P1) ok2 = false; } clearKeys(); st[id] = ok2; if (state !== 'inside') state = 'inside'; }
       enterLevel('b_portiere'); Object.assign(P1, { x: 64 }); Object.assign(P2, { x: 224 }); for (let i = 0; i < 100; i++) update(); r.arena = [P1, P2].every(h => h.x > cam.x && h.x + h.w < cam.x + W) && P1.x === 64;
       r.livelli = Object.values(st).every(Boolean);
-      enterFacade(); r.facciata = P === P1 && P1.normH === 16; selChar = 0; setPlayers(1); enterHub(); a = P1.x; key.KeyD = true; run(20); r.singolo = heroes.length === 1 && P1.x > a + 8; clearKeys(); return r; });
+      // prospetto in due
+      const F = l => { enterFacade(l); state = 'play'; obs = []; };
+      F(1); r.facciata = P === P1 && P1.normH === 16 && P2.normH === 16 && P2.w === 12 && P2.x > P1.x;
+      a = P1.x; b = P2.x; key.KeyD = true; run(15); r.fMuove = P2.x > b + 8 && P1.x === a; clearKeys(); run(2); key.Space = true; run(3); r.fSalta = P1.vy < 0 && P2.vy === 0; clearKeys(); run(60);
+      const w0 = wins[0]; for (const q of heroes) Object.assign(q, { x: w0.x + 8, y: floorY(1) - 16, vy: 0, onG: true, actT: 0, stun: 0 }); key.KeyX = key.KeyG = true; run(2); clearKeys(); r.fLavoro = heroes.filter(q => q.actRef === w0).length === 1 && heroes.every(q => q.actT > 0); run(70); r.fRipara = w0.state === 'framed';
+      obs = []; P1.inv = P2.inv = 0; const fl = lives; use(P2); hitPlayer(); toP1(); r.fColpo = lives === fl - 1 && P2.stun > 0 && P1.stun === 0;
+      r.fLivelli = true; for (let l = 0; l < 5; l++) { F(l); for (let i = 0; i < 2500 && state === 'play'; i++) { lives = 9; key.KeyD = i % 200 < 90; key.KeyA = i % 200 > 110; key.KeyW = i % 300 < 60; key.KeyF = i % 50 < 5; key.KeyG = i % 60 === 0; key.ArrowLeft = i % 220 < 100; key.ArrowRight = i % 220 > 120; key.ArrowUp = i % 260 < 70; key.KeyX = i % 45 === 0; update(); if (i % 100 === 0) render(); if (P !== P1 || !Number.isFinite(P2.x + P2.y)) r.fLivelli = false; } clearKeys(); }
+      F(1); lives = 1; P2.inv = 0; use(P2); hitPlayer(); toP1(); r.fFine = state === 'over'; F(0); paints.forEach(q => q.state = 'painted'); checkWin(); render(); r.fVittoria = state === 'victory';
+      selChar = 0; setPlayers(1); enterHub(); a = P1.x; key.KeyD = true; run(20); r.singolo = heroes.length === 1 && P1.x > a + 8; clearKeys(); return r; });
     for (const k in c2) ok(c2[k], 'due giocatori: ' + k);
     // facciata originale
     await p.evaluate(() => enterFacade()); await sleep(300); await p.keyboard.press('Enter'); await sleep(4000);

@@ -176,10 +176,7 @@ function drawVictory(){
   cx.fillStyle='rgba(0,0,0,0.2)';cx.fillRect(0,46,W,2);
   txt16('COMPLETATO!',10,28,'#FFF','#805010',2);
   // Stars: time-based, capped at 2 if any condòmino was left behind
-  const pct=timer/Math.floor(LVLS[curLvl].time*DIFF[selDiff].timeMul);
-  let ns=pct>.5?3:pct>.25?2:1;
-  const allSaved=npcs.length===0||npcRescued===npcs.length;
-  if(!allSaved)ns=Math.min(ns,2);
+  const allSaved=npcs.length===0||npcRescued===npcs.length,ns=facStars();
   for(let s2=0;s2<3;s2++){const sx=46+s2*36,sy=54;const earned=s2<ns;const reveal=frame>s2*20+10;
     if(!reveal)continue;
     if(earned){
@@ -217,10 +214,8 @@ function drawVictory(){
   cx.fillStyle='rgba(216,144,32,0.1)';cx.fillRect(4,sy+lh*row+2,192,14);
   txt16('TOTALE: '+score,10,sy+lh*row+5,'#D89020');
   const ny=212;
-  if(curLvl<LVLS.length-1){
-    cx.fillStyle='rgba(96,152,176,0.1)';cx.fillRect(4,ny,192,14);
-    txt16('PROSSIMO:',10,ny+3,'#6098B0');txt('"'+LVLS[curLvl+1].name+'"',80,ny+3,'#80B8D0')}
-  else{txt16('"Il palazzo rinasce!"',16,ny+3,'#90D890')}
+  const nw=openList().filter(k=>!known.includes(k));ptxt('MONETE +'+facPrize,W/2,ny-8,'#f8d048',{al:'c'});
+  ptxt(nw.length?'SBLOCCATO: '+nw.map(roomLabel).join(', '):curLvl===4?'IL PALAZZO RINASCE!':'PROSPETTO '+(curLvl+1)+' COMPLETATO',W/2,ny+6,'#58f070',{al:'c'});
   if(frame%50<32){const pt=isMobile?'TOCCA = AVANTI':'CLICCA / INVIO';
     const pw2=pt.length*5+12,px2=W/2-pw2/2;
     cx.fillStyle='rgba(200,200,200,0.08)';cx.fillRect(px2,234,pw2,14);
@@ -230,6 +225,7 @@ function drawPause(){
   cx.fillStyle='rgba(0,0,10,0.7)';cx.fillRect(0,0,W,H);
   txt16('PAUSA',W/2-24,130,'#F8D800','#403000',2);
   if(frame%50<32)txt16(isMobile?'TOCCA PER RIPRENDERE':'P / ESC = RIPRENDI',W/2-(isMobile?50:45),165,'#C0C0C0');
+  button(isMobile?'TORNA ALLA SCALA':'Q: ALLA SCALA',W/2-55,216,110,'#884028');
   txt('PUNTI: '+score,W/2-30,190,'#A0A090');
   txt('HI-SCORE: '+Math.max(hiScore,score),W/2-38,202,'#807860')}
 
@@ -278,8 +274,8 @@ function drawDemoBanner(){
   txt16(isMobile?'TOCCA PER GIOCARE':'PREMI PER GIOCARE',W/2-44,150,'#FFF','#000')}
 
 function runWorld(){timerAcc+=1/60;if(timerAcc>=1){timerAcc=0;timer--;if(timer<=30&&timer>0)AU.tick();if(timer<=30&&!urgStart){urgStart=true;if(state==='play')AU.urgM()}if(timer<=0){overReason='time';state='over';AU.stop();AU.arrest();saveHi();return}}
-  const st0=state;updatePlayer();if(state!==st0)return; // la vittoria non può più diventare sconfitta
-  spawnObs();updateObs();spawnPups();updatePups();updateHammers();updateParts();updCars()}
+  const st0=state;for(const h of heroes){use(h);updatePlayer();if(state!==st0){toP1();return}} // la vittoria non può più diventare sconfitta
+  toP1();spawnObs();updateObs();toP1();if(state!==st0)return;spawnPups();updatePups();updateHammers();updateParts();updCars()}
 
 function update(){inputUp();frame++;switch(state){
   case'title':titleIdle++;
@@ -298,15 +294,15 @@ function update(){inputUp();frame++;switch(state){
   case'shop':updateShop();break;case'map':updateMap();break;
   case'idone':updateParts();if(resT>70&&(jp.Enter||jp.Space||jp.KeyX))afterResult();break;
   case'iover':updateParts();if(resT>30){if(jp.Enter||jp.Space||jp.KeyX)retryInside();else if(jp.Escape)leaveInside()}break;
-  case'pause':if(pausePrev==='inside'&&jp.KeyQ){leaveInside();break}if(jp.KeyP||jp.Escape||jp.Enter){togglePause()}break;
-  case'finale':updateFinale();break;
+  case'pause':if(jp.KeyQ){pausePrev==='inside'?leaveInside():enterHub('facciata');break}if(jp.KeyP||jp.Escape||jp.Enter){togglePause()}break;
+  case'finale':updateFinale();break;case'mode':updateMode();break;
   case'demo':if(tour){updateTour();break}demoT++;
     if(hitStop>0){hitStop--;updateParts();break}
     demoAI();runWorld();
     if(state!=='demo'||demoT>1800)exitDemo();
     break;
   case'over':updateParts();if(jp.Enter||jp.Space){lives=maxLives();hammerCount=1;buildLevel();introTimer=0;state='intro';AU.stop()}if(jp.Escape){score=0;enterHub('facciata')}break;
-  case'victory':updateParts();if(jp.Enter||jp.Space){if(curLvl<LVLS.length-1){curLvl++;hammerCount=Math.max(hammerCount,1);buildLevel();introTimer=0;state='intro';AU.stop()}else{saveHi();enterHub('facciata')}}break;}}
+  case'victory':updateParts();if(jp.Enter||jp.Space){saveHi();enterHub('facciata')}break;}}
 
 function render(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   const shX=screenShake>0?(Math.random()-.5)*screenShake*2:0;
@@ -315,7 +311,7 @@ function render(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   if(state==='inside'||state==='idone'||state==='iover'||(state==='pause'&&pausePrev==='inside')){drawInside();if(state==='idone')drawResult();else if(state==='iover')drawInsideOver();else if(state==='pause')drawInsidePause();drawTouchUI()}
   else if(state==='demo'&&tour)drawTour();
   else switch(state){
-  case'finale':drawFinale();break;case'shop':drawShop();break;case'map':drawMap();break;
+  case'finale':drawFinale();break;case'mode':drawMode();break;case'shop':drawShop();break;case'map':drawMap();break;
   case'title':drawTitle();break;case'select':case'naming':drawSelect();break;
   case'intro':drawSky();drawPalazzo();drawScafs();drawCars();drawIntro();break;
   case'play':drawSky();drawPalazzo();drawScafs();drawNPCs();drawPups();drawObs();drawHammers();drawPlayer();drawParts();drawCars();drawHUD();drawTouchUI();break;

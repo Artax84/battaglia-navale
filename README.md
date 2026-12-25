@@ -81,8 +81,10 @@ con un boss e, dopo l'Amministratore, c'è il finale. Gli avvisi condominiali so
 `wallblaster/facade-art.js`. Comandi: frecce o WASD
 per muoversi, Spazio per saltare, X per riparare, salvare, aprire le porte e lanciare il martello.
 Nella scala, M (o la bacheca) apre la mappa e la portineria è il negozio dove spendere le monete.
+Prospetto e interno si sbloccano a vicenda: riparando un piano da fuori si aprono le sue porte, battendo il boss si apre
+il piano dopo. Le regole sono nella tabella `NEED` di `wallblaster/unlocks.js`.
 In due sulla stessa tastiera (tasto 2 nella scelta dei personaggi): G1 frecce, Spazio, X; G2 WASD, F salta, G agisce.
-Le vite sono in comune; la facciata resta per un giocatore.
+Le vite sono in comune, sia sul prospetto sia dentro.
 Tre difficoltà: cambiano vite, nemici, bandiere e tempo; in Difficile le stelle sono rosse.
 
 ---

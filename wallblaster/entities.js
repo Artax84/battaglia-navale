@@ -3,7 +3,7 @@
 // Stati: 'inside' (gioco e scala), 'iover' (sconfitta), 'idone' (livello finito)
 // ============================================================
 const SAVE_KEY='wb.save.v1';let save={done:{},hard:{},up:{},boss:{},coins:0};
-try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(s&&typeof s.done==='object'&&s.done)save.done=s.done;if(s&&s.fine)save.fine=1;for(const k of['hard','up','boss'])if(s&&s[k]&&typeof s[k]==='object')save[k]=s[k];if(Number.isFinite(s&&s.coins))save.coins=s.coins}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(s&&typeof s.done==='object'&&s.done)save.done=s.done;if(s&&s.fine)save.fine=1;if(s&&s.v)save.v=s.v;for(const k of['hard','up','boss'])if(s&&s[k]&&typeof s[k]==='object')save[k]=s[k];if(Number.isFinite(s&&s.coins))save.coins=s.coins}catch(e){}
 function startHammers(){return 3+2*owned('martelli')}
 function writeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
 let lvT=0,lvCoins=0,startScore=0,bubble=null,res=null,resT=0,leaves2=[];
@@ -23,13 +23,13 @@ function enterLevel(id,atDoor){toP1();world=LEVELS[id]();const L=world,hub=id===
   for(const f of L.foes)initFoe(f);
   L.boss=BOSS_NAME[id]?initBoss(L):null;
   for(const f of L.pups){f.x=f.x*T;f.y=f.y*T+4}
-  paintLevel(L,hub?Math.max(.12,1-n*.1):L.dmg||1);
+  paintLevel(L,hub?Math.max(.12,1-n*.06):L.dmg||1);
   let s=[L.start[0]*T+8,L.start[1]*T];if(hub&&atDoor){const d=L.doors.find(d=>d.id===atDoor);if(d)s=[d.x,d.y]}
   heroReset(...s);
   parts=[];floats=[];hammers=[];screenShake=0;flashLife=0;hitStop=0;combo=0;maxCombo=0;comboMult=1;lvT=0;lvCoins=0;npcRescued=0;leaves2=[];
   if(hub){lives=maxLives();hammerCount=startHammers()}startScore=score;state='inside';updateCam(L,camHero(),true);insideMusic()}
-function enterHub(door){enterLevel('scala',door)}
-function enterFacade(){toP1();Object.assign(P,{normH:16,crouchH:9,spd:1.4});state='intro';curLvl=0;lives=maxLives();hammerCount=1;buildLevel();introTimer=0;AU.stop();AU.coin()}
+function enterHub(door){enterLevel('scala',door);noteUnlocks()}
+function enterFacade(l=0){toP1();Object.assign(P,{normH:16,crouchH:9,spd:1.4});state='intro';curLvl=l;lives=maxLives();hammerCount=1;buildLevel();introTimer=0;AU.stop();AU.coin()}
 
 // ---------- PROTAGONISTA ----------
 function award(x,y,pts,col){const e=Math.floor(pts*comboMult*(selChar===3?1.5:1)*(selDiff===2?1.5:1));score+=e;combo++;updCombo();floatText(x-8,y,'+'+e,col||'#F8D800')}
@@ -91,11 +91,11 @@ function updateHero(L){const h=P;if(h.ride&&moverOff(h.ride))h.ride=null;h.ride&
   if(act||(up&&door))tryAct(L,door,act)}
 function nearDoor(L){const c=P.x+P.w/2,f=P.y+P.h;for(const d of L.doors)if(Math.abs(d.x-c)<13&&Math.abs(d.y-f)<4)return d;if(L.exit&&Math.abs(L.exit.x*T+8-c)<15&&Math.abs(L.exit.y*T-f)<4)return L.exit;return null}
 function nearFix(L){const c=P.x+P.w/2,f=P.y+P.h;for(const r of L.folk)if(r.st==='trapped'&&!busyWith(r)&&Math.abs(r.px+8-c)<20&&Math.abs(r.py-f)<14)return r;for(const r of L.fix)if(!r.done&&!busyWith(r)&&Math.abs(r.px+8-c)<20&&Math.abs(r.py-f)<14)return r;return null}
-function doorOpen(d){return d.id&&(!d.need||save.done[d.need])}
+function doorOpen(d){return isOpen(d.id)}
 function tryAct(L,door,act){if(act&&bossAct(L))return;const r=act&&nearFix(L);
   if(r&&P.onG){P.actRef=r;const f=FIXES[r.t];P.actMaxT=P.actT=!f?45:Math.round(f.t*((r.t==='paint'&&selChar===0)||(r.t==='window'&&selChar===1)?.5:1));P.vx=0;P.face=r.px+8>P.x+P.w/2?1:-1;return}
   if(door){if(door===L.exit){finishLevel(L);return}
-    if(doorOpen(door)){AU.shutter();door.id==='shop'?openShop():door.id==='map'?openMap():door.id==='facciata'?enterFacade():enterRoom(door.id)}else{AU.nope();bubble={s:door.id?'PRIMA FINISCI\n'+LV_NAMES[door.need]:'CHIUSO: LAVORI\nIN CORSO',x:door.x,y:door.y-48,t:90}}return}
+    if(doorOpen(door)){AU.shutter();goTo(door.id)}else{AU.nope();bubble={s:whyShut(door.id),x:door.x,y:door.y-48,t:90}}return}
   if(act&&hammerCount>0&&!L.hub){hammerCount--;AU.throwH();hammers.push({x:P.x+P.w/2,y:P.y+5,vx:P.face*3.6+P.vx*.4,vy:-1.4,rot:0,life:90})}}
 function finishAct(L,r){r.prog=0;
   if(r.st){r.st='free';r.t=0;npcRescued++;award(r.px+8,r.py-40,200,'#58f070');AU.rescue();doFlash('#FFF',4);sparkType(r.px+8,r.py-16,'#fff',18,'confetti');floatText(r.px-8,r.py-50,'GRAZIE!','#58f070');return}
@@ -249,7 +249,7 @@ function drawInside(){const L=world,vh=viewH();cx.save();cx.beginPath();cx.rect(
   cx.restore();
   if(L.par3)tileX(L.par3,cam.x*1.35,vh-46+((L.h*T-vh)-cam.y)*.5);
   if(flashLife>0){cx.globalAlpha=flashLife/12;cx.fillStyle=flashColor;cx.fillRect(0,0,W,vh);cx.globalAlpha=1}
-  cx.restore();if(L.hub)drawTicker();drawInsideHUD(L)}
+  cx.restore();if(L.hub){drawTicker();drawFresh()}drawInsideHUD(L)}
 function icon(c,x,y,s=1){cx.drawImage(c,x,y,c.width/2*s,c.height/2*s)}
 function drawInsideHUD(L){cx.fillStyle='#140c1c';cx.fillRect(0,0,W,L.hub?15:26);cx.fillStyle='#302840';cx.fillRect(0,0,W,L.hub?14:25);cx.fillStyle='#5c5078';cx.fillRect(0,0,W,1);
   if(lives<=6)for(let i=0;i<lives;i++)icon(ITEM.heart,3+i*10,3);else{icon(ITEM.heart,3,3);ptxt('*'+lives,14,4)}if(heroes.some(h=>h.shield))icon(ITEM.helmet,128,2,.8);

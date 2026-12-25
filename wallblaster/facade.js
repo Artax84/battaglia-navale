@@ -24,7 +24,7 @@ const LVLS=[
   {name:'APPRENDISTA',time:150,maxFloor:1,desc:'1° Piano — salva i condòmini!'},
   {name:'MANI IN PASTA',time:180,maxFloor:2,desc:'2° Piano — attento ai vigili!'},
   {name:'MAESTRO',time:210,maxFloor:3,desc:'3° Piano — arriva la Finanza!'},
-  {name:'IL TETTO',time:260,maxFloor:4,desc:'Il sottotetto segreto!'},
+  {name:'IL SOTTOTETTO',time:260,maxFloor:4,desc:'Il sottotetto segreto!'},
 ];
 let state='title',selChar=0,curLvl=0,frame=0,score=0,lives=3,combo=0,maxCombo=0,comboMult=1;
 let timer=120,timerAcc=0,urgStart=false,overReason='',maxFloor=0;
@@ -71,7 +71,7 @@ function handleSelectTouch(tx,ty){
 }
 function fixSel2(d){while(sel2===selChar)sel2=(sel2+d+6)%6}
 function togglePlayers(){coop=!coop;fixSel2(1);AU.sel()}
-function confirmSelect(){setPlayers(coop&&!isMobile?2:1);score=0;AU.coin();enterHub()}
+function confirmSelect(){setPlayers(coop&&!isMobile?2:1);score=0;AU.coin();openMode()}
 
 function buildLevel(){const lvl=LVLS[curLvl];const df=DIFF[selDiff];maxFloor=lvl.maxFloor;wins=[];paints=[];scafs=[];lads=[];obs=[];pups=[];parts=[];hammers=[];npcs=[];obsTimer=0;pupTimer=0;urgStart=false;npcRescued=0;
   timer=Math.floor(lvl.time*df.timeMul);timerAcc=0;combo=0;maxCombo=0;comboMult=1;blockMsg='';blockMsgT=0;hammerCount=Math.max(hammerCount,1);
@@ -107,15 +107,15 @@ function buildLevel(){const lvl=LVLS[curLvl];const df=DIFF[selDiff];maxFloor=lvl
       const ntype=NPC_TYPES[Math.floor(Math.random()*NPC_TYPES.length)];
       const si=Math.floor(Math.random()*slots.length);const slot=slots.splice(si,1)[0];
       npcs.push({x:slot.px2,y:floorY(slot.f)-FH+12,fl:slot.f,type:ntype,state:'trapped',progress:0,rescueT:0,rescueMax:40,anim:Math.random()*6.28})}}
-  P.normH=16;P.crouchH=9;P.ride=P.stair=P.swing=null;P.x=PX+PW/2-P.w/2;P.y=GROUND_Y-P.normH;P.w=12;P.h=P.normH;P.vx=0;P.vy=0;P.onG=true;P.onL=false;P.face=1;P.st='idle';P.actT=0;P.actRef=null;P.inv=selChar===2?180:0;P.stun=0;P.crouch=false;P.coyote=0;P.jbuf=0;P.spdBoostT=0}
+  heroes.forEach((P,i)=>{P.normH=16;P.crouchH=9;P.ride=P.stair=P.swing=null;P.x=PX+PW/2-6+(two()?i*24-12:0);P.y=GROUND_Y-P.normH;P.w=12;P.spd=1.4;P.hidden=P.shield=false;P.h=P.normH;P.vx=0;P.vy=0;P.onG=true;P.onL=false;P.face=1;P.st='idle';P.actT=0;P.actRef=null;P.inv=(two()?P.ci:selChar)===2?180:0;P.stun=0;P.crouch=false;P.coyote=0;P.jbuf=0;P.spdBoostT=0})}
 
 // === GAME LOGIC ===
 function updatePlayer(){if(P.stun>0){P.stun--;P.st='hit';return}
   if(P.spdBoostT>0){P.spdBoostT--;if(P.spdBoostT===0)P.spd=1.4} // fix: coffee boost is frame-based, no stray setTimeout
   if(P.actT>0){P.actT--;P.st='action';if(P.actRef)P.actRef.progress=1-P.actT/P.actMaxT;if(P.actT<=0&&P.actRef){completeAction(P.actRef);P.actRef=null}return}
   const ch=CHARS[selChar],sm=1+(selChar===5?ch.spd*0.15:ch.spd*0.12),jm=1+ch.jmp*0.08;let mx=0,my=0;
-  if(key.ArrowLeft||key.KeyA){mx=-1;P.face=-1}if(key.ArrowRight||key.KeyD){mx=1;P.face=1}
-  if(key.ArrowUp||key.KeyW)my=-1;if(key.ArrowDown||key.KeyS)my=1;
+  if(kd('l')){mx=-1;P.face=-1}if(kd('r')){mx=1;P.face=1}
+  if(kd('u'))my=-1;if(kd('d'))my=1;
   const pcx=P.x+P.w/2,feet=P.y+P.h;let lad=null;
   for(const l of lads){if(pcx>l.x-2&&pcx<l.x+l.w+2&&P.y<l.y+l.h&&feet>l.y-2){lad=l;break}}
   if(!lad&&my>0&&P.onG){for(const l of lads){if(pcx>l.x-2&&pcx<l.x+l.w+2&&Math.abs(l.y-feet)<10){lad=l;P.y+=4;P.onG=false;break}}}
@@ -124,7 +124,7 @@ function updatePlayer(){if(P.stun>0){P.stun--;P.st='hit';return}
   if(!wantCrouch&&P.crouch){P.crouch=false;P.y=P.y-(P.normH-P.crouchH);P.h=P.normH}
   // Coyote time + jump buffering for responsive arcade jumps
   if(P.onG)P.coyote=6;else if(P.coyote>0)P.coyote--;
-  if(jp.Space)P.jbuf=6;else if(P.jbuf>0)P.jbuf--;
+  if(kj('j'))P.jbuf=6;else if(P.jbuf>0)P.jbuf--;
   if(lad&&my!==0&&!P.crouch){P.onL=true;P.vy=my*1.3*sm;P.y+=P.vy;P.vx=0;P.x+=(lad.x+lad.w/2-P.w/2-P.x)*0.2;P.st='climb';if(my>0)P.onG=false}
   else{P.onL=false;P.vx=mx*P.spd*sm*(P.crouch?0.4:1);
     if(P.jbuf>0&&P.coyote>0&&!P.onL&&!P.crouch){P.vy=-3.6*jm;P.onG=false;P.coyote=0;P.jbuf=0;AU.jump()}
@@ -141,20 +141,20 @@ function updatePlayer(){if(P.stun>0){P.stun--;P.st='hit';return}
       o.t==='scooter'?AU.scootCrash():AU.stomp();
       sparkType(o.x+o.w/2,o.y,'#F8D800',8,'star');doShake(2);hitStop=2;
       floatText(o.x,o.y-8,'+'+earned,'#F8D800');break}}}
-  if(jp.KeyX||jp.Enter||jp.KeyZ){if(!tryAction()&&hammerCount>0&&!P.crouch)throwHammer()}
-  P.animT++;if(P.animT>5){P.animT=0;P.anim=(P.anim+1)%6}if(P.inv>0)P.inv--;if(blockMsgT>0)blockMsgT--}
+  if(kj('x')){if(!tryAction()&&hammerCount>0&&!P.crouch)throwHammer()}
+  P.animT++;if(P.animT>5){P.animT=0;P.anim=(P.anim+1)%6}if(P.inv>0)P.inv--;if(P===P1&&blockMsgT>0)blockMsgT--}
 
 function tryAction(){const pcx=P.x+P.w/2,pcy=P.y+P.h/2;
-  for(const w of wins)if(winActionable(w)&&Math.abs(pcx-(w.x+w.w/2))<30&&Math.abs(pcy-(w.y+w.h/2))<34){
+  for(const w of wins)if(winActionable(w)&&!busyWith(w)&&Math.abs(pcx-(w.x+w.w/2))<30&&Math.abs(pcy-(w.y+w.h/2))<34){
     let t;
     if(w.state==='broken'){t=selChar===1?30:55;AU.hammer()}
     else if(w.state==='framed'){t=selChar===1?25:45;AU.glass()}
     else{t=selChar===1?20:35;AU.shutter()}
     P.actT=t;P.actMaxT=t;P.actRef=w;return true}
-  for(const p of paints)if(p.state==='damaged'&&Math.abs(pcx-(p.x+p.w/2))<36&&Math.abs((P.y+P.h)-(p.y+p.h/2))<24){const t=selChar===0?30:50;P.actT=t;P.actMaxT=t;P.actRef=p;AU.paint();return true}
+  for(const p of paints)if(p.state==='damaged'&&!busyWith(p)&&Math.abs(pcx-(p.x+p.w/2))<36&&Math.abs((P.y+P.h)-(p.y+p.h/2))<24){const t=selChar===0?30:50;P.actT=t;P.actMaxT=t;P.actRef=p;AU.paint();return true}
   // fix: 30 (not 28) — standing on the scaffold puts pcy exactly 28 units from
   // the NPC anchor, so the old <28 check forced a mid-jump rescue
-  for(const npc of npcs)if(npc.state==='trapped'&&Math.abs(pcx-(npc.x+6))<22&&Math.abs(pcy-(npc.y+8))<30){
+  for(const npc of npcs)if(npc.state==='trapped'&&!busyWith(npc)&&Math.abs(pcx-(npc.x+6))<22&&Math.abs(pcy-(npc.y+8))<30){
     P.actT=npc.rescueMax;P.actMaxT=npc.rescueMax;P.actRef=npc;AU.hammer();return true}
   return false}
 
@@ -192,7 +192,7 @@ function updCombo(){comboMult=combo>=10?5:combo>=5?3:combo>=3?2:1;if(combo>maxCo
     if(combo===10){floatText(P.x-8,P.y-24,'x5 MEGA!','#F878F8');doFlash('#F878F8',5);sparkType(P.x+6,P.y,'#F878F8',12,'confetti')}}}
 function checkWin(){if((wins.length===0||wins.every(w=>winDone(w)))&&(paints.length===0||paints.every(p=>p.state==='painted'))){score+=Math.floor(timer)*10;
   if(npcs.length>0&&npcRescued===npcs.length)score+=npcs.length*300; // all condòmini saved bonus
-  state='victory';AU.stop();AU.win();saveHi();
+  facadeDone();state='victory';AU.stop();AU.win();saveHi();
   for(let i=0;i<40;i++)sparkType(W/2+(Math.random()-.5)*100,120+Math.random()*80,'#FFF',1,'confetti');
   doFlash('#FFF',8)}}
 function throwHammer(){hammerCount--;AU.throwH();hammers.push({x:P.x+P.w/2,y:P.y+4,vx:P.face*3.5,vy:-1,w:8,h:8,rot:0,life:120})}
@@ -210,7 +210,7 @@ function spawnObs(){const df=DIFF[selDiff];obsTimer++;const rate=Math.max(60,Mat
     case'scooter':{if(!obs.find(o=>o.t==='scooter'&&o.active)){
       // balance: never spawn a scooter on top of the player — pick the far side
       let d=Math.random()>.5?1:-1;const spawnX=d>0?-20:W+20;
-      if(Math.abs(P.x-spawnX)<50)d=-d;
+      if(heroes.some(h=>Math.abs(h.x-spawnX)<50))d=-d;
       obs.push({t:'scooter',x:d>0?-20:W+20,y:GROUND_Y-14,vx:d*(1.2+Math.random()*0.6+curLvl*0.1)*sm,vy:0,w:18,h:14,active:true})}break}
     case'signora':{const f=Math.min(Math.min(maxFloor,3),2+Math.floor(Math.random()*2));obs.push({t:'signora',x:PX+20+Math.random()*(PW-40),y:floorY(f)-FH/2,vx:0,vy:0,w:16,h:18,active:true,life:150,splash:70});break}}
   if(curLvl>=2&&!obs.find(o=>o.t==='municipale'&&o.active)){const d=Math.random()>.5?1:-1;obs.push({t:'municipale',x:d>0?-16:W+16,y:GROUND_Y-16,vx:d*0.3*sm,vy:0,w:14,h:16,active:true,lookT:0,looking:false})}
@@ -221,14 +221,14 @@ function updateObs(){for(let i=obs.length-1;i>=0;i--){const o=obs[i];if(!o.activ
   else if(o.t==='vase'){o.vy+=.04;o.y+=o.vy;if(o.y>GROUND_Y){sparkType(o.x,GROUND_Y,'#C05830',6,'shard');sparkType(o.x+5,GROUND_Y,'#40A040',3,'dust');doShake(1.5);o.active=false;continue}}
   else if(o.t==='debris'){o.vy+=.03;o.y+=o.vy;o.x+=o.vx;if(o.y>GROUND_Y)o.active=false}
   else if(o.t==='scooter'){o.x+=o.vx;if(o.x<-30||o.x>W+30)o.active=false}
-  else if(o.t==='signora'){o.life--;o.splash--;if(o.splash===0){AU.splash();sparkType(o.x+7,o.y+20,'#4090E0',8,'paint');sparkType(o.x+7,o.y+20,'#80C0F8',4,'dust');doShake(2);if(Math.abs(P.x-o.x)<25&&P.y>o.y)hitPlayer()}if(o.life<=0)o.active=false}
+  else if(o.t==='signora'){o.life--;o.splash--;if(o.splash===0){AU.splash();sparkType(o.x+7,o.y+20,'#4090E0',8,'paint');sparkType(o.x+7,o.y+20,'#80C0F8',4,'dust');doShake(2);each(()=>{if(Math.abs(P.x-o.x)<25&&P.y>o.y)hitPlayer()});if(state==='over')return}if(o.life<=0)o.active=false}
   else if(o.t==='municipale'){o.x+=o.vx;if(o.vx>0&&o.x>W+20){o.active=false}else if(o.vx<0&&o.x<-20){o.active=false}
     // fix: lookT advances exactly once per frame (the old code double-incremented
     // while looking, halving the look window)
     o.lookT++;
     if(!o.looking&&o.lookT>180){o.looking=true;o.lookT=0;AU.warn()}
     else if(o.looking){
-      if(Math.abs(P.x-o.x)<18&&P.y<GROUND_Y-20&&P.inv<=0){
+      const c=heroes.find(h=>Math.abs(h.x-o.x)<18&&h.y<GROUND_Y-20&&h.inv<=0);if(c){use(c);
         const fixed=wins.filter(w=>w.state==='shuttered'||w.state==='glazed'||w.state==='framed');
         if(fixed.length>0){const tw=fixed[Math.floor(Math.random()*fixed.length)];tw.state='broken';tw.progress=0;
           AU.arrest();sparkType(tw.x+tw.w/2,tw.y+tw.h/2,'#F83800',10,'shard');doShake(5);doFlash('#0058F8',6);
@@ -240,23 +240,23 @@ function updateObs(){for(let i=obs.length-1;i>=0;i--){const o=obs[i];if(!o.activ
     o.lookT++;
     if(!o.looking&&o.lookT>160){o.looking=true;o.lookT=0;AU.warn()}
     else if(o.looking){
-      if(Math.abs(P.x-o.x)<18&&P.y<GROUND_Y-20&&P.inv<=0){
+      const c=heroes.find(h=>Math.abs(h.x-o.x)<18&&h.y<GROUND_Y-20&&h.inv<=0);if(c){use(c);
         combo=0;comboMult=1;lives-=2;P.stun=45;P.inv=120;AU.hit();AU.arrest();
         sparkType(P.x+P.w/2,P.y,'#F83800',12,'star');doShake(7);doFlash('#F83800',8);hitStop=4;
         floatText(P.x-6,P.y-16,'-2 FINANZA!','#F83800');blockMsg='FINANZA!';blockMsgT=90;
         if(lives<=0){overReason='arrested';state='over';AU.stop();AU.over();saveHi();return}
         o.looking=false;o.lookT=-300}
       else if(o.lookT>80){o.looking=false;o.lookT=0}}}
-  if((o.t==='pigeon'||o.t==='vase'||o.t==='debris'||o.t==='scooter')&&P.inv<=0&&P.stun<=0){
-    if(o.t==='pigeon'&&P.crouch&&P.y+P.h>o.y+o.h-2)continue;
-    if(P.x+P.w>o.x&&P.x<o.x+o.w&&P.y+P.h>o.y&&P.y<o.y+o.h){hitPlayer();if(o.t==='pigeon'){o.vx*=-1;o.y-=8}else if(o.t==='scooter'){/* scooter keeps going */}else{o.active=false}}}}}
+  if(o.t==='pigeon'||o.t==='vase'||o.t==='debris'||o.t==='scooter'){each(()=>{if(!o.active||P.inv>0||P.stun>0)return;
+    if(o.t==='pigeon'&&P.crouch&&P.y+P.h>o.y+o.h-2)return;
+    if(P.x+P.w>o.x&&P.x<o.x+o.w&&P.y+P.h>o.y&&P.y<o.y+o.h){hitPlayer();if(o.t==='pigeon'){o.vx*=-1;o.y-=8}else if(o.t==='scooter'){/* scooter keeps going */}else{o.active=false}}});if(state==='over')return}}}
 
 function hitPlayer(){if(P.inv>0)return;combo=0;comboMult=1;lives--;P.stun=35;P.inv=selChar===2?215:80;AU.hit();
   sparkType(P.x+P.w/2,P.y,'#F8D800',6,'star');doShake(4);doFlash('#F83800',4);hitStop=3;
   floatText(P.x-4,P.y-16,'-1','#F83800');
   if(lives<=0){overReason='dead';state='over';AU.stop();AU.over();doShake(8);saveHi()}}
 function spawnPups(){pupTimer++;if(pupTimer<400||pups.length>=2)return;pupTimer=0;const types=['coffee','helmet','arancina','cannolo','hammer','hammer'];const t=types[Math.floor(Math.random()*types.length)];const vs=scafs.filter(s=>s.fl>=0);if(!vs.length)return;const s=vs[Math.floor(Math.random()*vs.length)];pups.push({t,x:s.x+10+Math.random()*(s.w-20),y:s.y-14,w:12,h:12,life:500})}
-function updatePups(){for(let i=pups.length-1;i>=0;i--){const p=pups[i];p.life--;if(p.life<=0){pups.splice(i,1);continue}if(P.x+P.w>p.x&&P.x<p.x+p.w&&P.y+P.h>p.y&&P.y<p.y+p.h){applyPup(p);pups.splice(i,1)}}}
+function updatePups(){for(let i=pups.length-1;i>=0;i--){const p=pups[i];p.life--;if(p.life<=0){pups.splice(i,1);continue}let got=false;each(()=>{if(!got&&P.x+P.w>p.x&&P.x<p.x+p.w&&P.y+P.h>p.y&&P.y<p.y+p.h){got=true;applyPup(p)}});if(got)pups.splice(i,1)}}
 function applyPup(p){AU.pwup();sparkType(p.x+6,p.y+6,'#F8D800',8,'star');sparkType(p.x+6,p.y+6,'#FFF',4,'confetti');doFlash('#F8D800',3);
   switch(p.t){case'coffee':P.spd=2.2;P.spdBoostT=480;floatText(p.x,p.y-8,'VELOCE!','#F8A800');break;
   case'helmet':P.inv=500;floatText(p.x-4,p.y-8,'SCUDO!','#F0D020');break;
@@ -310,9 +310,7 @@ function drawCharPreview(ci,cx2,cy2,sel){
   drawCharSprite(ci,cx2,cy2+Math.round(bob),sel?'walk':'idle',sel?frame*.06:0,1,16);
 }
 
-function drawPlayer(){if(P.inv>0&&Math.floor(frame/3)%2===0)return;
-  drawCharSprite(selChar,Math.round(P.x),Math.round(P.y),P.st,P.anim,P.face,P.h);
-}
+function drawPlayer(){for(const h of[...heroes].reverse()){use(h);if(!(P.inv>0&&Math.floor(frame/3)%2===0))drawCharSprite(selChar,Math.round(P.x),Math.round(P.y),P.st,P.anim,P.face,P.h);drawTag(h)}toP1()}
 
 function drawParts(){for(const p of parts){const a=Math.min(1,p.life/8);cx.globalAlpha=a;
     if(p.pt==='paint'){cx.fillStyle=p.c;cx.fillRect(Math.round(p.x),Math.round(p.y),p.sz,p.sz+1);
@@ -337,7 +335,7 @@ function drawHUD(){cx.fillStyle='rgba(0,20,60,0.8)';cx.fillRect(0,0,W,14);
   const tw=wins.length,fw=wins.filter(w=>winDone(w)).length,tp=paints.length,fp=paints.filter(p=>p.state==='painted').length;
   if(tw>0){const totalSteps=tw*3,doneSteps=wins.reduce((a,w)=>a+(w.state==='framed'?1:w.state==='glazed'?2:w.state==='shuttered'?3:0),0);
     txt('FIN',3,GROUND_Y+9,'#A0A0A0');cx.fillStyle='#282828';cx.fillRect(24,GROUND_Y+10,32,4);cx.fillStyle='#10A010';cx.fillRect(24,GROUND_Y+10,32*(doneSteps/totalSteps),4);txt(fw+'/'+tw,59,GROUND_Y+9,'#E0E0E0')}
-  if(tp>0){txt('PIT',90,GROUND_Y+9,'#A0A0A0');cx.fillStyle='#282828';cx.fillRect(110,GROUND_Y+10,32,4);cx.fillStyle='#D8B040';cx.fillRect(110,GROUND_Y+10,32*(fp/tp),4);txt(fp+'/'+tp,145,GROUND_Y+9,'#E0E0E0')}
+  if(tp>0){txt('PIT',90,GROUND_Y+9,'#A0A0A0');cx.fillStyle='#282828';cx.fillRect(110,GROUND_Y+10,20,4);cx.fillStyle='#D8B040';cx.fillRect(110,GROUND_Y+10,20*(fp/tp),4);txt(fp+'/'+tp,133,GROUND_Y+9,'#E0E0E0')}
   if(npcs.length>0){const nr=npcs.filter(n=>n.state==='rescued').length;
     cx.fillStyle=nr===npcs.length?'#40E040':'#C0B0A0';cx.fillRect(163,GROUND_Y+9,4,3);cx.fillRect(162,GROUND_Y+12,6,4);
     txt(nr+'/'+npcs.length,170,GROUND_Y+9,nr===npcs.length?'#40E040':'#E0E0E0')}
@@ -353,14 +351,14 @@ function drawHUD(){cx.fillStyle='rgba(0,20,60,0.8)';cx.fillRect(0,0,W,14);
       if(Math.abs(dy)>Math.abs(dx)){const up=dy<0;cx.fillRect(ax-1,ay+ (up?3:0),4,3);cx.fillRect(ax,ay+(up?0:4),2,3);cx.fillRect(ax-2,ay+(up?2:2),6,2)}
       else{const rt=dx>0;cx.fillRect(ax+(rt?0:3),ay-1,3,4);cx.fillRect(ax+(rt?4:-2),ay,3,2)}
       txt('SOS',ax-6,ay+7,'#40E040')}}
-  if(P.actT<=0&&P.stun<=0){let hint=null;const pcx2=P.x+P.w/2,pcy=P.y+P.h/2;
+  for(const h of heroes){use(h);if(P.actT>0||P.stun>0)continue;let hint=null;const pcx2=P.x+P.w/2,pcy=P.y+P.h/2;
     for(const w of wins)if(winActionable(w)&&Math.abs(pcx2-(w.x+w.w/2))<30&&Math.abs(pcy-(w.y+w.h/2))<34){
-      const lab=w.state==='broken'?'INFISSO':w.state==='framed'?'VETRO':'PERSIANA';hint=isMobile?'[B]'+lab:'[X]'+lab;break}
-    if(!hint)for(const p of paints)if(p.state==='damaged'&&Math.abs(pcx2-(p.x+p.w/2))<36&&Math.abs((P.y+P.h)-(p.y+p.h/2))<24){hint=isMobile?'[B]DIPINGI':'[X]DIPINGI';break}
+      const lab=w.state==='broken'?'INFISSO':w.state==='framed'?'VETRO':'PERSIANA';hint='['+actKey()+']'+lab;break}
+    if(!hint)for(const p of paints)if(p.state==='damaged'&&Math.abs(pcx2-(p.x+p.w/2))<36&&Math.abs((P.y+P.h)-(p.y+p.h/2))<24){hint='['+actKey()+']DIPINGI';break}
     // fix: rescue hint now matches the real NPC state ('trapped') and geometry
-    if(!hint)for(const nc of npcs)if(nc.state==='trapped'&&Math.abs(pcx2-(nc.x+6))<22&&Math.abs(pcy-(nc.y+8))<30){hint=isMobile?'[B]SALVA':'[X]SALVA';break}
-    if(!hint&&hammerCount>0){hint=isMobile?'[B]LANCIA':'[X]LANCIA'}
-    if(hint&&frame%50<35){cx.fillStyle='rgba(0,0,0,0.85)';cx.fillRect(P.x-8,P.y-18,hint.length*5+6,12);txt(hint,P.x-6,P.y-16,'#F8D800')}}
+    if(!hint)for(const nc of npcs)if(nc.state==='trapped'&&Math.abs(pcx2-(nc.x+6))<22&&Math.abs(pcy-(nc.y+8))<30){hint='['+actKey()+']SALVA';break}
+    if(!hint&&hammerCount>0){hint='['+actKey()+']LANCIA'}
+    if(hint&&frame%50<35){cx.fillStyle='rgba(0,0,0,0.85)';const hx=Math.max(2,Math.min(W-hint.length*5-8,P.x-8)),hy=P.y-(two()?36:18);cx.fillRect(hx,hy,hint.length*5+6,12);txt(hint,hx+2,hy+2,'#F8D800')}}toP1();
   if(blockMsgT>0&&blockMsg){const bAlpha=Math.min(1,blockMsgT/15);cx.globalAlpha=bAlpha;
     const bw=blockMsg.length*6+16,bx=W/2-bw/2,by=136;
     cx.fillStyle='#000';cx.fillRect(bx-1,by-1,bw+2,20);

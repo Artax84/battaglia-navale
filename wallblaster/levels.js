@@ -146,14 +146,14 @@ giardino(){const L=new GameMap('giardino','LA GIUNGLA','giardino',120,28);L.par=
   L.decor=[{t:'tree',x:24.5,y:22,top:14,w:34},{t:'tree',x:50,y:G,top:12,w:44},{t:'tree',x:7,y:G,top:9,w:38},{t:'tree',x:65,y:G,top:10,w:30},{t:'tree',x:105.5,y:G,top:13,w:36},{t:'tree',x:86,y:18,top:8,w:28},{t:'greenhouse',x:110,y:G}];
   return L},
 scala(){const L=new GameMap('scala','LA SCALA','scala',18,32);const F=i=>29-i*5;
-  L.box(0,0,18,32).box(1,2,16,27,'.');L.start=[8,29];
+  L.box(0,0,18,32).box(1,2,16,27,'.');L.start=[6.9,29];
   for(let i=1;i<=4;i++)i&1?L.box(12,F(i),5,1):L.box(1,F(i),5,1);
   for(let i=0;i<4;i++){const r=!(i&1);L.stairs.push({x0:(r?6:12)*T,y0:F(i)*T,x1:(r?12:6)*T,y1:F(i+1)*T})}
   const D=(x,f,id,n,need)=>L.doors.push({x:x*T,y:F(f)*T,id,n,need});
-  D(2,0,'androne','ANDRONE');D(4.6,0,'giardino','GIARDINO','androne');D(15.4,0,'shop','PORTINERIA');L.doors.push({x:12.8*T,y:29*T,id:'map',n:'MAPPA',board:1});
-  D(10.6,0,'stagno','STAGNO','giardino');D(13.4,1,'nonna','NONNA','giardino');D(15.8,1,'musicista','MUSICISTA','nonna');D(2,2,'allagato','ALLAGATO','nonna');D(4.6,2,'scatoloni','SCATOLONI','allagato');D(13.4,3,'buio','AL BUIO','allagato');D(15.8,3,'lusso','ATTICO','buio');D(2,4,'facciata','FACCIATA');D(4.6,4,'tetto','TETTO','lusso');
-  L.signs.push({x:8.6,y:29,s:'SU: SALI LE RAMPE\n'+(isMobile?'B':'X')+': APRI LE PORTE'});
+  D(2,0,'androne','ANDRONE');D(4.6,0,'giardino','GIARDINO');D(8.4,0,'facciata','PROSPETTO');D(10.8,0,'stagno','STAGNO');D(15.4,0,'shop','PORTINERIA');L.doors.push({x:13*T,y:29*T,id:'map',n:'MAPPA',board:1});
+  D(13.4,1,'nonna','NONNA');D(15.8,1,'musicista','MUSICISTA');D(2,2,'allagato','ALLAGATO');D(4.6,2,'scatoloni','SCATOLONI');D(13.4,3,'buio','AL BUIO');D(15.8,3,'lusso','ATTICO');D(4.6,4,'tetto','TETTO');
+  L.signs.push({x:6.2,y:29,s:'SU: SALI LE RAMPE\n'+(isMobile?'B':'X')+': APRI LE PORTE'});
   L.lights=[[9,26.5],[14.6,20.6],[3.4,15.6],[14.6,10.6],[3.4,5.6],[9,3]].map(([x,y])=>({x,y}));
-  L.decor=[{t:'notice',x:12,y:29}];
+  L.decor=[{t:'notice',x:12.2,y:29}];
   return L},
 };
