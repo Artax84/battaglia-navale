@@ -6,7 +6,7 @@ const T=16,BEAT=100;
 // Piattaforme a ritmo: due gruppi che si alternano, con un attimo in comune
 function moverOff(m){return m.kind==='beat'?m.dir*m.ph<0&&m.wait<BEAT-28:!!m.off}
 let world=null;const cam={x:0,y:0};
-function viewH(){return isMobile?TOUCH_Y-4:H}
+function viewH(){return padUI()?TOUCH_Y-4:H}
 class GameMap{
   constructor(id,name,theme,w,h){Object.assign(this,{id,name,theme,w,h,par:120,start:[3,h-4],exit:null,doors:[],fix:[],folk:[],coins:[],pups:[],foes:[],flags:[],signs:[],movers:[],haz:[],shots:[],swings:[],stairs:[],grass:[],decor:[],lights:[]});
     this.g=Array.from({length:h},()=>new Array(w).fill('.'))}

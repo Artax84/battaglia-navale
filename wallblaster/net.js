@@ -30,6 +30,8 @@ function netJoin(){if(net.typed.length<4)return;netLoad(()=>{const k=netOpen();n
   net.code=c;net.on=net.guest=net.peer=true;net.last={};net.seen=performance.now();coop=true;heroes=[P1,P2];P1.ci=selChar;P2.ci=sel2;AU.pwup()})})}
 
 // ---------- MENU ----------
+// Per ora si gioca in locale: la voce Online appare solo aprendo il gioco con ?online
+const ONLINE=/[?&]online\b/.test(location.search);
 function openNet(){state='net';net.view='menu';net.sel=0;net.msg='';net.typed='';AU.sel()}
 function netBack(){if(net.view==='menu'){netShut();state='select'}else{netShut();net.view='menu';net.msg='';net.typed=''}AU.sel()}
 function netLetter(c){if(net.typed.length<4){net.typed+=c;net.msg='';AU.sel();if(net.typed.length===4)netJoin()}}
@@ -114,7 +116,7 @@ function guestStep(){inputUp();frame++;const inPlay=state==='inside'||state==='p
 function guestClick(x,y){if(net.seen<performance.now()-4000&&y>H/2){netEnd('');return}
   if(state==='select'){for(let i=0;i<6;i++){const b=selBox(i);if(hitRect(x,y,b.x,b.y,b.w,b.h))guestSend(['c',i])}if(hitRect(x,y,W/2-34,286,68,16))netEnd('')}
   else if((state==='inside'&&y<26)||(state==='play'&&y<14))guestSend(['p']);else if(state==='pause'){if(hitRect(x,y,W/2-55,154,110,28)||hitRect(x,y,W/2-55,212,110,28))netEnd('');else guestSend(['p'])}}
-function drawNetInfo(){if(!net.on)return;const strip=(s,c)=>{const y=isMobile&&(state==='inside'||state==='play')?272:H-16;cx.fillStyle='rgba(20,12,28,.9)';cx.fillRect(0,y,W,14);ptxt(s,W/2,y+4,c,{al:'c'})};
+function drawNetInfo(){if(!net.on)return;const strip=(s,c)=>{const y=padUI()&&(state==='inside'||state==='play')?272:H-16;cx.fillStyle='rgba(20,12,28,.9)';cx.fillRect(0,y,W,14);ptxt(s,W/2,y+4,c,{al:'c'})};
   if(net.guest&&performance.now()-net.seen>1500)strip(performance.now()-net.seen>4000&&isMobile?'PERSO G1... TOCCA PER USCIRE':'ASPETTO IL COMPAGNO...','#ffb070');
   else if(net.host&&!net.peer)strip('G2 SCOLLEGATO - CODICE '+net.code,'#ffb070');
   else if(net.guest&&['mode','map','shop','idone','iover','victory','over','intro'].includes(state))strip('SCEGLIE G1','#b8e0f0')}

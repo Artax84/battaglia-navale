@@ -76,11 +76,31 @@ function explore([id, sel, liftOn]) {
     } finally { await x.close(); }
   };
   const touch = async () => {
-    // touch
-    const m = await b.newContext({ ...pw.devices['iPhone 13'] }), q = await m.newPage(); q.on('pageerror', e => errs.push('touch: ' + e.message)); await q.goto(URL); await sleep(400);
-    const tap = async (x, y) => { const r = await q.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.left, r.top, r.width / 200, r.height / 356]; }); await q.touchscreen.tap(r[0] + x * r[2], r[1] + y * r[3]); await sleep(250); };
-    await q.evaluate(() => { save.done.f1 = 2; enterHub(); P.x = world.doors[0].x - 5; }); await sleep(150); const B = await q.evaluate(() => [TB.b.x + (TB.b.w || 0) / 2, TB.b.y + (TB.b.h || 0) / 2]); await tap(...B);
-    ok(await q.evaluate(() => world.id) === 'androne', 'touch: B apre la porta'); await tap(100, 12); ok(await q.evaluate(() => state) === 'pause', 'touch: pausa dalla barra in alto'); await tap(100, 168); ok(await q.evaluate(() => state + world.id) === 'insidescala', 'touch: torna alla scala');
+    const m = await b.newContext({ ...pw.devices['iPhone 13'] }), q = await m.newPage(), cdp = await m.newCDPSession(q); q.on('pageerror', e => errs.push('touch: ' + e.message)); await q.goto(URL); await sleep(400);
+    const box = () => q.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.left, r.top, r.width / 200, r.height / 356]; });
+    const send = async (type, ...pts) => { const r = await box(); await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x: r[0] + x * r[2], y: r[1] + y * r[3], id })) }); };
+    const tap = async (x, y) => { await send('touchStart', [x, y]); await sleep(40); await send('touchEnd'); await sleep(250); };
+    const until = (f, a) => q.waitForFunction(f, a, { timeout: 9000 }).then(() => true, () => false);
+    // prospetto: si gioca toccando la scena
+    await q.evaluate(() => { enterFacade(1); state = 'play'; spawnObs = () => {}; lives = 3; }); await sleep(80); const w = await q.evaluate(() => [wins[0].x + 14, wins[0].y + 20]); await tap(...w);
+    ok(await until(() => winDone(wins[0])), 'tocco: un solo tocco porta alla finestra del primo piano e la ripara tutta');
+    await q.evaluate(() => { P.x = 90; P.y = 268; P.vx = P.vy = 0; P.onL = false; }); await sleep(60); await send('touchStart', [170, 320]); await sleep(450); const x1 = await q.evaluate(() => P.x); await send('touchMove', [20, 320]); await sleep(400); const x2 = await q.evaluate(() => P.x); await send('touchEnd'); await sleep(150); const x3 = await q.evaluate(() => P.x); await sleep(150);
+    ok(x1 > 105 && x2 < x1 - 8 && Math.abs(await q.evaluate(() => P.x) - x3) < 2, 'tocco: segue il dito e si ferma quando lo alzi ' + [x1, x2, x3].map(Math.round));
+    await send('touchStart', [100, 320]); await sleep(20); await send('touchMove', [100, 285]); const up = await until(() => P.vy < -1 && !P.onL); await send('touchEnd'); ok(up, 'tocco: dito in su, salta'); await sleep(900);
+    await send('touchStart', [180, 320]); await sleep(250); await send('touchStart', [180, 320], [40, 200]); const j2 = await until(() => P.vy < -1); await send('touchEnd', [180, 320]); await send('touchEnd'); ok(j2, 'tocco: un secondo dito fa saltare mentre si corre');
+    // dentro: porte, pausa, scelta dei comandi
+    await q.evaluate(() => { save.done.f1 = 2; enterHub(); }); await sleep(120); const d = await q.evaluate(() => [world.doors[0].x - cam.x, world.doors[0].y - 20 - cam.y]); await tap(...d); ok(await until(() => world.id === 'androne'), 'tocco: la porta toccata si apre');
+    await tap(100, 12); ok(await q.evaluate(() => state) === 'pause', 'tocco: pausa dalla barra in alto'); await tap(100, 258); ok(await q.evaluate(() => state === 'pause' && padOn && JSON.parse(localStorage.getItem('wb.settings.v1')).pad), 'tocco: dalla pausa si torna al joypad'); await tap(100, 130);
+    const xa = await q.evaluate(() => P.x); await send('touchStart', [81, 323]); await sleep(400); await send('touchEnd'); ok(await q.evaluate(() => P.x) > xa + 8, 'joypad: funziona ancora'); await tap(100, 12); await tap(100, 258); ok(!(await q.evaluate(() => padOn)), 'tocco: di nuovo tocco diretto'); await tap(100, 168); ok(await q.evaluate(() => state + world.id) === 'insidescala', 'tocco: torna alla scala');
+    // tutto il gioco a tocchi: cinque prospetti, porte, riparazioni, salvataggi e uscite
+    const all = await q.evaluate(() => { for (const k in AU) if (typeof AU[k] === 'function') AU[k] = () => {}; const bad = [], u = update, step = () => { lives = 9; timer = 200; u(); }; update = () => {}; selDiff = 1; selChar = 0;
+      for (let l = 0; l < 5; l++) { enterFacade(l); state = 'play'; step(); let n = 0; while (state === 'play' && n++ < 12000) { if (!goal) { const w = [...paints.filter(q => q.state !== 'painted'), ...wins.filter(q => !winDone(q))][n % 3 ? 0 : 1] || paints.find(q => q.state !== 'painted') || wins.find(q => !winDone(q)); tapAt(w.x + w.w / 2, w.y + w.h / 2); } step(); } if (state !== 'victory') bad.push('prospetto ' + (l + 1)); }
+      for (const k in NEED) save.done[k] = 1; for (const k of Object.values(BOSS_OF)) save.boss[k] = 1; const G = goTo;
+      for (const s of ['androne', 'tetto']) { enterHub(); for (const d of world.doors.map(d => d.id)) { enterHub(s); step(); let hit = null; goTo = id => { hit = id; }; const o = world.doors.find(q => q.id === d); tapAt(o.x - cam.x, o.y - 20 - cam.y); for (let n = 0; n < 2500 && !hit && goal; n++) step(); step(); if (hit !== d) bad.push('porta ' + d); } } goTo = G;
+      for (const id of INT) { enterLevel(id); world.foes = []; world.haz = []; if (world.flood) { world.flood.v = 0; world.flood.y = 99999; } step(); const all = [...world.fix, ...world.folk].sort((a, b) => a.px - b.px); const go = g => { goal = { n: 0, ...g }; mark = { x: 0, y: 0 }; for (let n = 0; n < 3000 && goal && state === 'inside'; n++) step(); };
+        for (let k = 0; k < 2; k++) for (const f of all) if (!refDone(f)) go({ x: f.px + 8, y: f.py, ref: f }); for (const f of all) if (!refDone(f)) bad.push(id + ' ' + (f.t || 'condomino') + '@' + f.x); go({ x: world.exit.x * T + 8, y: world.exit.y * T, door: world.exit }); step(); if (state !== 'idone') bad.push(id + ' uscita'); }
+      update = u; return bad; }); ok(!all.length, 'tocco: tutto il gioco si raggiunge toccando ' + all.join(', '));
+    await m.close();
   };
   // online: due browser veri, il secondo con schermo da telefono e ritardo di rete simulato
   const online = async () => {
@@ -90,7 +110,7 @@ function explore([id, sel, liftOn]) {
     const tap = async (x, y) => { const r = await g.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.left, r.top, r.width / 200, r.height / 356]; }); await g.touchscreen.tap(r[0] + x * r[2], r[1] + y * r[3]); await sleep(150); };
     // l'ospite ha progressi suoi, che non devono cambiare
     await g.addInitScript(() => { if (!localStorage.getItem('wb.save.v1')) localStorage.setItem('wb.save.v1', JSON.stringify({ v: 2, done: { f1: 3 }, hard: {}, up: {}, boss: {}, coins: 77 })); });
-    await Promise.all([h.goto(URL), g.goto(URL)]); await sleep(400);
+    ok(await h.goto(URL).then(() => h.evaluate(() => { state = 'select'; kq.KeyO = true; key.KeyO = false; step(); return state === 'select' && !ONLINE; })), 'online: nascosto se non richiesto'); await Promise.all([h.goto(URL + '?online'), g.goto(URL + '?online')]); await sleep(400);
     await h.keyboard.press('Enter'); await sleep(150); await h.keyboard.press('o'); await sleep(150); ok(await h.evaluate(() => state) === 'net', 'online: menu'); await h.keyboard.press('Enter');
     ok(await until(h, () => net.view === 'wait' && net.code.length === 4), 'online: codice di 4 lettere'); const code = await h.evaluate(() => net.code);
     await tap(100, 180); await tap(169, 294); ok(await g.evaluate(() => state) === 'net', 'online: menu dal telefono'); await tap(100, 192);
@@ -125,14 +145,14 @@ function explore([id, sel, liftOn]) {
     await q.goto(URL); await q.evaluate(() => localStorage.setItem('wb.save.v1', JSON.stringify({ done: { androne: 2, nonna: 1 }, hard: {}, up: {}, boss: {}, coins: 9 }))); await q.reload(); await sleep(300); ok(await q.evaluate(() => typeof enterHub === 'function' && isOpen('nonna') && save.done.f2 > 0 && save.coins === 9 && typeof netCreate === 'function'), 'vecchio salvataggio caricato davvero');
     await c1.close(); await c2.close();
   };
-  // node test-wallblaster.js [flusso|mappe|boss|rete]: senza argomenti esegue tutto
+  // node test-wallblaster.js [flusso|mappe|boss|rete|tocco]: senza argomenti esegue tutto
   const only = process.argv[2];
   try {
     if (!only || only === 'mappe') await maps();
     if (!only || only === 'boss') await bosses();
     if (!only || only === 'rete') await online();
+    if (!only || only === 'tocco') await touch();
     if (!only || only === 'flusso') {
-    await touch();
     const ctx = await b.newContext({ viewport: { width: 440, height: 760 } }), p = await ctx.newPage();
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
     const st = () => p.evaluate(() => state + (world ? ':' + world.id : ''));

@@ -97,7 +97,7 @@ stagno(){const L=new GameMap('stagno','LO STAGNO','giardino',100,28),G=24;L.par=
 androne(){const L=new GameMap('androne','L\'ANDRONE','androne',64,24);L.par=100;
   L.box(0,0,64,3).box(0,0,1,24).box(63,0,1,24).box(0,21,64,3);
   L.start=[2,21];
-  L.signs.push({x:4,y:21,s:isMobile?'CROCE: MUOVITI\nA: SALTA':'FRECCE: MUOVITI\nSPAZIO: SALTA'},{x:9,y:21,s:(isMobile?'B':'X')+': RIPARA LE COSE ROTTE'},{x:29,y:21,s:'SU: SALI LE SCALE'},{x:47,y:21,s:'RIPARA IL QUADRO:\nRIPARTE L\'ASCENSORE'});
+  L.signs.push({x:4,y:21,s:padUI()?'CROCE: MUOVITI\nA: SALTA':isMobile?'TIENI PREMUTO: VAI\nDITO IN SU: SALTA':'FRECCE: MUOVITI\nSPAZIO: SALTA'},{x:9,y:21,s:(padUI()?'B: RIPARA LE COSE ROTTE':isMobile?'TOCCA LE COSE ROTTE:\nLE RIPARI':'X: RIPARA LE COSE ROTTE')},{x:29,y:21,s:isMobile&&!padOn?'PREMI IN ALTO:\nSALI LE SCALE':'SU: SALI LE SCALE'},{x:47,y:21,s:'RIPARA IL QUADRO:\nRIPARTE L\'ASCENSORE'});
   L.fix.push({t:'paint',x:7,y:21},{t:'window',x:26,y:14},{t:'window',x:42,y:12},{t:'fuse',x:49,y:21},{t:'paint',x:58,y:8});
   L.box(13,20,1,1).box(14,19,2,2).box(17,18,5,1,'=').box(20,16,3,1,'=').box(24,14,6,1,'=');
   L.box(31,12,14,1,'=').box(31,12,1,9,'H');
@@ -152,7 +152,7 @@ scala(){const L=new GameMap('scala','LA SCALA','scala',18,32);const F=i=>29-i*5;
   const D=(x,f,id,n,need)=>L.doors.push({x:x*T,y:F(f)*T,id,n,need});
   D(2,0,'androne','ANDRONE');D(4.6,0,'giardino','GIARDINO');D(8.4,0,'facciata','PROSPETTO');D(10.8,0,'stagno','STAGNO');D(15.4,0,'shop','PORTINERIA');L.doors.push({x:13*T,y:29*T,id:'map',n:'MAPPA',board:1});
   D(13.4,1,'nonna','NONNA');D(15.8,1,'musicista','MUSICISTA');D(2,2,'allagato','ALLAGATO');D(4.6,2,'scatoloni','SCATOLONI');D(13.4,3,'buio','AL BUIO');D(15.8,3,'lusso','ATTICO');D(4.6,4,'tetto','TETTO');
-  L.signs.push({x:6.2,y:29,s:'SU: SALI LE RAMPE\n'+(isMobile?'B':'X')+': APRI LE PORTE'});
+  L.signs.push({x:6.2,y:29,s:isMobile&&!padOn?'TOCCA UNA PORTA:\nCI VAI DA SOLO':'SU: SALI LE RAMPE\n'+(isMobile?'B':'X')+': APRI LE PORTE'});
   L.lights=[[9,26.5],[14.6,20.6],[3.4,15.6],[14.6,10.6],[3.4,5.6],[9,3]].map(([x,y])=>({x,y}));
   L.decor=[{t:'notice',x:12.2,y:29}];
   return L},

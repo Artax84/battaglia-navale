@@ -11,7 +11,7 @@ const two=()=>heroes.length>1;
 const shared=()=>two()&&!net.on; // stesso schermo: telecamera comune
 const keysOf=()=>two()?(net.on?(P===P2?KEYS.rete:KEYS.solo):P===P2?KEYS.due:KEYS.uno):KEYS.solo;
 const kd=n=>keysOf()[n].some(c=>key[c]),kj=n=>keysOf()[n].some(c=>jp[c]);
-const actKey=()=>isMobile?'B':P===P2&&!net.on?'G':'X';
+const actKey=()=>padUI()?'B':isMobile?'TOCCA':P===P2&&!net.on?'G':'X';
 function use(h){P=h;if(two())selChar=h.ci}
 function toP1(){use(P1)}
 function setPlayers(n){coop=n===2;heroes=coop?[P1,P2]:[P1];leader=P1;P=P1;P1.ci=selChar;P2.ci=sel2}

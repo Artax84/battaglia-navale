@@ -15,6 +15,8 @@ resize();addEventListener('resize',resize);
 let fsDone=false;
 function tryFS(){try{window.focus()}catch(e){} // dentro una cornice il clic deve passare la tastiera al gioco
   if(fsDone)return;fsDone=true;try{if(document.fullscreenEnabled===false)return;const q=(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen||function(){}).call(document.documentElement);if(q&&q.catch)q.catch(()=>{})}catch(e){}}
+// Comandi sul telefono: tocco diretto, oppure joypad se scelto nella pausa
+let padOn=false;const padUI=()=>isMobile&&padOn;
 const PX=18,PW=164,GROUND_Y=284,ROOF_Y=56,FH=56,TOUCH_Y=298;
 function floorY(f){return GROUND_Y-f*FH}
 const FNAMES=['P.T.','1°','2°','3°','TETTO'];
@@ -43,15 +45,19 @@ function readTouches(list){
     else{const d=b=>Math.hypot(x-b.x-b.w/2,y-b.y-b.h/2),da=d(TB.a),db=d(TB.b);if(Math.min(da,db)<32)on(da<db?'a':'b')}}
 }
 function touchPlay(){return state==='play'||state==='inside'}
+const barH=()=>state==='inside'?26:18; // barra in alto: pausa
 cv.addEventListener('touchstart',e=>{if(state==='naming')return;e.preventDefault();AU.init();tryFS();wakeAttract();
+  const{x,y}=canvasXY(e.changedTouches[0]);
+  if(state==='pause'&&hitRect(x,y,W/2-65,246,130,28)){togglePad();return}
+  if(touchPlay()&&!padUI()){for(const t of e.changedTouches){const p=canvasXY(t);if(p.y<barH())handleClick(p.x,Math.min(p.y,12));else fingerDown(t.identifier,p.x,p.y)}return}
   if(touchPlay())readTouches(e.touches);
-  const{x,y}=canvasXY(e.changedTouches[0]);if(!touchPlay()||y<TOUCH_Y-24)handleClick(x,y)},{passive:false});
-cv.addEventListener('touchmove',e=>{if(state==='naming')return;e.preventDefault();if(touchPlay())readTouches(e.touches)},{passive:false});
-cv.addEventListener('touchend',e=>{if(state==='naming')return;e.preventDefault();readTouches(touchPlay()?e.touches:[])},{passive:false});
-cv.addEventListener('touchcancel',()=>readTouches([]),{passive:false});
+  if(!touchPlay()||y<TOUCH_Y-24)handleClick(x,y)},{passive:false});
+cv.addEventListener('touchmove',e=>{if(state==='naming')return;e.preventDefault();if(!touchPlay())return;if(padUI())readTouches(e.touches);else for(const t of e.changedTouches){const p=canvasXY(t);fingerMove(t.identifier,p.x,p.y)}},{passive:false});
+cv.addEventListener('touchend',e=>{if(state==='naming')return;e.preventDefault();if(padUI())readTouches(touchPlay()?e.touches:[]);else for(const t of e.changedTouches)touchPlay()?fingerUp(t.identifier):finger=null},{passive:false});
+cv.addEventListener('touchcancel',()=>{readTouches([]);resetTouch()},{passive:false});
 document.addEventListener('touchmove',e=>{if(state!=='naming')e.preventDefault()},{passive:false});
 cv.addEventListener('mousedown',e=>{if(state==='naming')return;e.preventDefault();AU.init();tryFS();wakeAttract();
-  const{x,y}=canvasXY(e);handleClick(x,y)});
+  const{x,y}=canvasXY(e);if(touchOn()&&y>=barH()){if(!finger)fingerDown('mouse',x,y)}else handleClick(x,y)});
 function handleClick(x,y){
   if(net.guest){guestClick(x,y);return}
   if(state==='net'){clickNet(x,y);return}
