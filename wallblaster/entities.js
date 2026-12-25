@@ -108,7 +108,7 @@ function finishLevel(L){const f=L.fix.filter(f=>f.done).length,s=[f===L.fix.leng
   res={s,n,f,rec:score>hiScore};saveHi();state='idone';resT=0;AU.stop();AU.win()}
 
 // ---------- NEMICI ----------
-function initFoe(o){const S={pigeon:[16,10],cat:[24,14],wasp:[13,12],plant:[16,30],scooter:[20,28],rat:[14,8],bat:[14,10],frog:[15,11],robot:[20,8],usciere:[12,22]}[o.t];o.w=S[0];o.h=S[1];o.x=o.x*T+8-o.w/2;o.y=o.y*T-o.h;o.x0=o.x;o.y0=o.y;o.vx=0;o.vy=0;o.d=o.x>200&&o.t!=='pigeon'?-1:1;o.n=0;o.st='go';o.hp=['plant','robot','usciere'].includes(o.t)?2:1;o.onG=true}
+function initFoe(o){const S={pigeon:[16,10],cat:[24,14],wasp:[13,12],plant:[16,30],scooter:[20,28],rat:[14,8],bat:[14,10],frog:[15,11],robot:[20,8],usciere:[12,22]}[o.t];o.w=S[0];o.h=S[1];o.x=o.x*T+8-o.w/2;o.y=o.y*T-o.h;o.x0=o.x;o.y0=o.y;o.vx=0;o.vy=0;o.d=o.x>200&&o.t!=='pigeon'?-1:1;o.n=0;o.st='go';o.hp=['plant','robot'].includes(o.t)?2:1;o.onG=true}
 function updateFoes(L){let hx,hy;const sm=DIFF[selDiff].obsSpdMul;
   for(let i=L.foes.length-1;i>=0;i--){const o=L.foes[i],ox=o.x+o.w/2,oy=o.y+o.h/2;useNear(ox,oy);hx=P.x+P.w/2;hy=P.y+P.h/2;if(Math.abs(ox-hx)>W*1.3)continue;o.n++;let harm=true;
     if(o.t==='pigeon'||o.t==='bat'){o.x+=o.d*.75*sm;o.y=o.y0+Math.sin(o.n*.05)*14;if(Math.abs(o.x-o.x0)>o.r*T)o.d=o.x>o.x0?-1:1}
@@ -126,7 +126,7 @@ function updateFoes(L){let hx,hy;const sm=DIFF[selDiff].obsSpdMul;
     for(let j=hammers.length-1;j>=0;j--){const m=hammers[j];if(m.x>o.x-3&&m.x<o.x+o.w+3&&m.y>o.y-3&&m.y<o.y+o.h+3){hammers.splice(j,1);AU.stomp();o.hp--;sparkType(m.x,m.y,'#FFF',6,'star');o.fl=8}}
     const e=o.reach||0;each(()=>{const hx=P.x+P.w/2,hit=P.x+P.w>o.x+2-e&&P.x<o.x+o.w-2+e&&P.y+P.h>o.y+1&&P.y<o.y+o.h;
     if(hit&&o.hp>0&&P.stun<=0&&!P.hidden){
-      if(o.t!=='plant'&&P.vy>.4&&!P.onG&&!P.onL&&P.y+P.h<o.y+o.h*.65){o.hp-=o.t==='robot'||o.t==='usciere'?1:2;o.fl=8;P.vy=kd('j')?-4:-2.8;P.jumping=false;doShake(2);hitStop=3;AU.stomp()}
+      if(o.t!=='plant'&&P.vy>.4&&!P.onG&&!P.onL&&P.y+P.h<o.y+o.h*.65){o.hp-=o.t==='robot'?1:2;o.fl=8;P.vy=kd('j')?-4:-2.8;P.jumping=false;doShake(2);hitStop=3;AU.stomp()}
       else if(harm)hurt(ox>hx?-1.8:1.8)}});
     if(o.fl>0)o.fl--;if(o.hp<=0){sparkType(ox,oy,'#F8D800',8,'star');sparkType(ox,oy,o.t==='plant'?'#48a040':'#e8dcc8',10,'dust');award(ox,o.y-8,o.t==='scooter'||o.t==='plant'?120:60);L.foes.splice(i,1)}
     if(state!=='inside')return}}
@@ -271,5 +271,5 @@ function drawInsideOver(){resT++;panel(80,120);ptxt(world.insp&&world.insp.t<=0?
 function drawInsidePause(){panel(100,96);ptxt('PAUSA',W/2,112,'#f8d048',{al:'c',z:2});ptxt(isMobile?'TOCCA: RIPRENDI':'P: RIPRENDI',W/2,140,'#fff',{al:'c'});cx.fillStyle='#884028';cx.fillRect(W/2-55,158,110,20);cx.fillStyle='#c87048';cx.fillRect(W/2-55,158,110,2);ptxt(quitText(world.hub?(isMobile?'TITOLO':'Q: TITOLO'):(isMobile?'TORNA ALLA SCALA':'Q: ALLA SCALA')),W/2,165,'#fff',{al:'c'})}
 function leaveInside(){if(world.hub){state='title';titleIdle=0;AU.titleM()}else{score=startScore;enterHub(world.from||world.id)}}
 // Dopo una bandiera si riparte da lì, tenendo riparazioni e condòmini salvati (-500 punti)
-function retryInside(){if(world.check){lives=maxLives();hammerCount=Math.max(1,hammerCount);score=Math.max(startScore,score-500);if(world.flood)world.flood.y=Math.max(world.flood.y,world.check[1]+70);if(world.insp)world.insp.t=Math.max(world.insp.t,Math.round(3300*[1.35,1,.8][selDiff]));world.shots=[];parts=[];floats=[];hammers=[];bubble=null;heroReset(...world.check);updateCam(world,camHero(),true);state='inside';insideMusic();return}
-  score=startScore;lives=maxLives();hammerCount=startHammers();enterLevel(world.id)}
+function retryInside(){if(world.check){lives=maxLives();hammerCount=Math.max(1,hammerCount);score=Math.max(startScore,score-500);if(world.flood)world.flood.y=Math.max(world.flood.y,world.check[1]+70);if(world.insp)world.insp.t=Math.max(world.insp.t,Math.round(3300*[1.35,1,.8][selDiff]));world.shots=[];parts=[];floats=[];hammers=[];bubble=null;heroReset(...world.check);updateCam(world,camHero(),true);state='inside';insideMusic();lendHand(world.id);return}
+  score=startScore;lives=maxLives();hammerCount=startHammers();enterLevel(world.id);lendHand(world.id)}

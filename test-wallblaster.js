@@ -222,11 +222,15 @@ function explore([id, sel, liftOn]) {
       const at = (x, y) => Object.assign(P, { x, y: y - P.h, vx: 0, vy: 0, onG: true, onL: false, actT: 0, actRef: null, stun: 0 });
       const lev = id => { clearKeys(); selDiff = 1; setPlayers(1); enterLevel(id); world.foes = []; lives = 9; P.inv = 0; bubble = null; }; const does = f => { at(f.px + 3, f.py); bubble = null; tryAct(world, null, true); return P.actRef === f; };
       lev('ufficio'); let L = world; const [a, b] = L.fix; L.haz = []; lvT = 0; r.ordine = !does(b) && bubble.s.includes('PROTOCOLLO') && does(a); run(90, () => a.done); r.timbro = a.done && bubble.s.includes('BOLLI');
-      lvT = 420 - 90 + 330; r.pausa = !does(b) && bubble.s.includes('CAFF'); render(); lvT = 420 - 90; r.apre = does(b); const door = L.exit; at(door.x * 16 + 3, door.y * 16); bubble = null; tryAct(L, door, false); r.uscita = state === 'inside' && bubble.s.includes('TIMBRI'); L.fix.forEach(f => f.done = true); tryAct(L, door, false); r.esce = state === 'idone';
-      lev('ufficio'); L = world; const z = L.haz[0]; at(z.x * 16 + 3, z.y * 16); lvT = 0; let l = lives; r.pressa = run(200, () => lives < l) && hazPhase(z) === 2;
-      lev('genio'); L = world; at(5 * 16, 21 * 16); lvT = 380; l = lives; r.calcinacci = run(260, () => lives < l); render();
+      lvT = 420 - 90 + 350; r.pausa = !does(b) && bubble.s.includes('CAFF'); render(); lvT = 420 - 90; r.apre = does(b); const door = L.exit; at(door.x * 16 + 3, door.y * 16); bubble = null; tryAct(L, door, false); r.uscita = state === 'inside' && bubble.s.includes('TIMBRI'); L.fix.forEach(f => f.done = true); tryAct(L, door, false); r.esce = state === 'idone';
+      lev('ufficio'); L = world; const z = L.haz[0]; at(z.x * 16 + 3, z.y * 16); lvT = 0; let l = lives; r.pressa = run(240, () => lives < l) && hazPhase(z) === 2;
+      lev('genio'); L = world; at(5 * 16, 21 * 16); lvT = 500; l = lives; r.calcinacci = run(260, () => lives < l); render();
       lev('genio'); L = world; L.check = [24 * 16, 21 * 16]; L.fix[0].done = true; L.insp.t = 30; run(40); render(); r.scade = state === 'iover'; retryInside(); r.riprova = state === 'inside' && world === L && L.insp.t > 3000 && L.fix[0].done;
       L.fix.forEach(f => { if (!f.done) { f.done = true; f.t === 'crack' && officeDone(L, f); } }); const t = L.insp.t; run(60); render(); r.agibile = L.insp.ok === 1 && L.insp.t === t && !exitShut(L);
+      // chi perde più volte nello stesso posto riceve aiuto, ma non in difficile
+      const perde = (id, d) => { selDiff = d; enterLevel(id); return [0, 1, 2].map(() => { state = 'iover'; retryInside(); render(); return lives - maxLives(); }).join(); };
+      lev('nonna'); stuck = { id: '', n: 0 }; r.aiuto = perde('nonna', 1) === '0,1,2' && P.shield && perde('allagato', 1) === '0,1,2' && perde('buio', 2) === '0,0,0'; selDiff = 1;
+      enterFacade(1); const t0 = timer; const f = []; for (let i = 0; i < 2; i++) { state = 'over'; key.Enter = true; update(); key.Enter = false; update(); f.push([lives - maxLives(), timer - t0].join()); } r.aiutoFuori = f.join(' ') === '0,0 1,20'; if (!r.aiutoFuori) console.log(f);
       clearKeys(); Object.keys(save).forEach(k => delete save[k]); Object.assign(save, JSON.parse(keep)); writeSave(); return r; });
     for (const k in uf) ok(uf[k], 'uffici: ' + k);
     // percorso unico: fuori, dentro, boss, di nuovo fuori, fino al finale

@@ -71,7 +71,7 @@ function step(){inputUp();frame++;switch(state){
     demoAI();runWorld();
     if(state!=='demo'||demoT>1800)exitDemo();
     break;
-  case'over':updateParts();if(jp.Enter||jp.Space){lives=maxLives();hammerCount=1;buildLevel();introTimer=0;state='intro';AU.stop()}if(jp.Escape){score=0;enterHub('facciata')}break;
+  case'over':updateParts();if(jp.Enter||jp.Space){lives=maxLives();hammerCount=1;buildLevel();introTimer=0;state='intro';AU.stop();lendHand(FAC[curLvl])}if(jp.Escape){score=0;enterHub('facciata')}break;
   case'victory':updateParts();if(jp.Enter||jp.Space){saveHi();if(onPath)goNext();else enterHub('facciata')}else if(jp.KeyQ)stopHere();break;}}
 
 function render(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);

@@ -8,7 +8,7 @@ Object.assign(STYLE,{
   ufficio:{w:['#c8d0b8','#98a890'],f:['#d8d8c8','#587068','#88a898'],s:['#88888c','#7c7c84'],p:'righe',k:'legno',amb:'#b4b4b0'},
   genio:{w:['#b8b0a8','#847c80'],f:['#c8c4bc','#706868','#989090'],s:['#908888','#847c7c'],p:'muffa',amb:'#a8a0a8'}});
 Object.assign(SONGS,{ufficio:[[262,0,262,294,262,0,247,262,220,0,220,247,262,0,196,0],210],genio:[[196,0,196,233,196,0,185,196,175,0,175,208,196,185,175,156],135]});
-HAZ.press={per:180,on:36,w:26};
+HAZ.press={per:230,on:34,w:22};
 const IMPIEGATI=(()=>{const L=o=>buildSet({skin:'#e8c098',hair:'#706058',shoes:'#282020',bw:6.4,...o},['run','idle','act']);return[
   L({shirt:'#7088a0',pants:'#403c50',tie:true,kind:'none',hat:'#333'}),L({shirt:'#f0f0f0',pants:'#506078',tie:true,kind:'cap',hat:'#f8f8f8'})]})();
 Object.assign(LEVELS,{
@@ -19,10 +19,11 @@ ufficio(){const L=flat('ufficio',46,36,170),A=33,B=26,C=19,D=12;L.dmg=.35;
   L.signs.push({x:4,y:A,s:'SERVONO 4 TIMBRI,\nNELL\'ORDINE GIUSTO'},{x:14.4,y:A,s:'IL TIMBRO TREMA:\nSTA PER SCENDERE'},{x:14.6,y:B,s:'BOLLI: TERZO PIANO\nFIRMA: PIANO TERRA'},{x:26.4,y:C,s:'USCITA: DI SOPRA\nFIRMA: DI SOTTO'},{x:39.4,y:D,s:'SENZA 4 TIMBRI\nNON SI ESCE'});
   L.fix.push({t:'stamp',x:18,y:A,n:'PROTOCOLLO',ph:0},{t:'stamp',x:23,y:D,n:'BOLLI',ph:90},{t:'stamp',x:41,y:A,n:'FIRMA',ph:200},{t:'stamp',x:18.6,y:B,n:'COPIE',ph:300});
   L.folk.push({x:28.6,y:D,k:0},{x:43,y:B,k:3},{x:1.6,y:C,k:2});
-  for(const[x,y,h,ph]of[[8.6,A,6,0],[8,B,6,60],[13.4,C,6,0],[15,D,9,20],[18.5,D,9,110],[30,C,6,40],[31,A,6,90],[33,B,6,0],[37,D,9,70]])L.haz.push({t:'press',x,y,h,ph});
-  L.haz.push({t:'amp',x:24.2,y:A,d:1},{t:'amp',x:17.6,y:C,d:1,ph:50});
-  L.foes.push({t:'usciere',x:20,y:B,r:[15,23]},{t:'usciere',x:28,y:C,r:[25,33]},{t:'usciere',x:14,y:D,r:[12,26]},{t:'usciere',x:38,y:A,r:[33,43]});
-  L.extra=[{t:'rat',x:7,y:C,r:[5,12]},{t:'usciere',x:36,y:D,r:[33,41]},{t:'rat',x:38,y:B,r:[29,42]}];
+  const hard=selDiff===2; // i pericoli in più solo a chi li ha chiesti
+  for(const[x,y,h,ph]of[[8.6,A,6,0],[15,D,9,20],[31,A,6,90],[37,D,9,70],...hard?[[8,B,6,60],[13.4,C,6,0],[18.5,D,9,110],[30,C,6,40],[33,B,6,0]]:[]])L.haz.push({t:'press',x,y,h,ph});
+  L.haz.push({t:'amp',x:17.6,y:C,d:1,ph:50});if(hard)L.haz.push({t:'amp',x:24.2,y:A,d:1});
+  L.foes.push({t:'usciere',x:28,y:C,r:[26,33]},{t:'usciere',x:17,y:D,r:[13,20]});
+  L.extra=[{t:'usciere',x:20,y:B,r:[15,23]},{t:'usciere',x:38,y:A,r:[33,43]},{t:'rat',x:7,y:C,r:[5,12]},{t:'usciere',x:36,y:D,r:[33,41]},{t:'rat',x:38,y:B,r:[29,42]}];
   L.row(32,6,7,10,26,28,29,38).row(25,6,9,10,22,30,31,38,39).row(18,6,7,20,21,22,36,37,43).row(11,12,13,20,21,25,26,32,35,36);
   L.pups.push({x:43,y:18,t:'coffee'},{x:2,y:25,t:'cannolo'},{x:28.4,y:32,t:'hammer'});
   L.flags.push({x:21,y:B},{x:12,y:D},{x:38.4,y:B});L.exit={x:42.4,y:D,wall:1};
@@ -47,20 +48,20 @@ genio(){const L=flat('genio',84,24,75),G=21,C=(x,y)=>L.movers.push({kind:'crumbl
 
 // ---------- REGOLE ----------
 const nextStamp=L=>L.fix.find(f=>f.t==='stamp'&&!f.done);
-// Lo sportello lavora cinque secondi e fa pausa per due
-const deskShut=f=>(lvT+(f.ph||0))%420>300;
+// Lo sportello lavora quasi sei secondi e fa una pausa di poco più di uno
+const deskShut=f=>(lvT+(f.ph||0))%420>340;
 // Perché adesso non si può lavorare lì ('' = si può)
 function refuse(L,r){if(r.t!=='stamp')return'';const n=nextStamp(L);return n&&n!==r?'PRIMA: '+(L.fix.indexOf(n)+1)+' '+n.n:deskShut(r)?'PAUSA CAFFÈ...\nTORNO SUBITO':''}
 function exitShut(L){const n=L.fix.filter(f=>!f.done&&(f.t==='stamp'||f.t==='crack')).length;return!n?'':L.insp?(n>1?'MANCANO '+n+' PUNTELLI':'MANCA UN PUNTELLO'):(n>1?'MANCANO '+n+' TIMBRI':'MANCA UN TIMBRO')}
-function noWay(s,x,y,stop){if(!bubble){AU.nope();bubble={s,x,y,t:80}}if(stop&&mine(P))goal=null}
+function noWay(s,x,y,stop){if(!bubble){AU.nope();bubble={s,x,y,t:80}}if(goal&&mine(P)){if(stop)goal=null;else goal.n=0}} // alla pausa caffè si aspetta, senza rinunciare
 function officeDone(L,r){if(r.t==='stamp'){doShake(3);AU.stomp();const n=nextStamp(L);bubble={s:n?'ORA: '+(L.fix.indexOf(n)+1)+' '+n.n:'PRATICA COMPLETA!\nVAI ALL\'USCITA',x:r.px+8,y:r.py-62,t:150}}
   if(r.t==='crack'&&L.insp&&!exitShut(L)){L.insp.ok=1;L.shots=[];doFlash('#80ffa0',6);AU.pwup();bubble={s:'AGIBILE!\nVAI A FAR FIRMARE',x:r.px+8,y:r.py-56,t:170}}}
 function updateOffice(L){const I=L.insp;if(!I||I.ok)return;
   if(I.t%60===0&&I.t<=900&&I.t>0)AU.sn(I.t<=300?880:660,.06);
   if(--I.t<=0){doShake(9);doFlash('#c0b0a0',10);AU.stomp();for(const h of heroes)sparkType(h.x+5,h.y,'#c0b8b0',24,'dust');state='iover';resT=0;AU.stop();AU.over();saveHi();return}
-  // scossa ogni 8 secondi: prima cade la polvere, poi i calcinacci
-  const q=lvT%480;if(q===400){AU.warn();for(const h of heroes)for(const d of[-46,h.vx*34,52])L.shots.push({k:'deb',w:46+Math.abs(d)*.3,x:Math.max(T+8,Math.min((L.w-1)*T-8,h.x+5+d)),y:3*T+5,y0:0,vx:0,vy:.4,n:0})}
-  if(q>400&&q<470&&frame%8===0)doShake(1.5)}
+  // scossa ogni 10 secondi: prima cade la polvere, poi i calcinacci
+  const q=lvT%600;if(q===520){AU.warn();for(const h of heroes)for(const d of selDiff===2?[-46,h.vx*34,52]:[h.vx*30])L.shots.push({k:'deb',w:46+Math.abs(d)*.3,x:Math.max(T+8,Math.min((L.w-1)*T-8,h.x+5+d)),y:3*T+5,y0:0,vx:0,vy:.4,n:0})}
+  if(q>520&&q<590&&frame%8===0)doShake(1.5)}
 
 // ---------- DISEGNO ----------
 function drawOfficeFix(r){const x=r.px+8,y=r.py,g=(a,b,w,h,c)=>{cx.fillStyle=c;cx.fillRect(x+a,y+b,w,h)},L=world,i=L.fix.indexOf(r),mark=()=>{const b=Math.sin(frame*.1)*1.5;g(-5,-70+b,10,10,'#140c1c');g(-4,-69+b,8,8,'#f04028');ptxt('!',x-2.5,y-68.5+b,'#fff',{sh:null})};
@@ -91,3 +92,9 @@ function drawOffice(L){if(L.perito){const p=L.perito;blit(IMPIEGATI[1].idle[Math
   const x=Math.max(13,Math.min(W-13,X))+cam.x,y=Math.max(44,Math.min(vh-26,Y))+cam.y,a=Math.atan2(Y+cam.y-y,X+cam.x-x)||0,k=Math.sin(frame*.12)*1.5;cx.save();cx.translate(x,y);cx.rotate(a);for(const[q,c]of[[9,'#140c1c'],[6.5,'#f8c028']]){cx.fillStyle=c;cx.beginPath();cx.moveTo(q+k,0);cx.lineTo(-q*.7+k,-q);cx.lineTo(-q*.7+k,q);cx.fill()}cx.restore()}
 const inspText=I=>{const s=Math.max(0,Math.ceil(I.t/60));return I.ok?'AGIBILE':'ISP '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const inspCol=I=>I.ok?'#58f070':I.t<900&&frame%30<15?'#ff5038':I.t<1800?'#f8a050':'#fff';
+
+// ---------- UNA MANO DAI CONDÒMINI ----------
+// Chi perde di nuovo nello stesso posto riparte con più vite, più tempo e poi il casco (non in difficile)
+let stuck={id:'',n:0};
+function lendHand(id){stuck=stuck.id===id?{id,n:stuck.n+1}:{id,n:1};const k=selDiff===2?0:Math.min(4,stuck.n-1);if(!k)return;lives+=k;const s='I CONDÒMINI TI AIUTANO!',fac=state==='intro';
+  if(fac){timer+=k*20;blockMsg=s;blockMsgT=150}else{if(world.insp&&!world.insp.ok)world.insp.t+=k*1200;hammerCount+=k;if(k>1)heroes.forEach(h=>h.shield=true);bubble={s:'I CONDÒMINI\nTI AIUTANO! +'+k,x:P.x+5,y:P.y-22,t:150}}}
