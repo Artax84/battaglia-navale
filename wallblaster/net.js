@@ -60,7 +60,7 @@ const JN=(k,v)=>typeof v==='number'?Math.round(v*1000)/1000:v;
 function refOf(r){if(!r)return 0;for(const[k,a]of[['w',wins],['p',paints],['n',npcs],['x',world&&world.fix],['f',world&&world.folk]]){const i=a?a.indexOf(r):-1;if(i>=0)return[k,i]}return 0}
 function deref(r){return r?({w:wins,p:paints,n:npcs,x:world&&world.fix,f:world&&world.folk})[r[0]][r[1]]||null:null}
 const HF=['x','y','w','h','vx','vy','face','st','anim','inv','stun','crouch','onG','onL','actT','actMaxT','climbN','hidden','ci','spdBoostT','shield'];
-const WL=['fix','folk','foes','coins','pups','flags','movers','haz','lights','dark','shots','flood','boss','slip'];
+const WL=['fix','folk','foes','coins','pups','flags','movers','haz','lights','dark','shots','flood','boss','slip','insp'];
 let tagId=1;
 const inFac=s=>['intro','play','over','victory','porta','storia'].includes(s)||(s==='pause'&&pausePrev==='play');
 const inPal=s=>['inside','idone','iover','shop','map'].includes(s)||(s==='pause'&&pausePrev==='inside');

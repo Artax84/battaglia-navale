@@ -38,6 +38,7 @@ const ROOMS=[{id:'tetto',n:'TETTO',x:32,y:36,w:114,h:26},
   {id:'buio',n:'AL BUIO',x:32,y:66,w:56,h:38},{id:'lusso',n:'ATTICO',x:90,y:66,w:56,h:38},{id:'allagato',n:'ALLAGATO',x:32,y:108,w:56,h:38},{id:'scatoloni',n:'SCATOLONI',x:90,y:108,w:56,h:38},
   {id:'nonna',n:'NONNA',x:32,y:150,w:56,h:38},{id:'musicista',n:'MUSICISTA',x:90,y:150,w:56,h:38},{id:'androne',n:'ANDRONE',x:32,y:192,w:56,h:38},{id:'shop',n:'NEGOZIO',x:90,y:192,w:56,h:38},
   {id:'stagno',n:'STAGNO',x:149,y:150,w:49,h:38,g:1},{id:'giardino',n:'GIUNGLA',x:149,y:192,w:49,h:38,g:1},
+  {id:'genio',n:'GENIO',x:149,y:66,w:49,h:38,o:1},{id:'ufficio',n:'UFFICIO',x:149,y:108,w:49,h:38,o:1},
   ...[1,2,3,4,5].map(i=>({id:'f'+i,n:String(i),x:2,y:[192,150,108,66,36][i-1],w:28,h:i===5?26:38,f:1}))];
 function openMap(){state='map';mapSel=Math.max(0,ROOMS.findIndex(r=>r.id===(nextOf(PATH)||'androne')));AU.sel()}
 function goRoom(){const r=ROOMS[mapSel];if(!isOpen(r.id)){AU.nope();return}AU.shutter();state='inside';goTo(r.id)}
@@ -48,9 +49,9 @@ function clickMap(x,y){if(hitRect(x,y,104,318,88,26)){state='inside';return}if(h
 function drawMap(){const b=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(x,y,w,h)};
   b(0,0,W,H,'#182848');b(0,120,W,112,'#284868');for(let i=0;i<30;i++)b(i*67%200,18+i*43%110,1,1,'#c8d8f0');
   ptxt('IL PALAZZO',W/2,6,'#f8d048',{al:'c',z:2});b(0,232,W,14,'#3c5c38');b(0,232,W,2,'#78b848');
-  b(0,62,148,170,'#a08468');b(0,30,148,5,'#a84c38');b(0,30,148,2,'#d87c60');
+  b(0,62,148,170,'#a08468');b(0,30,148,5,'#a84c38');b(0,30,148,2,'#d87c60');b(148,62,52,84,'#8890a0');b(148,60,52,4,'#505868');
   ROOMS.forEach((r,i)=>{const open=doorOpen(r),st=save.done[r.id],garden=r.g,todo=open&&NEED[r.id]&&pending(r.id);
-    b(r.x,r.y,r.w,r.h,'#140c1c');const wall=!open?'#504a5c':garden?'#3c7c50':r.f?(st?'#e8c890':'#a87858'):st||r.id==='shop'?'#d0a870':'#94705c';b(r.x+1,r.y+1,r.w-2,r.h-2,wall);
+    b(r.x,r.y,r.w,r.h,'#140c1c');const wall=!open?'#504a5c':garden?'#3c7c50':r.o?(st?'#a8b8c8':'#788090'):r.f?(st?'#e8c890':'#a87858'):st||r.id==='shop'?'#d0a870':'#94705c';b(r.x+1,r.y+1,r.w-2,r.h-2,wall);
     if(open&&!st&&!garden&&r.id!=='shop')for(let k=0;k<5;k++)b(r.x+3+(k*17)%(r.w-9),r.y+14+(k*7)%Math.max(4,r.h-18),5,2,'#703c30'); // ancora da riparare: mattoni a vista
     if(r.f){if(open&&r.h>30)for(const q of[3,16]){b(r.x+q,r.y+14,9,10,'#403040');b(r.x+q+1,r.y+15,7,8,st?'#b05060':'#182030')}}
     else if(garden){if(open)for(let k=0;k<7;k++)b(r.x+3+k*7,r.y+r.h-9-(k*5%8),4,8+(k*5%8),k&1?'#58a848':'#2c6840')}

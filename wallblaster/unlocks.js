@@ -6,8 +6,8 @@ const NEED={f1:[],androne:['f1'],
   giardino:['b_portiere'],stagno:['giardino'],
   f2:['b_portiere'],nonna:['f2'],musicista:['nonna'],
   f3:['b_gatto'],allagato:['f3'],scatoloni:['allagato'],
-  f4:['b_idraulico'],buio:['f4'],lusso:['buio'],
-  f5:['b_ispettore','b_siepe'],tetto:['f5']};
+  ufficio:['b_idraulico'],f4:['ufficio'],buio:['f4'],lusso:['buio'],
+  genio:['b_ispettore'],f5:['genio','b_siepe'],tetto:['f5']};
 const FAC=['f1','f2','f3','f4','f5'],INT=Object.keys(NEED).filter(k=>!FAC.includes(k));
 FAC.forEach((k,i)=>LV_NAMES[k]=LVLS[i].name);
 const has=k=>k.startsWith('b_')?save.boss[k]:save.done[k];
@@ -33,7 +33,7 @@ function facStars(){const pct=timer/Math.floor(LVLS[curLvl].time*DIFF[selDiff].t
 function facadeDone(){if(isDemo)return;const id=FAC[curLvl],n=facStars();facPrize=n*(selDiff===2?8:5);save.done[id]=Math.max(n,save.done[id]||0);if(selDiff===2)save.hard[id]=Math.max(n,save.hard[id]||0);save.coins+=facPrize;writeSave()}
 
 // ---------- PERCORSO: fuori si ripara un piano, poi si entra; dopo il boss si torna fuori ----------
-const PATH=['f1','androne','giardino','stagno','f2','nonna','musicista','f3','allagato','scatoloni','f4','buio','lusso','f5','tetto'];
+const PATH=['f1','androne','giardino','stagno','f2','nonna','musicista','f3','allagato','scatoloni','ufficio','f4','buio','lusso','genio','f5','tetto'];
 const PIANI=['PIANO TERRA','1° PIANO','2° PIANO','3° PIANO','SOTTOTETTO'];
 // Vero se la tappa in corso era ancora da fare: alla fine si va avanti invece di tornare alla scala
 let onPath=false;

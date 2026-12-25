@@ -42,7 +42,7 @@ function explore([id, sel, liftOn]) {
   const maps = async () => {
     const jobs = [];
     for (const [id, lift] of [['androne', 1], ['giardino', 0], ['scala', 0]]) for (const c of [2, 4]) jobs.push([id, c, lift]);
-    for (const id of ['stagno', 'nonna', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'tetto']) jobs.push([id, 2, 0]);
+    for (const id of ['stagno', 'nonna', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'ufficio', 'genio', 'tetto']) jobs.push([id, 2, 0]);
     jobs.push(['androne', 2, 0]);
     // Ogni mappa in un browser suo, quattro alla volta: sono indipendenti
     const work = async () => { for (let a; (a = jobs.shift());) { const x = await pw.chromium.launch();
@@ -135,7 +135,7 @@ function explore([id, sel, liftOn]) {
     ok(await g.evaluate(() => save.coins === 5 && JSON.parse(localStorage.getItem('wb.save.v1')).coins === 77), 'online: i progressi salvati dell\'ospite non cambiano');
     // tutti i livelli e i boss, disegnati da entrambi
     const same = [];
-    for (const id of ['scala', 'androne', 'giardino', 'stagno', 'nonna', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'tetto', ...await h.evaluate(() => Object.keys(BOSS_NAME))]) {
+    for (const id of ['scala', 'androne', 'giardino', 'stagno', 'nonna', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'ufficio', 'genio', 'tetto', ...await h.evaluate(() => Object.keys(BOSS_NAME))]) {
       await h.evaluate(id => { selDiff = 1; id === 'scala' ? enterHub() : BOSS_NAME[id] ? enterBoss(id) : enterLevel(id); lives = 9; heroes.forEach(q => q.inv = 9999); }, id); const a = await until(g, id => state === 'inside' && world.id === id, id); await sleep(450);
       const f = () => [world.foes.length, world.fix.length, world.boss ? world.boss.hp : 0, lives].join(); const pos = () => [...world.foes, ...world.movers].flatMap(o => [o.tx ?? o.x, o.ty ?? o.y]); const u = await h.evaluate(f), v = await g.evaluate(f), [m, w] = await Promise.all([h.evaluate(pos), g.evaluate(pos)]); if (m.some((q, i) => Math.abs(q - w[i]) > 45)) same.push(id + ' posizioni'); if (!a || u !== v) same.push(id + ' ' + u + ' / ' + v); }
     ok(!same.length, 'online: livelli e boss uguali sui due schermi ' + same.join('; '));
@@ -217,6 +217,18 @@ function explore([id, sel, liftOn]) {
       for (let n = 0; n <= old.length; n++) for (const b of [0, 1]) { save.done = {}; save.boss = {}; delete save.v; old.slice(0, n).forEach(k => { save.done[k] = 2; if (b && BOSS_OF[k]) save.boss[BOSS_OF[k]] = 1; }); migrateSave(); if (!old.slice(0, n).every(isOpen)) r.vecchi = false; for (let i = 0; i < 40; i++) { const q = nextOf(Object.keys(NEED)); if (!q) break; save.done[q] = 1; while (pending(q)) save.boss[bossOf(q)] = 1; } if (Object.keys(NEED).some(pending)) r.vecchi = false; }
       Object.keys(save).forEach(k => delete save[k]); Object.assign(save, JSON.parse(keep)); writeSave(); return r; });
     for (const k in ub) ok(ub[k], 'sblocchi: ' + k);
+    // uffici: timbri in ordine, sportelli chiusi, crolli e ispezione
+    const uf = await p.evaluate(() => { const keep = JSON.stringify(save), r = {}, run = (n, f) => { for (let i = 0; i < n; i++) { for (const q in jp) jp[q] = false; update(); if (f && f()) return true; } return false; };
+      const at = (x, y) => Object.assign(P, { x, y: y - P.h, vx: 0, vy: 0, onG: true, onL: false, actT: 0, actRef: null, stun: 0 });
+      const lev = id => { clearKeys(); selDiff = 1; setPlayers(1); enterLevel(id); world.foes = []; lives = 9; P.inv = 0; bubble = null; }; const does = f => { at(f.px + 3, f.py); bubble = null; tryAct(world, null, true); return P.actRef === f; };
+      lev('ufficio'); let L = world; const [a, b] = L.fix; L.haz = []; lvT = 0; r.ordine = !does(b) && bubble.s.includes('PROTOCOLLO') && does(a); run(90, () => a.done); r.timbro = a.done && bubble.s.includes('BOLLI');
+      lvT = 420 - 90 + 330; r.pausa = !does(b) && bubble.s.includes('CAFF'); render(); lvT = 420 - 90; r.apre = does(b); const door = L.exit; at(door.x * 16 + 3, door.y * 16); bubble = null; tryAct(L, door, false); r.uscita = state === 'inside' && bubble.s.includes('TIMBRI'); L.fix.forEach(f => f.done = true); tryAct(L, door, false); r.esce = state === 'idone';
+      lev('ufficio'); L = world; const z = L.haz[0]; at(z.x * 16 + 3, z.y * 16); lvT = 0; let l = lives; r.pressa = run(200, () => lives < l) && hazPhase(z) === 2;
+      lev('genio'); L = world; at(5 * 16, 21 * 16); lvT = 380; l = lives; r.calcinacci = run(260, () => lives < l); render();
+      lev('genio'); L = world; L.check = [24 * 16, 21 * 16]; L.fix[0].done = true; L.insp.t = 30; run(40); render(); r.scade = state === 'iover'; retryInside(); r.riprova = state === 'inside' && world === L && L.insp.t > 3000 && L.fix[0].done;
+      L.fix.forEach(f => { if (!f.done) { f.done = true; f.t === 'crack' && officeDone(L, f); } }); const t = L.insp.t; run(60); render(); r.agibile = L.insp.ok === 1 && L.insp.t === t && !exitShut(L);
+      clearKeys(); Object.keys(save).forEach(k => delete save[k]); Object.assign(save, JSON.parse(keep)); writeSave(); return r; });
+    for (const k in uf) ok(uf[k], 'uffici: ' + k);
     // percorso unico: fuori, dentro, boss, di nuovo fuori, fino al finale
     const pc = await p.evaluate(() => { const keep = JSON.stringify(save), r = {}, seq = [], bad = []; const go = () => { key.Enter = true; update(); key.Enter = false; update(); };
       const where = () => state === 'intro' ? FAC[curLvl] : state === 'porta' ? 'porta' + (portOut ? '<' : '>') : state === 'inside' ? world.id : state;
@@ -225,7 +237,7 @@ function explore([id, sel, liftOn]) {
         if (state === 'porta') { for (let n = 0; n < 200 && state === 'porta'; n++) { if (n % 20 === 0) render(); update(); } continue; }
         if (state === 'intro') { state = 'play'; wins.forEach(q => q.state = 'shuttered'); paints.forEach(q => q.state = 'painted'); checkWin(); render(); if (lives !== maxLives()) bad.push(w); go(); continue; }
         if (state !== 'inside') { bad.push(w); break; } if (lives < maxLives()) bad.push('vite ' + w); lives = 1; world.boss ? finishBoss(world) : finishLevel(world); render(); resT = 99; go(); }
-      r.ordine = seq.join() === 'f1,porta>,androne,b_portiere,giardino,stagno,b_siepe,porta<,f2,porta>,nonna,musicista,b_gatto,porta<,f3,porta>,allagato,scatoloni,b_idraulico,porta<,f4,porta>,buio,lusso,b_ispettore,porta<,f5,porta>,tetto,b_ammin,b_general' && state === 'finale' && !bad.length; if (!r.ordine) r.dettaglio = seq.join() + ' ' + bad.join();
+      r.ordine = seq.join() === 'f1,porta>,androne,b_portiere,giardino,stagno,b_siepe,porta<,f2,porta>,nonna,musicista,b_gatto,porta<,f3,porta>,allagato,scatoloni,b_idraulico,ufficio,porta<,f4,porta>,buio,lusso,b_ispettore,genio,porta<,f5,porta>,tetto,b_ammin,b_general' && state === 'finale' && !bad.length; if (!r.ordine) r.dettaglio = seq.join() + ' ' + bad.join();
       begin(); r.finito = state === 'map'; openMap(); mapSel = ROOMS.findIndex(q => q.id === 'androne'); goRoom(); finishLevel(world); resT = 99; const t = nextText(); go(); r.rigioca = where() === 'scala' && t.includes('SCALA') && !canStop();
       save.boss.b_general = 0; begin(); r.smascherato = where() === 'b_general'; save.storia = 0; begin(); r.storia = state === 'storia'; for (let n = 0; n < 900 && state === 'storia'; n++) { if (n % 15 === 0) render(); update(); } r.storia = r.storia && where() === 'b_general' && save.storia === 1;
       wipe({ done: { f1: 2, androne: 1 } }); begin(); r.bossInSospeso = where() === 'b_portiere';
