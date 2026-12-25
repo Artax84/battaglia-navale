@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>WALL BLASTER — © Artax</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{background:radial-gradient(ellipse at 50% 45%,#101020 0%,#050508 65%,#000 100%);width:100%;height:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;position:fixed;top:0;left:0}
+body{display:flex;justify-content:center;align-items:center;flex-direction:column}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none;cursor:pointer;box-shadow:0 0 24px rgba(40,80,200,0.25),0 0 60px rgba(0,0,0,0.8);border-radius:3px}
+#nameBox{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:10;justify-content:center;align-items:center;flex-direction:column}
+#nameBox.show{display:flex}
+#nameBox label{color:#D89020;font:bold 16px monospace;margin-bottom:12px}
+#nameBox input{background:#1a1030;color:#E0D0F0;border:2px solid #5040A0;font:bold 20px monospace;padding:8px 12px;text-align:center;width:200px;max-width:80%;outline:none;text-transform:uppercase;border-radius:4px;-webkit-user-select:text;user-select:text}
+#nameBox input:focus{border-color:#8070D0}
+#nameBox .nbtn{display:flex;gap:12px;margin-top:16px}
+#nameBox button{background:#302060;color:#C0B0E0;border:1px solid #5040A0;font:bold 14px monospace;padding:8px 20px;border-radius:4px;cursor:pointer}
+#nameBox button.ok{background:#204010;color:#90E070;border-color:#30A010}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="nameBox">
+  <label id="nameLabel">NOME</label>
+  <input id="nameIn" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="MAX 8 LETTERE">
+  <div class="nbtn"><button id="nameCancel">ANNULLA</button><button id="nameOk" class="ok">CONFERMA</button></div>
+</div>
+<script src="wallblaster/core.js"></script>
+<script src="wallblaster/facade.js"></script>
+<script src="wallblaster/coop.js"></script>
+<script src="wallblaster/sprites.js"></script>
+<script src="wallblaster/world.js"></script>
+<script src="wallblaster/levels.js"></script>
+<script src="wallblaster/entities.js"></script>
+<script src="wallblaster/bosses.js"></script>
+<script src="wallblaster/facade-art.js"></script>
+<script src="wallblaster/menus.js"></script>
+<script src="wallblaster/unlocks.js"></script>
+<script src="wallblaster/net.js"></script>
+<script src="wallblaster/ui.js"></script>
+</body>
+</html>

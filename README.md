@@ -58,9 +58,34 @@ battaglia-navale/
 ├── server.js          ← Server Node.js + Socket.IO
 ├── package.json       ← Dipendenze
 ├── README.md          ← Questo file
-└── public/
-    └── index.html     ← Il gioco (client)
+├── index.html         ← Battaglia Navale (client)
+├── wallblaster.html   ← WALL BLASTER (secondo gioco, arcade)
+├── wallblaster/       ← codice di WALL BLASTER (sprite, mondo, livelli, facciata)
+└── test-wallblaster.js ← test di WALL BLASTER (npm run test:wallblaster, richiede Playwright)
 ```
+
+---
+
+## 🔨 BONUS: WALL BLASTER
+
+Nel progetto è incluso un secondo gioco arcade: **WALL BLASTER** — ristruttura
+il palazzo prima che ti beccano! Platform in pixel art stile cabinato MAME
+(effetti CRT, attract mode demo, hi-score salvato) per desktop e mobile.
+
+- In locale: **http://localhost:3000/wallblaster.html**
+- Online: aggiungi `/wallblaster.html` all'indirizzo del deploy
+
+**Dentro il palazzo (v3.0):** la scala condominiale collega le porte dei livelli.
+Si giocano l'androne, i due livelli del giardino, sei appartamenti, il tetto e la facciata; ogni zona si chiude
+con un boss e, dopo l'Amministratore, c'è il finale. Gli avvisi condominiali sono nell'elenco `AVVISI` di
+`wallblaster/facade-art.js`. Comandi: frecce o WASD
+per muoversi, Spazio per saltare, X per riparare, salvare, aprire le porte e lanciare il martello.
+Nella scala, M (o la bacheca) apre la mappa e la portineria è il negozio dove spendere le monete.
+Prospetto e interno si sbloccano a vicenda: riparando un piano da fuori si aprono le sue porte, battendo il boss si apre
+il piano dopo. Le regole sono nella tabella `NEED` di `wallblaster/unlocks.js`.
+In due sulla stessa tastiera (tasto 2 nella scelta dei personaggi): G1 frecce, Spazio, X; G2 WASD, F salta, G agisce.
+Le vite sono in comune, sia sul prospetto sia dentro.
+Tre difficoltà: cambiano vite, nemici, bandiere e tempo; in Difficile le stelle sono rosse.
 
 ---
 
@@ -77,3 +102,9 @@ battaglia-navale/
 ---
 
 *© Girolamo Artale — Tutti i diritti riservati*
+
+### WALL BLASTER online in due
+
+*Scegli operaio* → **Online**: chi crea la partita riceve un codice di 4 lettere, l'altro lo scrive. La partita è calcolata da chi crea
+(`wallblaster/net.js`); `wallblaster-server.js` inoltra soltanto i messaggi sul canale Socket.IO `/wallblaster`.
+Test: `node test-wallblaster.js rete`.

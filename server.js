@@ -18,6 +18,9 @@ const io = new Server(server, {
 // Serve static files from root directory
 app.use(express.static(__dirname));
 
+// WALL BLASTER: partite in due, su un canale separato
+require('./wallblaster-server')(io);
+
 const PORT = process.env.PORT || 3000;
 const DEBUG = process.env.DEBUG === '1' || process.env.NODE_ENV !== 'production';
 function log(...args) { if (DEBUG) console.log(...args); }

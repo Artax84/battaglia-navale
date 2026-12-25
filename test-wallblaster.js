@@ -1,0 +1,234 @@
+/* Test di WALL BLASTER: navigazione, mappe percorribili, passo fisso, salvataggio, offline. */
+const path = require('path');
+const { spawn } = require('child_process');
+let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
+const PORT = process.env.TEST_PORT || 3187, URL = `http://localhost:${PORT}/wallblaster.html`;
+let fail = 0;
+const ok = (c, m) => { console.log((c ? '  ok  ' : ' FAIL ') + m); if (!c) fail++; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// Esplora il livello con la fisica vera del gioco (nemici esclusi) e dice cosa si raggiunge
+function explore([id, sel, liftOn]) {
+  for (const k in AU) if (typeof AU[k] === 'function') AU[k] = () => {};
+  selChar = sel; const hold = updateParts; save.done = {}; enterLevel(id);
+  const L = world; state = 'inside'; L.foes = []; L.flood = null; const beats = L.movers.filter(m => m.kind === 'beat'); L.movers.forEach(m => { if (m.kind === 'crumble') m.kind = 'fermo'; }); L.g = L.g.map(r => r.map(c => c === '^' ? '.' : c));
+  const lift = L.movers.find(m => m.kind === 'lift'); if (lift && liftOn) lift.on = true;
+  const PK = ['x','y','w','h','vx','vy','onG','onL','face','coyote','jbuf','crouch','ride','stair','swing','swingCd','jumping','safe'];
+  const snap = () => ({ p: PK.map(k => P[k]), m: L.movers.map(m => [m.y, m.dir, m.wait, m.sink, m.dx, m.dy]), s: L.swings.map(s => s.a || 0) });
+  const load = o => { PK.forEach((k, i) => P[k] = o.p[i]); L.movers.forEach((m, i) => [m.y, m.dir, m.wait, m.sink, m.dx, m.dy] = o.m[i]); L.swings.forEach((s, i) => s.a = o.s[i]); P.stun = 0; P.inv = 0; P.actT = 0; P.spd = 1.4; lives = 9; state = 'inside'; };
+  const key1 = () => [Math.round(P.x / 6), Math.round(P.y / 6), P.onG ? 1 : 0, P.onL ? 1 : 0, P.crouch ? 1 : 0, Math.sign(Math.round(P.vx)), Math.round(P.vy / 1.5), P.swing ? 1 + Math.round(Math.sin(P.swing.a) * 3) + 10 * Math.sign(Math.cos(P.swing.a)) : 0, beats.some(m => Math.abs(m.x + 17 - P.x) < 75) ? beats[0].dir * (1 + Math.floor(beats[0].wait / 25)) : 0, lift && liftOn && P.x > 50 * T && P.x < 58 * T ? (Math.round(lift.y / 12) + 100 * Math.ceil(lift.wait / 16)) * lift.dir : 0].join();
+  const acts = []; for (const h of ['', 'ArrowLeft', 'ArrowRight']) for (const v of ['', 'ArrowUp', 'ArrowDown']) for (const j of [0, 1]) acts.push([h, v, j]);
+  const got = new Set(), seen = new Set(), q = [snap()]; seen.add(key1()); let n = 0;
+  const look = () => { if (!P.onG) return; const r = nearFix(L); if (r) { got.add((r.st ? 'folk' : 'fix') + (r.st ? L.folk : L.fix).indexOf(r)); }
+    for (const [a, l] of [['fix', L.fix], ['folk', L.folk]]) l.forEach((r, i) => { if (Math.abs(r.px + 8 - P.x - P.w / 2) < 20 && Math.abs(r.py - P.y - P.h) < 14) got.add(a + i); });
+    const d = nearDoor(L); if (d) got.add(d === L.exit ? 'exit' : 'door' + L.doors.indexOf(d)); };
+  const want = [...L.fix.map((_, i) => 'fix' + i), ...L.folk.map((_, i) => 'folk' + i), ...L.doors.map((_, i) => 'door' + i), ...(L.exit ? ['exit'] : [])];
+  while (q.length && n < 200000 && got.size < want.length) {
+    const s0 = q.shift(); n++;
+    for (const [h, v, j] of acts) {
+      load(s0); clearKeys(); for (const k in jp) jp[k] = false;
+      if (h) key[h] = true; if (v) key[v] = true; let dead = false;
+      for (let f = 0; f < 8; f++) { if (j) { key.Space = true; jp.Space = f === 0; } jp.ArrowUp = false; updateMovers(L); for (const s of L.swings) s.a += s.sp; const lv = lives; updateHero(L); if (lives < lv || state !== 'inside') { dead = true; break; } }
+      parts.length = 0; floats.length = 0; if (dead) continue; look();
+      const k = key1(); if (!seen.has(k)) { seen.add(k); q.push(snap()); }
+    }
+  }
+  clearKeys(); return { missing: want.filter(w => !got.has(w)), states: n };
+}
+
+(async () => {
+  const srv = spawn('node', [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT }, stdio: 'ignore' }); await sleep(900);
+  const b = await pw.chromium.launch(); const errs = [];
+  const maps = async () => {
+    const jobs = [];
+    for (const [id, lift] of [['androne', 1], ['giardino', 0], ['scala', 0]]) for (const c of [2, 4]) jobs.push([id, c, lift]);
+    for (const id of ['stagno', 'nonna', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'tetto']) jobs.push([id, 2, 0]);
+    jobs.push(['androne', 2, 0]);
+    // Ogni mappa in un browser suo, quattro alla volta: sono indipendenti
+    const work = async () => { for (let a; (a = jobs.shift());) { const x = await pw.chromium.launch();
+      try { const p = await x.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL); await p.evaluate(() => { loop = () => {}; }); await sleep(100);
+        const r = await p.evaluate(explore, a);
+        if (a[0] === 'androne' && !a[2]) ok(!r.missing.includes('fix3') && r.missing.includes('exit'), 'androne: il quadro si raggiunge senza ascensore, l\'uscita no');
+        else ok(!r.missing.length, `mappa ${a[0]}, personaggio ${a[1]}: tutto raggiungibile (${r.states} stati${r.missing.length ? ', mancano ' + r.missing : ''})`);
+      } finally { await x.close(); } } };
+    await Promise.all([work(), work(), work(), work()]);
+  };
+  const bosses = async () => {
+    const x = await pw.chromium.launch(); try { const p = await x.newPage(); p.on('pageerror', e => errs.push('boss: ' + e.message)); await p.goto(URL); await p.evaluate(() => { loop = () => {}; }); await sleep(100);
+    // boss: ognuno attacca chi sta fermo e si batte solo nel suo modo
+    for (const k of Object.keys(await p.evaluate(() => BOSS_NAME))) {
+      const r = await p.evaluate(k => { selDiff = 1; selChar = 0; save.up = {}; save.boss = {}; clearKeys(); const o = {};
+        const run = (n, f) => { for (let i = 0; i < n; i++) { for (const q in jp) jp[q] = false; update(); if (f && f()) return true; } return false; };
+        enterBoss(k); const l0 = lives; o.colpisce = run(3000, () => lives < l0);
+        lives = 1; P.inv = 0; hurt(1, true); o.riparte = state === 'iover'; retryInside(); o.riparte = o.riparte && world.id === k && lives === l0 && world.boss.hp === world.boss.max;
+        const b = world.boss; let g = 0; const phases = new Set();
+        run(20000, () => { phases.add(bossPhase(b)); lives = l0; P.inv = 50; P.stun = 0; if (b.st === 'dead') return true;
+          if (k === 'b_portiere' && b.vuln && b.inv === 0) { P.x = b.x - 5; P.y = b.y - b.h - P.h + 4; P.vy = 2; P.onG = false; P.stair = P.ride = null; }
+          if (k === 'b_siepe' && b.fl >= 0 && b.n === 10) { hammers.push({ x: 9 * 16, y: FY - [20, 62, 104][b.fl], vx: 3.6, vy: -1, rot: 0, life: 90 }); }
+          if (k === 'b_idraulico') { const f = world.fix.find(f => !f.done); if (f && P.actT <= 0) { P.x = f.px + 3; P.y = f.py - P.h; P.vx = P.vy = 0; P.onG = true; tryAct(world, null, true); } }
+          if (k === 'b_ispettore') { const s = b.stamps.find(s => s.st === 'stuck'); if (s) { P.x = s.x - 15; P.y = FY - P.h; bossAct(world); } }
+          if (k === 'b_ammin' && b.items.length) { P.x = b.items[0].x - 5; P.y = b.items[0].y - 11; }
+          if (k === 'b_gatto') { P.x = b.x < 144 ? 230 : 40; P.y = FY - P.h - 60; } });
+        o.sconfitto = b.st === 'dead'; o.fasi = phases.size === 3; const c0 = save.coins; run(400, () => state === 'idone'); o.premio = state === 'idone' && save.coins > c0 && save.boss[k] === 2; for (let i = 0; i < 90; i++) render(); resT = 99; afterResult(); o.dopo = k === 'b_ammin' ? state === 'finale' : world.id === 'scala'; if (k === 'b_ammin') { for (let i = 0; i < 40; i++) { finT += 40; run(1); render(); } finT = FIN_L + 80; key.Enter = true; update(); key.Enter = false; o.finale = world.id === 'scala' && save.fine === 1; } return o; }, k);
+      ok(Object.values(r).every(Boolean), 'boss ' + k + ' ' + JSON.stringify(r));
+    }
+    ok(await p.evaluate(() => { save.boss = {}; save.done = { androne: 2 }; enterRoom('androne'); const a = world.id; save.boss = { b_portiere: 2 }; enterRoom('androne'); return a === 'b_portiere' && world.id === 'androne'; }), 'boss in sospeso: la porta riporta da lui');
+    } finally { await x.close(); }
+  };
+  const touch = async () => {
+    // touch
+    const m = await b.newContext({ ...pw.devices['iPhone 13'] }), q = await m.newPage(); q.on('pageerror', e => errs.push('touch: ' + e.message)); await q.goto(URL); await sleep(400);
+    const tap = async (x, y) => { const r = await q.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.left, r.top, r.width / 200, r.height / 356]; }); await q.touchscreen.tap(r[0] + x * r[2], r[1] + y * r[3]); await sleep(250); };
+    await q.evaluate(() => { save.done.f1 = 2; enterHub(); P.x = world.doors[0].x - 5; }); await sleep(150); const B = await q.evaluate(() => [TB.b.x + (TB.b.w || 0) / 2, TB.b.y + (TB.b.h || 0) / 2]); await tap(...B);
+    ok(await q.evaluate(() => world.id) === 'androne', 'touch: B apre la porta'); await tap(100, 12); ok(await q.evaluate(() => state) === 'pause', 'touch: pausa dalla barra in alto'); await tap(100, 168); ok(await q.evaluate(() => state + world.id) === 'insidescala', 'touch: torna alla scala');
+  };
+  // online: due browser veri, il secondo con schermo da telefono e ritardo di rete simulato
+  const online = async () => {
+    const c1 = await b.newContext({ viewport: { width: 440, height: 760 } }), c2 = await b.newContext({ ...pw.devices['iPhone 13'] }), h = await c1.newPage(), g = await c2.newPage();
+    for (const [n, q] of [['ospite', g], ['chi crea', h]]) { q.on('pageerror', e => errs.push(n + ': ' + e.message)); q.on('console', m => m.type() === 'error' && errs.push(n + ': ' + m.text())); }
+    const until = async (q, f, a) => q.waitForFunction(f, a, { timeout: 8000 }).then(() => true, () => false);
+    const tap = async (x, y) => { const r = await g.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.left, r.top, r.width / 200, r.height / 356]; }); await g.touchscreen.tap(r[0] + x * r[2], r[1] + y * r[3]); await sleep(150); };
+    // l'ospite ha progressi suoi, che non devono cambiare
+    await g.addInitScript(() => { if (!localStorage.getItem('wb.save.v1')) localStorage.setItem('wb.save.v1', JSON.stringify({ v: 2, done: { f1: 3 }, hard: {}, up: {}, boss: {}, coins: 77 })); });
+    await Promise.all([h.goto(URL), g.goto(URL)]); await sleep(400);
+    await h.keyboard.press('Enter'); await sleep(150); await h.keyboard.press('o'); await sleep(150); ok(await h.evaluate(() => state) === 'net', 'online: menu'); await h.keyboard.press('Enter');
+    ok(await until(h, () => net.view === 'wait' && net.code.length === 4), 'online: codice di 4 lettere'); const code = await h.evaluate(() => net.code);
+    await tap(100, 180); await tap(169, 294); ok(await g.evaluate(() => state) === 'net', 'online: menu dal telefono'); await tap(100, 192);
+    const type = async w => { for (const c of w) { const p = await g.evaluate(c => { const b = netKey(LETTERS.indexOf(c)); return [b.x + 16, b.y + 15]; }, c); await tap(...p); } };
+    await type(code === 'BBBB' ? 'CCCC' : 'BBBB'); ok(await until(g, () => net.msg.includes('NON TROVATO')), 'online: codice errato rifiutato');
+    await type(code); ok(await until(g, () => net.guest && state === 'select') && await until(h, () => net.host && net.peer && state === 'select'), 'online: collegati');
+    ok(await h.evaluate(async code => { const s = io('/wallblaster', { forceNew: true }); const r = await new Promise(k => s.emit('join', code, k)); s.close(); return r.err; }, code) === 'busy', 'online: il terzo non entra');
+    await g.evaluate(() => guestSend(['c', 4])); ok(await until(h, () => sel2 === 4) && await until(g, () => sel2 === 4), 'online: l\'ospite sceglie il personaggio');
+    // ritardo di 75 ms per verso (150 andata e ritorno)
+    await g.evaluate(() => { const a = netApply, s = guestSend; netApply = t => setTimeout(() => a(t), 75); guestSend = v => setTimeout(() => s(v), 75); });
+    await h.evaluate(() => { save.done = {}; save.boss = {}; save.coins = 5; }); await h.keyboard.press('Enter'); ok(await until(g, () => state === 'mode'), 'online: stessa schermata di scelta');
+    await h.evaluate(() => { enterFacade(1); state = 'play'; obs = []; spawnObs = () => {}; }); ok(await until(g, () => state === 'play' && curLvl === 1 && wins.length === 3), 'online: il prospetto arriva all\'ospite');
+    const x0 = await h.evaluate(() => [P1.x, P2.x]); await g.evaluate(() => { tState.right = 1; key.ArrowRight = true; }); await sleep(450); await g.evaluate(() => { tState.right = 0; key.ArrowRight = false; }); await sleep(500);
+    const x1 = await h.evaluate(() => [P1.x, P2.x]), xg = await g.evaluate(() => [P1.x, P2.x]); ok(x1[1] > x0[1] + 12 && x1[0] === x0[0], 'online: i tasti dell\'ospite muovono solo G2'); ok(Math.abs(xg[1] - x1[1]) < 1.5 && Math.abs(xg[0] - x1[0]) < 1.5, 'online: stessa posizione sui due schermi ' + JSON.stringify([x1, xg]));
+    await h.evaluate(() => { const w = wins[0]; Object.assign(P2, { x: w.x + 8, y: floorY(1) - 16, vx: 0, vy: 0, onG: true }); }); await sleep(250); await g.evaluate(() => { key.KeyX = true; }); await sleep(120); await g.evaluate(() => { key.KeyX = false; }); ok(await until(g, () => wins[0].state === 'framed'), 'online: l\'ospite ripara e vede il lavoro fatto');
+    ok(await g.evaluate(() => save.coins === 5 && JSON.parse(localStorage.getItem('wb.save.v1')).coins === 77), 'online: i progressi salvati dell\'ospite non cambiano');
+    // tutti i livelli e i boss, disegnati da entrambi
+    const same = [];
+    for (const id of ['scala', 'androne', 'giardino', 'stagno', 'nonna', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'tetto', ...await h.evaluate(() => Object.values(BOSS_OF))]) {
+      await h.evaluate(id => { selDiff = 1; id === 'scala' ? enterHub() : BOSS_NAME[id] ? enterBoss(id) : enterLevel(id); lives = 9; heroes.forEach(q => q.inv = 9999); }, id); const a = await until(g, id => state === 'inside' && world.id === id, id); await sleep(450);
+      const f = () => [world.foes.length, world.fix.length, world.boss ? world.boss.hp : 0, lives].join(); const pos = () => [...world.foes, ...world.movers].flatMap(o => [o.tx ?? o.x, o.ty ?? o.y]); const u = await h.evaluate(f), v = await g.evaluate(f), [m, w] = await Promise.all([h.evaluate(pos), g.evaluate(pos)]); if (m.some((q, i) => Math.abs(q - w[i]) > 45)) same.push(id + ' posizioni'); if (!a || u !== v) same.push(id + ' ' + u + ' / ' + v); }
+    ok(!same.length, 'online: livelli e boss uguali sui due schermi ' + same.join('; '));
+    await h.evaluate(() => { enterHub(); openMap(); }); ok(await until(g, () => state === 'map'), 'online: mappa'); await h.evaluate(() => startFinale()); ok(await until(g, () => state === 'finale' && finT > 20), 'online: finale');
+    const rate = await h.evaluate(async () => { enterLevel('giardino'); lives = 9; let n = 0, z = 0; const e = net.sock.emit; net.sock.emit = function (k, t) { if (k === 's') { n++; z += t.length; } return e.apply(this, arguments); }; await new Promise(r => setTimeout(r, 2000)); net.sock.emit = e; return [n / 2, Math.round(z / 2048)]; }); ok(rate[0] >= 12 && rate[1] < 200, 'online: traffico ' + rate[0] + ' messaggi/s, ' + rate[1] + ' KB/s');
+    // caduta e rientro
+    await g.evaluate(() => net.sock.io.engine.close()); ok(await until(h, () => state === 'pause' && !net.peer), 'online: se l\'ospite cade si va in pausa'); ok(await until(h, () => net.peer && state === 'inside') && await until(g, () => state === 'inside' && world.id === 'giardino'), 'online: l\'ospite rientra da solo');
+    await g.reload(); await sleep(500); ok(await until(h, () => state === 'pause' && !net.peer), 'online: ospite uscito, pausa'); await tap(100, 180); await tap(169, 294); await tap(100, 192); await type(code); ok(await until(h, () => net.peer && state === 'inside') && await until(g, () => state === 'inside' && world.id === 'giardino'), 'online: rientro con lo stesso codice');
+    await h.close(); ok(await until(g, () => state === 'net' && !net.on && net.msg.includes('CHIUSA')) && await g.evaluate(() => save.coins === 77 && save.done.f1 === 3 && heroes.length === 1), 'online: se chiude chi ha creato, l\'altro torna al menu con i suoi progressi');
+    // senza server
+    const q = await c1.newPage(); await q.goto('file://' + path.join(__dirname, 'wallblaster.html')); await sleep(300); ok(await q.evaluate(() => { openNet(); netCreate(); return net.msg.includes('SERVE IL SITO') && state === 'net'; }), 'online: senza sito lo spiega');
+    // vecchio salvataggio, scritto prima degli sblocchi
+    await q.goto(URL); await q.evaluate(() => localStorage.setItem('wb.save.v1', JSON.stringify({ done: { androne: 2, nonna: 1 }, hard: {}, up: {}, boss: {}, coins: 9 }))); await q.reload(); await sleep(300); ok(await q.evaluate(() => typeof enterHub === 'function' && isOpen('nonna') && save.done.f2 > 0 && save.coins === 9 && typeof netCreate === 'function'), 'vecchio salvataggio caricato davvero');
+    await c1.close(); await c2.close();
+  };
+  // node test-wallblaster.js [flusso|mappe|boss|rete]: senza argomenti esegue tutto
+  const only = process.argv[2];
+  try {
+    if (!only || only === 'mappe') await maps();
+    if (!only || only === 'boss') await bosses();
+    if (!only || only === 'rete') await online();
+    if (!only || only === 'flusso') {
+    await touch();
+    const ctx = await b.newContext({ viewport: { width: 440, height: 760 } }), p = await ctx.newPage();
+    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
+    const st = () => p.evaluate(() => state + (world ? ':' + world.id : ''));
+    await p.goto(URL); await sleep(500);
+    await p.keyboard.press('Enter'); await sleep(200); ok((await st()).startsWith('select'), 'titolo -> scelta');
+    await p.keyboard.press('Enter'); await sleep(200); ok((await st()).startsWith('mode'), 'scelta -> prospetto o interno');
+    await p.keyboard.press('ArrowDown'); await sleep(100); await p.keyboard.press('Enter'); await sleep(150); ok((await st()).startsWith('mode'), 'interno chiuso finché non si ripara il piano terra');
+    await p.keyboard.press('ArrowUp'); await sleep(100); await p.keyboard.press('Enter'); await sleep(900); ok((await st()).startsWith('intro') && await p.evaluate(() => curLvl) === 0, 'il prospetto parte dal piano terra'); await p.keyboard.press('Enter'); await sleep(200);
+    await p.evaluate(() => { wins.forEach(w => w.state = 'shuttered'); paints.forEach(q => q.state = 'painted'); checkWin(); }); await sleep(200); ok(await p.evaluate(() => state === 'victory' && save.done.f1 === 3 && save.coins === 15), 'prospetto 1: stelle e monete salvate'); await p.keyboard.press('Enter'); await sleep(300);
+    ok(await p.evaluate(() => state === 'inside' && world.id === 'scala' && fresh.join() === 'androne'), 'prospetto 1 -> si sblocca l\'androne'); await p.evaluate(() => { save.coins = 0; });
+    await p.evaluate(() => { P.x = world.doors[1].x - 5; }); await p.keyboard.press('x'); await sleep(200);
+    ok(await st() === 'inside:scala', 'giardino chiuso all\'inizio');
+    await p.evaluate(() => { P.x = world.doors[0].x - 5; }); await p.keyboard.press('x'); await sleep(300);
+    ok(await st() === 'inside:androne', 'porta -> androne');
+    const x0 = await p.evaluate(() => P.x); await p.keyboard.down('ArrowRight'); await sleep(400); await p.keyboard.up('ArrowRight');
+    ok(await p.evaluate(() => P.x) > x0 + 15, 'il personaggio si muove');
+    await p.evaluate(() => { P.x = world.fix[0].px + 3; P.vx = 0; }); await p.keyboard.press('x'); await sleep(1500);
+    ok(await p.evaluate(() => world.fix[0].done), 'riparazione completata');
+    await p.keyboard.press('p'); await sleep(100); ok((await st()).startsWith('pause'), 'pausa'); await p.keyboard.press('p'); await sleep(100); ok((await st()).startsWith('inside'), 'ripresa');
+    // sconfitta e checkpoint
+    await p.evaluate(() => { world.foes = []; world.check = [33 * 16 + 8, 21 * 16]; lives = 1; P.inv = 0; hurt(1); }); await sleep(800); ok((await st()).startsWith('iover'), 'sconfitta');
+    await p.keyboard.press('Enter'); await sleep(150); ok(await p.evaluate(() => state === 'inside' && world.fix[0].done && Math.abs(P.x - 531) < 5), 'si riparte dalla bandiera con i lavori fatti');
+    await p.evaluate(() => { P.x = world.exit.x * 16 + 3; P.y = world.exit.y * 16 - P.h; P.vx = 0; P.onG = true; lvCoins = 7; }); await sleep(100); await p.keyboard.press('x'); await sleep(1500);
+    ok((await st()).startsWith('idone'), 'uscita -> risultati'); await p.waitForFunction(() => resT > 75, null, { timeout: 15000 }); await p.evaluate(() => { save.boss.b_portiere = 1; writeSave(); }); await p.keyboard.press('Enter'); await p.waitForFunction(() => state === 'inside', null, { timeout: 5000 }).catch(() => {}); ok(await st() === 'inside:scala', 'ritorno alla scala');
+    await p.evaluate(() => { P.x = world.doors[1].x - 5; }); await p.keyboard.press('x'); await sleep(400); ok(await st() === 'inside:giardino', 'giardino sbloccato');
+    await p.reload(); await sleep(400); ok(await p.evaluate(() => save.done.androne > 0 && save.coins === 7 && save.boss), 'salvataggio dopo ricarica');
+    // negozio, mappa, difficoltà
+    await p.evaluate(() => { selDiff = 1; selChar = 0; save.coins = 50; enterHub(); P.x = world.doors.find(d => d.id === 'shop').x - 5; }); await p.keyboard.press('x'); await sleep(150);
+    ok(await p.evaluate(() => state) === 'shop', 'la portineria apre il negozio'); await p.keyboard.press('x'); await sleep(100); await p.keyboard.press('x'); await sleep(100);
+    ok(await p.evaluate(() => save.coins === 10 && save.up.vita === 1 && lives === 4), 'acquisto: una sola volta, monete scalate, vita aggiunta'); await p.keyboard.press('Escape'); await sleep(100);
+    await p.keyboard.press('m'); await sleep(100); ok(await p.evaluate(() => state) === 'map', 'la mappa si apre'); await p.keyboard.press('ArrowUp'); await sleep(100); await p.keyboard.press('x'); await sleep(100); ok(await p.evaluate(() => state) === 'map', 'livello bloccato: non si entra'); await p.keyboard.press('ArrowDown'); await sleep(100);
+    await p.keyboard.press('x'); await sleep(500); ok(await st() === 'inside:giardino', 'dalla mappa si entra nella giungla');
+    const df = await p.evaluate(() => { save.up = {}; const r = [0, 1, 2].map(d => { selDiff = d; enterHub(); const l = lives; enterLevel('giardino'); return [l, world.foes.length, world.flags.length, world.par]; }); selDiff = 1; return r; });
+    ok(JSON.stringify(df.map(d => d[0])) === '[5,3,2]' && df[0][1] < df[1][1] && df[1][1] < df[2][1] && df[2][2] === 1 && df[0][3] > df[1][3] && df[1][3] > df[2][3], 'difficoltà (vite, nemici, bandiere, tempo): ' + JSON.stringify(df));
+    ok(await p.evaluate(() => { save.up = { casco: 1 }; enterLevel('androne'); P.inv = 0; const l = lives; hurt(1); const a = lives; P.inv = 0; hurt(1); const r = a === l && lives === l - 1; save.up = {}; return r; }), 'il casco para solo il primo colpo');
+    // pericoli degli appartamenti
+    const hz = await p.evaluate(() => { const r = {}; selDiff = 1; selChar = 0; save.up = {};
+      const at = (id, x, y) => { enterLevel(id); world.foes = []; P.x = x * 16 + 3; P.y = y * 16 - P.h; P.safe = [P.x, P.y]; P.inv = 0; };
+      const until = (n, f) => { for (let i = 0; i < n; i++) { update(); if (f()) return true; } return false; };
+      let l; at('nonna', 11, 19); l = lives; r.vapore = until(200, () => lives < l);
+      at('buio', 11, 21); l = lives; r.cavi = until(160, () => lives < l);
+      at('lusso', 9, 21); l = lives; r.laser = until(210, () => lives < l);
+      at('musicista', 6, 21); l = lives; r.nota = until(400, () => lives < l);
+      at('musicista', 6, 21); l = lives; key.ArrowDown = true; r.accucciato = !until(400, () => lives < l); clearKeys();
+      at('allagato', 3, 49); l = lives; r.acqua = until(1500, () => lives < l) && !until(60, () => lives < l - 1);
+      at('allagato', 3, 21); world.flood.y = 500; world.fix.forEach(f => { if (f.t === 'pipe') finishAct(world, f); }); const y0 = world.flood.y; until(120, () => 0); r.scende = world.flood.y > y0 + 50;
+      at('buio', 28, 21); const d = world.dark.length; finishAct(world, world.fix[0]); r.luce = world.dark.length === d - 1;
+      at('scatoloni', 34.4, 21); P.y = 21 * 16 - P.h - 1; r.crollo = until(90, () => world.movers[0].off); r.rinasce = until(200, () => !world.movers[0].off && world.movers[0].y === 336); return r; });
+    for (const k in hz) ok(hz[k], 'pericolo: ' + k);
+    ok(await p.evaluate(() => { let n = 0; for (let i = 0; i < 1300; i++) { if (!i) startTour(); update(); if (i % 20 === 0) render(); n += state === 'demo'; } return n > 1200 && state === 'title'; }), 'demo: visita ai livelli e ritorno al titolo');
+    ok(await p.evaluate(() => { enterLevel('tetto'); world.foes = []; P.x = 40 * 16; P.y = 15 * 16 - P.h; lvT = 201; const x = P.x; for (let i = 0; i < 40; i++) update(); const v = P.x < x - 10; P.x = 29.5 * 16; P.y = 19 * 16; P.vy = 0; let top = 999; for (let i = 0; i < 90; i++) { update(); top = Math.min(top, P.y + P.h); } return v && top < 15 * 16; }), 'tetto: vento e panni');
+    // sblocchi: si gioca tutto seguendo solo ciò che è aperto
+    const ub = await p.evaluate(() => { const keep = JSON.stringify(save), r = {}; save.done = {}; save.boss = {}; save.v = 2; const seq = []; r.inizio = openList().join() === 'f1';
+      for (let i = 0; i < 40; i++) { const n = nextOf(Object.keys(NEED)); if (!n) break; seq.push(n); save.done[n] = 1; if (BOSS_OF[n]) save.boss[BOSS_OF[n]] = 1; } r.tutto = seq.length === Object.keys(NEED).length; r.ordine = seq.indexOf('f5') > seq.indexOf('stagno') && seq.indexOf('f3') > seq.indexOf('musicista') && seq[seq.length - 1] === 'tetto';
+      r.porte = (enterHub(), world.doors.filter(d => !['shop', 'map', 'facciata'].includes(d.id)).every(d => NEED[d.id])) && INT.every(k => world.doors.some(d => d.id === k)) && Object.keys(NEED).every(k => ROOMS.some(q => q.id === k));
+      // vecchi salvataggi: nulla di già fatto si chiude, e si arriva sempre in fondo
+      const old = ['androne', 'giardino', 'stagno', 'nonna', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'tetto']; r.vecchi = true;
+      for (let n = 0; n <= old.length; n++) for (const b of [0, 1]) { save.done = {}; save.boss = {}; delete save.v; old.slice(0, n).forEach(k => { save.done[k] = 2; if (b && BOSS_OF[k]) save.boss[BOSS_OF[k]] = 1; }); migrateSave(); if (!old.slice(0, n).every(isOpen)) r.vecchi = false; for (let i = 0; i < 40; i++) { const q = nextOf(Object.keys(NEED)); if (!q) break; save.done[q] = 1; if (BOSS_OF[q]) save.boss[BOSS_OF[q]] = 1; } if (Object.keys(NEED).some(pending)) r.vecchi = false; }
+      Object.keys(save).forEach(k => delete save[k]); Object.assign(save, JSON.parse(keep)); writeSave(); return r; });
+    for (const k in ub) ok(ub[k], 'sblocchi: ' + k);
+    // due giocatori
+    const c2 = await p.evaluate(() => { const r = {}, run = n => { for (let i = 0; i < n; i++) update(); }; clearKeys(); selChar = 0; sel2 = 3; setPlayers(2); save.done = {}; enterHub(); enterLevel('androne'); world.foes = []; world.haz = [];
+      r.partenza = heroes.length === 2 && P2.w === 10 && P2.ci === 3 && P === P1;
+      let a = P1.x, b = P2.x; key.ArrowRight = true; run(20); r.g1 = P1.x > a + 8 && Math.abs(P2.x - b) < 1; clearKeys(); run(10);
+      a = P1.x; b = P2.x; key.KeyD = true; run(20); r.g2 = P2.x > b + 8 && Math.abs(P1.x - a) < 1; clearKeys(); run(10);
+      key.KeyF = true; run(5); r.salto2 = P2.vy < 0 && P1.vy >= 0; clearKeys(); run(60); key.Space = true; run(5); r.salto1 = P1.vy < 0 && P2.vy >= 0; clearKeys(); run(60);
+      hammerCount = 3; const h = hammers.length; key.KeyG = true; run(2); r.martello2 = hammerCount === 2 && hammers.length === h + 1; clearKeys(); run(5);
+      const l = lives; for (const q of heroes) { q.inv = 0; use(q); hurt(1); } toP1(); r.vite = lives === l - 2; hitStop = 0; run(80);
+      leader = P1; P1.x = P2.x; P2.x += 330; P2.y -= 60; let back = false; for (let i = 0; i < 140; i++) { key.ArrowRight = i % 40 < 20; key.ArrowLeft = !key.ArrowRight; update(); if (i > 40 && Math.abs(P2.x - P1.x) < 60) back = true; } clearKeys(); r.rientro = back;
+      const f = world.fix[0]; f.done = false; for (const q of heroes) { Object.assign(q, { x: f.px + 3, y: f.py - q.h, onG: true, vx: 0, vy: 0, stun: 0, actT: 0, stair: null, onL: false, actRef: null }); } hitStop = 0; const n0 = score; key.KeyG = key.KeyX = true; run(2); clearKeys(); r.lavoro = heroes.filter(q => q.actRef === f).length === 1; run(200); r.riparato = f.done;
+      render(); lives = 1; P2.inv = 0; use(P2); P.shield = false; hurt(1); toP1(); r.fine = state === 'iover'; retryInside(); r.riprova = state === 'inside' && heroes.length === 2 && selChar === 0;
+      const st = {}; for (const id of Object.keys(LEVELS)) { enterLevel(id); let ok2 = true; for (let i = 0; i < 700 && state === 'inside'; i++) { lives = 9; key.KeyD = i % 90 < 60; key.KeyF = i % 50 < 9; key.ArrowRight = i % 110 < 70; key.Space = i % 60 < 9; key.KeyG = i % 70 === 0; update(); if (i % 100 === 0) render(); if (![P1.x, P1.y, P2.x, P2.y, cam.x].every(Number.isFinite) || P !== P1) ok2 = false; } clearKeys(); st[id] = ok2; if (state !== 'inside') state = 'inside'; }
+      enterLevel('b_portiere'); Object.assign(P1, { x: 64 }); Object.assign(P2, { x: 224 }); for (let i = 0; i < 100; i++) update(); r.arena = [P1, P2].every(h => h.x > cam.x && h.x + h.w < cam.x + W) && P1.x === 64;
+      r.livelli = Object.values(st).every(Boolean);
+      // prospetto in due
+      const F = l => { enterFacade(l); state = 'play'; obs = []; };
+      F(1); r.facciata = P === P1 && P1.normH === 16 && P2.normH === 16 && P2.w === 12 && P2.x > P1.x;
+      a = P1.x; b = P2.x; key.KeyD = true; run(15); r.fMuove = P2.x > b + 8 && P1.x === a; clearKeys(); run(2); key.Space = true; run(3); r.fSalta = P1.vy < 0 && P2.vy === 0; clearKeys(); run(60);
+      const w0 = wins[0]; for (const q of heroes) Object.assign(q, { x: w0.x + 8, y: floorY(1) - 16, vy: 0, onG: true, actT: 0, stun: 0 }); key.KeyX = key.KeyG = true; run(2); clearKeys(); r.fLavoro = heroes.filter(q => q.actRef === w0).length === 1 && heroes.every(q => q.actT > 0); run(70); r.fRipara = w0.state === 'framed';
+      obs = []; P1.inv = P2.inv = 0; const fl = lives; use(P2); hitPlayer(); toP1(); r.fColpo = lives === fl - 1 && P2.stun > 0 && P1.stun === 0;
+      r.fLivelli = true; for (let l = 0; l < 5; l++) { F(l); for (let i = 0; i < 2500 && state === 'play'; i++) { lives = 9; key.KeyD = i % 200 < 90; key.KeyA = i % 200 > 110; key.KeyW = i % 300 < 60; key.KeyF = i % 50 < 5; key.KeyG = i % 60 === 0; key.ArrowLeft = i % 220 < 100; key.ArrowRight = i % 220 > 120; key.ArrowUp = i % 260 < 70; key.KeyX = i % 45 === 0; update(); if (i % 100 === 0) render(); if (P !== P1 || !Number.isFinite(P2.x + P2.y)) r.fLivelli = false; } clearKeys(); }
+      F(1); lives = 1; P2.inv = 0; use(P2); hitPlayer(); toP1(); r.fFine = state === 'over'; F(0); paints.forEach(q => q.state = 'painted'); checkWin(); render(); r.fVittoria = state === 'victory';
+      selChar = 0; setPlayers(1); enterHub(); a = P1.x; key.KeyD = true; run(20); r.singolo = heroes.length === 1 && P1.x > a + 8; clearKeys(); return r; });
+    for (const k in c2) ok(c2[k], 'due giocatori: ' + k);
+    // facciata originale
+    await p.evaluate(() => enterFacade()); await sleep(300); await p.keyboard.press('Enter'); await sleep(4000);
+    ok(await p.evaluate(() => (state === 'play' || state === 'intro') && P.h === 16), 'facciata: si gioca con le misure originali');
+    // passo fisso
+    const steps = await p.evaluate(() => { const u = update; let n = 0; update = () => n++; const r = [60, 120, 144].map(hz => { n = 0; accT = 0; for (let i = 0; i < hz * 2; i++) advance(1000 / hz); return n; }); update = u; return r; });
+    ok(steps.every(s => Math.abs(s - 120) <= 2), 'stessa velocità a 60/120/144 Hz: ' + steps);
+    // offline: Battaglia Navale non viene sostituita
+    const o = await b.newContext(), w = await o.newPage(); await w.goto(`http://localhost:${PORT}/`); const home = await w.title(); await w.evaluate(() => navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready)); await sleep(500); await w.reload(); await w.goto(URL); await sleep(700); await w.reload(); await sleep(500);
+    srv.kill(); await sleep(300); await w.goto(`http://localhost:${PORT}/`); ok(await w.title() === home, 'offline: Battaglia Navale resta "' + home + '"');
+    await w.goto(URL); await sleep(400); ok(await w.evaluate(() => typeof enterHub === 'function'), 'offline: WALL BLASTER parte');
+    }
+    ok(!errs.length, 'nessun errore in console ' + errs.slice(0, 3).join(' | '));
+  } catch (e) { fail++; console.log(' FAIL ', e.message); } finally { await b.close(); srv.kill(); }
+  console.log(fail ? `\n${fail} test falliti` : '\nTutti i test superati'); process.exit(fail ? 1 : 0);
+})();

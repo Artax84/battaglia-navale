@@ -4,7 +4,7 @@
 //   - network-first for HTML navigations (so updates land quickly when online)
 //   - cache-first for static assets and Google Fonts
 //   - never cache /socket.io/* (live multiplayer; offline = single only)
-const VERSION = 'bn-v1';
+const VERSION = 'bn-v2';
 const CORE = [
   './',
   './index.html',
@@ -40,15 +40,31 @@ self.addEventListener('fetch', (event) => {
 
   // Navigation requests: network-first, fallback to cache (offline shell)
   if (req.mode === 'navigate') {
+    const isHome = url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
     event.respondWith((async () => {
       try {
         const fresh = await fetch(req);
         const cache = await caches.open(VERSION);
-        cache.put('./index.html', fresh.clone()).catch(() => {});
+        // Each page is cached under its own URL: other pages must not replace the Battaglia Navale shell
+        if (fresh.ok) cache.put(isHome ? './index.html' : url.pathname, fresh.clone()).catch(() => {});
         return fresh;
       } catch (e) {
-        const cached = await caches.match('./index.html');
+        const cached = await caches.match(isHome ? './index.html' : url.pathname);
         return cached || new Response('<h1>Offline</h1>', { status: 503, headers: { 'Content-Type': 'text/html' } });
+      }
+    })());
+    return;
+  }
+
+  // WALL BLASTER scripts: network-first, so updates are never hidden by the cache
+  if (url.origin === self.location.origin && url.pathname.includes('/wallblaster/')) {
+    event.respondWith((async () => {
+      try {
+        const fresh = await fetch(req);
+        if (fresh.ok) (await caches.open(VERSION)).put(req, fresh.clone()).catch(() => {});
+        return fresh;
+      } catch (e) {
+        return (await caches.match(req)) || new Response('', { status: 504 });
       }
     })());
     return;
