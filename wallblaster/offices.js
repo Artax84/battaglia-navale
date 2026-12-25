@@ -60,7 +60,7 @@ function updateOffice(L){const I=L.insp;if(!I||I.ok)return;
   if(I.t%60===0&&I.t<=900&&I.t>0)AU.sn(I.t<=300?880:660,.06);
   if(--I.t<=0){doShake(9);doFlash('#c0b0a0',10);AU.stomp();for(const h of heroes)sparkType(h.x+5,h.y,'#c0b8b0',24,'dust');state='iover';resT=0;AU.stop();AU.over();saveHi();return}
   // scossa ogni 10 secondi: prima cade la polvere, poi i calcinacci
-  const q=lvT%600;if(q===520){AU.warn();for(const h of heroes)for(const d of selDiff===2?[-46,h.vx*34,52]:[h.vx*30])L.shots.push({k:'deb',w:46+Math.abs(d)*.3,x:Math.max(T+8,Math.min((L.w-1)*T-8,h.x+5+d)),y:3*T+5,y0:0,vx:0,vy:.4,n:0})}
+  const q=lvT%600;if(q===520){AU.warn();for(const h of heroes)for(const d of selDiff===2?[-46,h.vx*34,52]:[h.vx*30]){const x=Math.max(T+8,Math.min((L.w-1)*T-8,h.x+5+d));L.shots.push({k:'deb',w:58+Math.abs(d)*.3,x,y:ceilAt(L,x,h.y)*T+5,y0:0,vx:0,vy:.4,n:0})}}
   if(q>520&&q<590&&frame%8===0)doShake(1.5)}
 
 // ---------- DISEGNO ----------

@@ -67,13 +67,9 @@ const dying=b=>b.st!=='dead'&&b.st!=='intro'&&b.hp>0&&b.hp<=b.max/3;
 const blinkPer=b=>b.hp<=b.max/8?10:b.hp<=b.max/4?16:26;
 function bossTint(b){if(b.st==='dead')return b.n<130&&frame%10<5?(frame%20<10?'#fff':'#ff3820'):'';if(b.hf>4)return'#fff';return dying(b)&&frame%blinkPer(b)<blinkPer(b)/2?'#ff3820':''}
 // ---------- IL PIANO DI SOPRA ----------
-const SHOUTS=['MA CHE SUCCEDE\nLÌ SOTTO?','FORZA!\nSIAMO CON VOI!','SILENZIO!\nSONO LE DUE!','MARTELLO!\nUSA IL MARTELLO!','STO CUCINANDO,\nFATE PIANO!','DAI CHE È STANCO!'];
 function upstairsDecor(L){if(!L.rooms)return;const v=L.id.length%3,a=[['stove',2],['sofa',2],['piano',2]][v],b=[['shelfb',15],['fridge',15.4],['shelfb',15]][v];
   if(L.id==='b_ammin'){L.decor=[...L.decor,{t:'sofa',x:2,y:8,c:'#5878a0'},{t:'picture',x:5.4,y:8},{t:'curtain',x:12.2,y:8,c:'#c8a048'},{t:'shelfb',x:15,y:8}];return}
   L.decor=[...L.decor,{t:a[0],x:a[1],y:11,c:'#5878a0'},{t:'picture',x:5.4,y:11},{t:'curtain',x:12.2,y:11,c:'#c8a048'},{t:b[0],x:b[1],y:11},{t:'bed',x:2.2,y:5,c:'#a05878'},{t:'sofa',x:10.4,y:5,c:'#588858'}]}
-function drawUpstairs(L){if(!L.upst)return;const b=L.boss,joy=b.st==='dead'||b.hf>0||b.inv>0;for(const u of L.upst){const S=NPCS[u.k];blit(S.wave[Math.floor(frame/(joy?5:22)+u.x)%4],u.x*T,u.y*T+1-(joy?Math.abs(Math.sin(frame*.25+u.x))*4:0))}
-  // una voce ogni sette secondi, solo se chi parla è inquadrato
-  const n=Math.floor(lvT/420),k=lvT%420,u=L.upst[n%3];if(b.st==='dead'){const w=L.upst[0];if(b.n>30&&b.n<150)say('EVVIVA!',w.x*T,w.y*T-34)}else if(k>230&&k<350&&u.x*T>cam.x+30&&u.x*T<cam.x+W-30)say(SHOUTS[n%SHOUTS.length],u.x*T,u.y*T-32)}
 // Ciò che cade si vede solo dal soffitto in giù: prima c'è l'avviso a terra
 const aboveCeil=(L,o)=>!!L.ceil&&o.y<L.ceil+6;
 function groundSlam(x){sparkType(x,FY,'#e8dcc8',8,'dust');doShake(3);AU.stomp()}

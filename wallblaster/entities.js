@@ -15,7 +15,7 @@ function heroReset(x,y){toP1();if(!two())P1.ci=selChar;leader=P1;heroes.forEach(
   Object.assign(h,{w:10,h:22,normH:22,crouchH:14,x:hx,y:y-22,vx:0,vy:0,onG:true,onL:false,face:1,st:'idle',actT:0,actRef:null,stun:0,crouch:false,coyote:0,jbuf:0,spdBoostT:0,spd:1.4,ride:null,stair:null,swing:null,hidden:false,swingCd:0,out:0,lx:hx,ly:y-22,inv:h.ci===2?180:60,shield:!world.hub&&owned('casco')>0,safe:[hx,y-22]})})}
 function enterLevel(id,atDoor){toP1();world=LEVELS[id]();const L=world,hub=id==='scala';
   L.hub=hub;L.uid=++net.serial;const n=Object.keys(save.done).length;
-  for(const f of L.fix){f.done=false;f.prog=0;f.px=f.x*T;f.py=f.y*T}
+  lowerCeilings(L);for(const f of L.fix){f.done=false;f.prog=0;f.px=f.x*T;f.py=f.y*T}
   for(const f of L.folk){f.px=f.x*T;f.py=f.y*T;f.st='trapped';f.t=0;f.prog=0}
   for(const f of L.flags){f.x=f.x*T+8;f.y*=T}
   // Difficoltà: facile = un nemico su tre in meno; difficile = nemici in più e una sola bandiera
@@ -245,7 +245,7 @@ function drawInside(){const L=world,vh=viewH();cx.save();cx.beginPath();cx.rect(
   const fl=flashLife;flashLife=0;drawParts();flashLife=fl;
   const atSign=(s,h)=>Math.abs(s.x*T+8-h.x-5)<20&&Math.abs(s.y*T-h.y-h.h)<20;
   for(const s of L.signs)if(heroes.some(h=>atSign(s,h)))say(s.s,s.x*T+8,s.y*T-52);
-  if(L.boss){drawUpstairs(L);drawBossSay(L.boss)}
+  drawUpstairs(L);if(L.boss)drawBossSay(L.boss)
   if(bubble)say(bubble.s,bubble.x,bubble.y);
   else for(const h of heroes){use(h);if(!mine(h)||!P.onG||P.actT>0||L.signs.some(s=>atSign(s,h)))continue;const r=nearFix(L),d=nearDoor(L),k=actKey();if(r)say(k+': '+(r.st?'SALVA':FIXES[r.t].n),r.px+8,r.py-52);else if(d)say(d===L.exit?k+': ESCI':d.n,d===L.exit?d.x*T+8:d.x,(d===L.exit?d.y*T-64:d.y-52))}
   toP1();

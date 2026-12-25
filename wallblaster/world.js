@@ -123,7 +123,7 @@ function paintGarden(L,g,rnd){const W2=L.w*32;
   paintDecor(g,L)}
 function paintSolids(L,g,rnd){const sy=STYLE[L.theme],st=sy.s||['#8c8290','#847888'],fl=sy.f||['#e0d8d0','#a83c38','#d86c60'];const gard=L.theme==='giardino';
   for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++){const c=L.g[y][x],X=x*32,Y=y*32;
-    if(c==='#'&&L.theme==='scatoloni'&&y>2&&y<L.h-3&&x>0&&x<L.w-1){const k=(x*7+y*13)%4,m=['#b88850','#c49860','#a87844','#b08c5c'][k];R(g,X,Y,32,32,'#5c3c20');R(g,X+1,Y+1,30,30,m);R(g,X+1,Y+1,30,2,'#e0bc80');R(g,X+13,Y+1,6,30,'#d8b880');R(g,X+1,Y+28,30,3,'#8c6034');if(k===1)R(g,X+4,Y+18,8,6,'#f0e8d8');if(k===2){R(g,X+22,Y+17,2,8,'#5c3c20');R(g,X+20,Y+17,6,2,'#5c3c20')}continue}
+    if(c==='#'&&L.theme==='scatoloni'&&!(L.slabs&&L.slabs.has(x+','+y))&&y>2&&y<L.h-3&&x>0&&x<L.w-1){const k=(x*7+y*13)%4,m=['#b88850','#c49860','#a87844','#b08c5c'][k];R(g,X,Y,32,32,'#5c3c20');R(g,X+1,Y+1,30,30,m);R(g,X+1,Y+1,30,2,'#e0bc80');R(g,X+13,Y+1,6,30,'#d8b880');R(g,X+1,Y+28,30,3,'#8c6034');if(k===1)R(g,X+4,Y+18,8,6,'#f0e8d8');if(k===2){R(g,X+22,Y+17,2,8,'#5c3c20');R(g,X+20,Y+17,6,2,'#5c3c20')}continue}
     if(c==='#'){const top=!L.solid(x,y-1)&&y>0;
       if(gard){R(g,X,Y,32,32,'#5c3c2c');for(let i=0;i<9;i++)R(g,X+rnd()*28,Y+rnd()*30,2+rnd()*5,2,rnd()<.5?'#744c34':'#442c24');if(rnd()<.35){const a=X+4+rnd()*16,b=Y+8+rnd()*14;R(g,a,b,9,6,'#8c8078');R(g,a+1,b,6,2,'#b8aca0');R(g,a,b+5,9,1,'#3c2820')}
         if(!L.solid(x-1,y))R(g,X,Y,3,32,'#8c6040');if(!L.solid(x+1,y))R(g,X+29,Y,3,32,'#342018')}

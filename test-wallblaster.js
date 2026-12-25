@@ -203,7 +203,7 @@ function explore([id, sel, liftOn]) {
       at('musicista', 6, 21); l = lives; key.ArrowDown = true; r.accucciato = !until(400, () => lives < l); clearKeys();
       at('allagato', 3, 49); l = lives; r.acqua = until(1500, () => lives < l) && !until(60, () => lives < l - 1);
       at('allagato', 3, 21); world.flood.y = 500; world.fix.forEach(f => { if (f.t === 'pipe') finishAct(world, f); }); const y0 = world.flood.y; until(120, () => 0); r.scende = world.flood.y > y0 + 50;
-      at('buio', 28, 21); const d = world.dark.length; finishAct(world, world.fix[0]); r.luce = world.dark.length === d - 1;
+      at('buio', 28, 21); const d = f => world.dark.filter(q => q.f === f).length, d0 = [d(0), d(1), d(2)]; finishAct(world, world.fix[0]); r.luce = d0.every(n => n > 0) && d(0) === 0 && d(1) === d0[1] && d(2) === d0[2];
       at('scatoloni', 34.4, 21); P.y = 21 * 16 - P.h - 1; r.crollo = until(90, () => world.movers[0].off); r.rinasce = until(200, () => !world.movers[0].off && world.movers[0].y === 336); return r; });
     for (const k in hz) ok(hz[k], 'pericolo: ' + k);
     ok(await p.evaluate(() => { let n = 0; for (let i = 0; i < 1300; i++) { if (!i) startTour(); update(); if (i % 20 === 0) render(); n += state === 'demo'; } return n > 1200 && state === 'title'; }), 'demo: visita ai livelli e ritorno al titolo');
@@ -266,6 +266,14 @@ function explore([id, sel, liftOn]) {
       put(30, 250); r.lontano = zm.z === 1; for (const x of [100, 260]) { put(x, x > 180 ? 200 : 40); const f = v => (v - cam.x - zm.ax) * zm.z + zm.ax; r['inquadrati' + x] = [P.x, P.x + 10, b.x - 8, b.x + 8].every(v => f(v) >= 0 && f(v) <= W); }
       enterLevel('nonna'); r.altrove = camZ() === 1; selChar = 0; return r; });
     for (const k in st2) ok(st2[k], 'stanze dei boss: ' + k);
+    // appartamenti: soffitti bassi ma mai d'intralcio, nessun oggetto murato
+    const sf = await p.evaluate(() => { const r = {}; clearKeys(); setPlayers(1);
+      for (const d of [0, 1, 2]) for (const id of LOW) { selDiff = d; enterLevel(id); const L = world, err = [], free = (x, y, n) => { if (L.solid(Math.floor(x), Math.floor(y))) err.push(n + ' ' + x + ',' + y); };
+        for (let x = 1; x < L.w - 1; x++) { let y = 0; while (y < L.h && (L.solid(x, y) || (L.rooms || []).some(q => x >= q[0] && x < q[0] + q[2] && y >= q[1] && y < q[1] + q[3]))) y++; const top = y; while (y < L.h && L.at(x, y) === '.') y++; if (y < L.h && L.slabs.size && L.ceils.some(g => x >= g.x0 && x < g.x1) && y - top < 6) err.push('basso ' + x + ':' + (y - top)); }
+        for (const c of L.coins) free(c.x / 16, c.y / 16, 'moneta'); for (const q of L.pups) free(q.x / 16, q.y / 16, 'premio'); for (const q of [...L.fix, ...L.folk, ...L.foes]) if (q.t !== 'pigeon' && q.t !== 'bat' && q.t !== 'wasp') free(q.x > L.w ? q.x / 16 : q.x, (q.y > L.h ? q.y / 16 : q.y) - .5, q.t || 'condomino'); free(P.x / 16, P.y / 16, 'eroe'); free(L.exit.x, L.exit.y - .5, 'uscita');
+        r[id + ' ' + d] = err.slice(0, 4).join(' | '); }
+      selDiff = 0; return r; });
+    for (const k in sf) ok(!sf[k], 'soffitti ' + k + ' ' + sf[k]);
     // due giocatori
     const c2 = await p.evaluate(() => { const r = {}, run = n => { for (let i = 0; i < n; i++) update(); }; clearKeys(); selChar = 0; sel2 = 3; setPlayers(2); save.done = {}; enterHub(); enterLevel('androne'); world.foes = []; world.haz = [];
       r.partenza = heroes.length === 2 && P2.w === 10 && P2.ci === 3 && P === P1;
