@@ -326,26 +326,19 @@ function drawParts(){for(const p of parts){const a=Math.min(1,p.life/8);cx.globa
     else{cx.fillStyle=p.c;cx.fillRect(Math.round(p.x),Math.round(p.y),p.sz,p.sz)}
     cx.globalAlpha=1}
   for(const f of floats){const a2=Math.min(1,f.life/20);cx.globalAlpha=a2;
-    txt16(f.text,Math.round(f.x),Math.round(f.y),f.color,'#000');cx.globalAlpha=1}
+    ptxt(f.text,Math.round(f.x),Math.round(f.y),f.color);cx.globalAlpha=1}
   if(flashLife>0){cx.globalAlpha=flashLife/10;cx.fillStyle=flashColor;cx.fillRect(0,0,W,GROUND_Y+7);cx.globalAlpha=1}}
 
-function drawHUD(){cx.fillStyle='rgba(0,20,60,0.8)';cx.fillRect(0,0,W,14);
-  for(let i=0;i<lives;i++){const hx=3+i*10;cx.fillStyle='#E83020';cx.fillRect(hx+1,2,3,2);cx.fillRect(hx+5,2,3,2);cx.fillRect(hx,4,9,3);cx.fillRect(hx+1,7,7,2);cx.fillRect(hx+2,9,5,1);cx.fillRect(hx+3,10,3,1)}
-  // fixed layout: hammers on the far left row 2 area, timer centered, score right
-  const m=Math.floor(timer/60),s=Math.floor(timer%60),tc=timer<=30?(frame%8<4?'#F83800':'#F8D800'):timer<=60?'#F8D800':'#FFF';
-  txt16(m+':'+String(s).padStart(2,'0'),88,3,tc);txt16(String(score).padStart(6,'0'),136,3,'#F8D800');
-  if(hammerCount>0){cx.fillStyle='#888';cx.fillRect(66,4,3,6);cx.fillStyle='#604020';cx.fillRect(63,4,4,4);txt(''+hammerCount,71,3,'#FFF')}
-  cx.fillStyle='rgba(0,20,60,0.7)';cx.fillRect(0,GROUND_Y+7,W,13);
+function drawHUD(){B2(0,0,W,15,'#140c1c');B2(0,0,W,14,'#302840');B2(0,0,W,1,'#5c5078');
+  if(lives<=5)for(let i=0;i<lives;i++)icon(ITEM.heart,3+i*10,3);else{icon(ITEM.heart,3,3);ptxt('*'+lives,14,4)}
+  icon(ITEM.hammer,58,2,.75);ptxt(hammerCount,70,4);
+  const m=Math.floor(timer/60),s=Math.floor(timer%60);ptxt(m+':'+String(s).padStart(2,'0'),86,4,timer<=30?(frame%8<4?'#ff5038':'#f8d048'):timer<=60?'#f8d048':'#fff');ptxt(String(score).padStart(6,'0'),W-4,4,'#f8d048',{al:'r'});
+  const Y=GROUND_Y+7;B2(0,Y,W,14,'#140c1c');B2(0,Y+1,W,12,'#302840');const bar=(x,w,k,c)=>{B2(x,Y+4,w,6,'#140c1c');B2(x+1,Y+5,(w-2)*k,4,c);B2(x+1,Y+5,(w-2)*k,1,'rgba(255,255,255,.45)')};
   const tw=wins.length,fw=wins.filter(w=>winDone(w)).length,tp=paints.length,fp=paints.filter(p=>p.state==='painted').length;
-  if(tw>0){const totalSteps=tw*3,doneSteps=wins.reduce((a,w)=>a+(w.state==='framed'?1:w.state==='glazed'?2:w.state==='shuttered'?3:0),0);
-    txt('FIN',3,GROUND_Y+9,'#A0A0A0');cx.fillStyle='#282828';cx.fillRect(24,GROUND_Y+10,32,4);cx.fillStyle='#10A010';cx.fillRect(24,GROUND_Y+10,32*(doneSteps/totalSteps),4);txt(fw+'/'+tw,59,GROUND_Y+9,'#E0E0E0')}
-  if(tp>0){txt('PIT',90,GROUND_Y+9,'#A0A0A0');cx.fillStyle='#282828';cx.fillRect(110,GROUND_Y+10,20,4);cx.fillStyle='#D8B040';cx.fillRect(110,GROUND_Y+10,20*(fp/tp),4);txt(fp+'/'+tp,133,GROUND_Y+9,'#E0E0E0')}
-  if(npcs.length>0){const nr=npcs.filter(n=>n.state==='rescued').length;
-    cx.fillStyle=nr===npcs.length?'#40E040':'#C0B0A0';cx.fillRect(163,GROUND_Y+9,4,3);cx.fillRect(162,GROUND_Y+12,6,4);
-    txt(nr+'/'+npcs.length,170,GROUND_Y+9,nr===npcs.length?'#40E040':'#E0E0E0')}
-  if(comboMult>1){const cx2=172,cy2=GROUND_Y+9;const pulse=Math.sin(frame*0.2)*1;
-    const cc=comboMult>=5?'#F878F8':comboMult>=3?'#F8A800':'#F8D800';
-    txt16('x'+comboMult+'!',cx2+Math.round(pulse),cy2,cc)}
+  if(tw){const k=wins.reduce((a,w)=>a+(w.state==='framed'?1:w.state==='glazed'?2:w.state==='shuttered'?3:0),0)/(tw*3);ptxt('INF',3,Y+4,'#a89cc0');bar(23,20,k,'#30b848');ptxt(fw+'/'+tw,46,Y+4,fw===tw?'#58f070':'#fff')}
+  ptxt('PIT',82,Y+4,'#a89cc0');bar(102,20,fp/tp,'#f8a020');ptxt(fp+'/'+tp,125,Y+4,fp===tp?'#58f070':'#fff');
+  if(npcs.length){const n=npcs.filter(n=>n.state==='rescued').length;ptxt('SOS'+n+'/'+npcs.length,W-3,Y+4,n===npcs.length?'#58f070':'#ff9070',{al:'r'})}
+  if(comboMult>1)ptxt('X'+comboMult+'!',W-6,19+Math.sin(frame*.2),comboMult>=5?'#f878f8':comboMult>=3?'#f8a800':'#f8d800',{al:'r',z:2});
   // Arrow pointing to a trapped condòmino when the player is far away
   const trapped=npcs.find(n=>n.state==='trapped');
   if(trapped&&frame%40<25){const dx=trapped.x-P.x,dy=(trapped.y+8)-(P.y+P.h/2);
@@ -354,7 +347,7 @@ function drawHUD(){cx.fillStyle='rgba(0,20,60,0.8)';cx.fillRect(0,0,W,14);
       cx.fillStyle='#40E040';
       if(Math.abs(dy)>Math.abs(dx)){const up=dy<0;cx.fillRect(ax-1,ay+ (up?3:0),4,3);cx.fillRect(ax,ay+(up?0:4),2,3);cx.fillRect(ax-2,ay+(up?2:2),6,2)}
       else{const rt=dx>0;cx.fillRect(ax+(rt?0:3),ay-1,3,4);cx.fillRect(ax+(rt?4:-2),ay,3,2)}
-      txt('SOS',ax-6,ay+7,'#40E040')}}
+      ptxt('SOS',ax-8,ay+7,'#58f070')}}
   for(const h of heroes){use(h);if(!mine(h)||P.actT>0||P.stun>0)continue;let hint=null;const pcx2=P.x+P.w/2,pcy=P.y+P.h/2;
     for(const w of wins)if(winActionable(w)&&Math.abs(pcx2-(w.x+w.w/2))<30&&Math.abs(pcy-(w.y+w.h/2))<34){
       const lab=w.state==='broken'?'INFISSO':w.state==='framed'?'VETRO':'PERSIANA';hint='['+actKey()+']'+lab;break}
@@ -362,14 +355,14 @@ function drawHUD(){cx.fillStyle='rgba(0,20,60,0.8)';cx.fillRect(0,0,W,14);
     // fix: rescue hint now matches the real NPC state ('trapped') and geometry
     if(!hint)for(const nc of npcs)if(nc.state==='trapped'&&Math.abs(pcx2-(nc.x+6))<22&&Math.abs(pcy-(nc.y+8))<30){hint='['+actKey()+']SALVA';break}
     if(!hint&&hammerCount>0&&(!isMobile||padOn)){hint='['+actKey()+']LANCIA'}
-    if(hint&&frame%50<35){cx.fillStyle='rgba(0,0,0,0.85)';const hx=Math.max(2,Math.min(W-hint.length*5-8,P.x-8)),hy=P.y-(two()?36:18);cx.fillRect(hx,hy,hint.length*5+6,12);txt(hint,hx+2,hy+2,'#F8D800')}}toP1();
+    if(hint&&frame%50<35){hint=hint.replace('[','').replace(']',': ');const hw=hint.length*6+5,hx=Math.max(2,Math.min(W-hw-2,P.x+6-hw/2)),hy=P.y-(two()?38:20);B2(hx-1,hy-1,hw+2,13,'#140c1c');B2(hx,hy,hw,11,'#f8f0d8');ptxt(hint,hx+3,hy+2,'#302040',{sh:null})}}toP1();
   if(blockMsgT>0&&blockMsg){const bAlpha=Math.min(1,blockMsgT/15);cx.globalAlpha=bAlpha;
     const bw=blockMsg.length*6+16,bx=W/2-bw/2,by=136;
     cx.fillStyle='#000';cx.fillRect(bx-1,by-1,bw+2,20);
     const bgc=blockMsg.includes('FINANZA')||blockMsg.includes('SEQUESTRO')?'rgba(180,30,10,0.95)':'rgba(160,80,20,0.9)';
     cx.fillStyle=bgc;cx.fillRect(bx,by,bw,18);
     cx.fillStyle='rgba(255,255,255,0.15)';cx.fillRect(bx,by,bw,1);
-    txt16(blockMsg,bx+8,by+4,'#FFF');cx.globalAlpha=1}}
+    ptxt(blockMsg,bx+8,by+6,'#fff');cx.globalAlpha=1}}
 
 function drawTouchUI(){if(!padUI())return;cx.fillStyle='#0C1020';cx.fillRect(0,TOUCH_Y-4,W,H-TOUCH_Y+4);cx.fillStyle='#182040';cx.fillRect(0,TOUCH_Y-4,W,1);
   ['up','down','left','right'].forEach(n=>{const b=TB[n],a=tState[n];cx.fillStyle=a?'rgba(255,255,255,0.3)':'rgba(255,255,255,0.08)';cx.fillRect(b.x,b.y,b.w,b.h);cx.fillStyle=a?'#FFF':'#555';cx.font='bold 11px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText({up:'▲',down:'▼',left:'◀',right:'▶'}[n],b.x+b.w/2,b.y+b.h/2)});

@@ -11,14 +11,14 @@
 html,body{background:radial-gradient(ellipse at 50% 45%,#101020 0%,#050508 65%,#000 100%);width:100%;height:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;position:fixed;top:0;left:0}
 body{display:flex;justify-content:center;align-items:center;flex-direction:column}
 canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none;cursor:pointer;box-shadow:0 0 24px rgba(40,80,200,0.25),0 0 60px rgba(0,0,0,0.8);border-radius:3px}
-#nameBox{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:10;justify-content:center;align-items:center;flex-direction:column}
+#nameBox{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(32,24,56,.94);z-index:10;justify-content:center;align-items:center;flex-direction:column}
 #nameBox.show{display:flex}
-#nameBox label{color:#D89020;font:bold 16px monospace;margin-bottom:12px}
-#nameBox input{background:#1a1030;color:#E0D0F0;border:2px solid #5040A0;font:bold 20px monospace;padding:8px 12px;text-align:center;width:200px;max-width:80%;outline:none;text-transform:uppercase;border-radius:4px;-webkit-user-select:text;user-select:text}
-#nameBox input:focus{border-color:#8070D0}
+#nameBox label{color:#f8d048;font:bold 16px monospace;margin-bottom:12px}
+#nameBox input{background:#140c1c;color:#fff;border:2px solid #f8c028;font:bold 20px monospace;padding:8px 12px;text-align:center;width:200px;max-width:80%;outline:none;text-transform:uppercase;border-radius:0;-webkit-user-select:text;user-select:text}
+#nameBox input:focus{border-color:#ffe080}
 #nameBox .nbtn{display:flex;gap:12px;margin-top:16px}
-#nameBox button{background:#302060;color:#C0B0E0;border:1px solid #5040A0;font:bold 14px monospace;padding:8px 20px;border-radius:4px;cursor:pointer}
-#nameBox button.ok{background:#204010;color:#90E070;border-color:#30A010}
+#nameBox button{background:#884028;color:#fff;border:2px solid #140c1c;font:bold 14px monospace;padding:8px 20px;border-radius:0;cursor:pointer}
+#nameBox button.ok{background:#288840;color:#fff;border-color:#140c1c}
 </style>
 </head>
 <body>
@@ -41,6 +41,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch
 <script src="wallblaster/unlocks.js"></script>
 <script src="wallblaster/net.js"></script>
 <script src="wallblaster/touch.js"></script>
+<script src="wallblaster/screens.js"></script>
 <script src="wallblaster/ui.js"></script>
 </body>
 </html>

@@ -82,8 +82,12 @@ function explore([id, sel, liftOn]) {
     const tap = async (x, y) => { await send('touchStart', [x, y]); await sleep(40); await send('touchEnd'); await sleep(250); };
     const until = (f, a) => q.waitForFunction(f, a, { timeout: 9000 }).then(() => true, () => false);
     // prospetto: si gioca toccando la scena
-    await q.evaluate(() => { enterFacade(1); state = 'play'; spawnObs = () => {}; lives = 3; }); await sleep(80); const w = await q.evaluate(() => [wins[0].x + 14, wins[0].y + 20]); await tap(...w);
+    await q.evaluate(() => { enterFacade(1); state = 'play'; spawnObs = () => {}; lives = 3; npcs[0].x = PX + PW - 30; }); await sleep(80); const w = await q.evaluate(() => [wins[0].x + 14, wins[0].y + 20]); await tap(...w);
     ok(await until(() => winDone(wins[0])), 'tocco: un solo tocco porta alla finestra del primo piano e la ripara tutta');
+    await q.evaluate(() => { enterFacade(1); state = 'play'; npcs[0].x = PX + 18; }); await sleep(80); await tap(...w); ok(await until(() => npcs[0].state === 'rescued' && !goal), 'tocco: chi sta davanti alla finestra si salva per primo'); await tap(...w); ok(await until(() => winDone(wins[0])), 'tocco: poi la stessa finestra si ripara');
+    // sconfitta: un tocco riprova, il pulsante torna alla scala
+    await q.evaluate(() => { state = 'over'; overReason = ''; }); await sleep(80); await tap(100, 150); ok(await until(() => state === 'intro'), 'tocco: sconfitta, si riprova'); await q.evaluate(() => { state = 'over'; }); await sleep(80); await tap(100, 255); ok(await until(() => state === 'inside' && world.id === 'scala'), 'tocco: sconfitta, il pulsante torna alla scala');
+    await q.evaluate(() => { enterFacade(1); state = 'play'; }); await sleep(80);
     await q.evaluate(() => { P.x = 90; P.y = 268; P.vx = P.vy = 0; P.onL = false; }); await sleep(60); await send('touchStart', [170, 320]); await sleep(450); const x1 = await q.evaluate(() => P.x); await send('touchMove', [20, 320]); await sleep(400); const x2 = await q.evaluate(() => P.x); await send('touchEnd'); await sleep(150); const x3 = await q.evaluate(() => P.x); await sleep(150);
     ok(x1 > 105 && x2 < x1 - 8 && Math.abs(await q.evaluate(() => P.x) - x3) < 2, 'tocco: segue il dito e si ferma quando lo alzi ' + [x1, x2, x3].map(Math.round));
     await send('touchStart', [100, 320]); await sleep(20); await send('touchMove', [100, 285]); const up = await until(() => P.vy < -1 && !P.onL); await send('touchEnd'); ok(up, 'tocco: dito in su, salta'); await sleep(900);
