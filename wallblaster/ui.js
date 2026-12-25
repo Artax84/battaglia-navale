@@ -97,7 +97,7 @@ function drawSelect(){
   cx.fillStyle='#40A020';cx.fillRect(W/2-34,286,68,16);cx.fillStyle='rgba(255,255,255,0.18)';cx.fillRect(W/2-34,286,68,1);
   if(frame%40<25){cx.fillStyle='rgba(255,255,255,0.06)';cx.fillRect(W/2-34,286,68,16)}
   txt16(net.guest?'ESCI':'GIOCA!',net.guest?W/2-11:W/2-20,289,'#FFF','#105008');
-  if(!net.on){cx.fillStyle='#205880';cx.fillRect(140,286,56,16);cx.fillStyle='rgba(255,255,255,0.18)';cx.fillRect(140,286,56,1);txt16(isMobile?'ONLINE':'O:ONLINE',isMobile?153:147,289,'#FFF','#102840')}
+  if(ONLINE&&!net.on){cx.fillStyle='#205880';cx.fillRect(140,286,56,16);cx.fillStyle='rgba(255,255,255,0.18)';cx.fillRect(140,286,56,1);txt16(isMobile?'ONLINE':'O:ONLINE',isMobile?153:147,289,'#FFF','#102840')}
   cx.fillStyle='rgba(0,0,0,0.05)';cx.fillRect(0,304,W,H-304);
   if(coop&&!isMobile&&!net.on){txt('G1: FRECCE, SPAZIO, X',4,308,'#A05808');txt('G2: WASD, F SALTA, G AGISCE',4,320,'#1860A8')}else{txt(CHARS[selChar].spec,4,308,'#2080A0');txt(DIFF[selDiff].desc,4,320,'#808070')}
   if(!isMobile)txt('CLICK=SCEGLI N=NOME',8,H-12,'#808070');else txt('TOCCA PERSONAGGIO',30,H-12,'#A0A090')}
@@ -278,14 +278,14 @@ function runWorld(){timerAcc+=1/60;if(timerAcc>=1){timerAcc=0;timer--;if(timer<=
   const st0=state;for(const h of heroes){use(h);updatePlayer();if(state!==st0){toP1();return}} // la vittoria non può più diventare sconfitta
   toP1();spawnObs();updateObs();toP1();if(state!==st0)return;spawnPups();updatePups();updateHammers();updateParts();updCars()}
 
-function update(){if(net.guest){guestStep();return}inStep=true;try{step()}finally{inStep=false}if(net.host)hostStep()}
+function update(){pilot();if(net.guest){guestStep();return}inStep=true;try{step()}finally{inStep=false}if(net.host)hostStep()}
 function step(){inputUp();frame++;switch(state){
   case'title':titleIdle++;
     if(jp.KeyC)toggleCRT();
     if(jp.Enter||jp.Space){AU.init();state='select';titleIdle=0;AU.titleM()}
     else if(titleIdle>600){tour=0;demoN++&1?startDemo():startTour()}
     break;
-  case'select':if(jp.ArrowLeft){selChar=(selChar+5)%6;fixSel2(1);AU.sel()}if(jp.ArrowRight){selChar=(selChar+1)%6;fixSel2(1);AU.sel()}if(net.on&&jp.Escape){netEnd('');break}if(!net.on&&jp.KeyO){openNet();break}if(coop&&(net.on?jp.r_l||jp.r_r:jp.KeyA||jp.KeyD)){const d=(net.on?jp.r_l:jp.KeyA)?-1:1;sel2=(sel2+d+6)%6;fixSel2(d);AU.sel()}if(!isMobile&&(jp.Digit2||jp.Numpad2)){togglePlayers()}if(jp.ArrowUp||jp.ArrowDown){selDiff=(selDiff+(jp.ArrowUp?2:1))%3;AU.sel()}if(!net.on&&jp.KeyN){startNaming(selChar)}if(jp.Enter||jp.Space){isDemo=false;confirmSelect()}break;
+  case'select':if(jp.ArrowLeft){selChar=(selChar+5)%6;fixSel2(1);AU.sel()}if(jp.ArrowRight){selChar=(selChar+1)%6;fixSel2(1);AU.sel()}if(net.on&&jp.Escape){netEnd('');break}if(ONLINE&&!net.on&&jp.KeyO){openNet();break}if(coop&&(net.on?jp.r_l||jp.r_r:jp.KeyA||jp.KeyD)){const d=(net.on?jp.r_l:jp.KeyA)?-1:1;sel2=(sel2+d+6)%6;fixSel2(d);AU.sel()}if(!isMobile&&(jp.Digit2||jp.Numpad2)){togglePlayers()}if(jp.ArrowUp||jp.ArrowDown){selDiff=(selDiff+(jp.ArrowUp?2:1))%3;AU.sel()}if(!net.on&&jp.KeyN){startNaming(selChar)}if(jp.Enter||jp.Space){isDemo=false;confirmSelect()}break;
   case'naming':break;
   case'intro':introTimer++;if(introTimer>40&&(jp.Enter||jp.Space)){state='play';AU.gameM()}break;
   case'play':
@@ -322,6 +322,7 @@ function render(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   case'over':drawSky();drawPalazzo();drawScafs();drawNPCs();drawObs();drawPlayer();drawParts();drawCars();drawOver();drawTouchUI();break;
   case'victory':drawSky();drawPalazzo();drawScafs();drawNPCs();drawPlayer();drawParts();drawVictory();drawTouchUI();break;}
   if(screenShake>0)cx.restore();
+  drawTouchMark();if(state==='pause'&&isMobile)button(padOn?'COMANDI: JOYPAD':'COMANDI: TOCCO',W/2-65,250,130,'#285878');
   drawNetInfo();drawCRT()}
 // Passo fisso a 60 Hz: stessa velocità su ogni schermo
 const STEP=1000/60;let lastT=0,accT=0;

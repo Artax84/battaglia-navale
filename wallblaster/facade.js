@@ -36,9 +36,10 @@ const GRAV=0.19;
 let pausePrev='play',hitStop=0,titleIdle=0,demoT=0,demoKeys={};
 let crtOn=true,hiScore=0,hiCombo=0;
 const WB_SET='wb.settings.v1',WB_HI='wb.hiscore.v1';
-try{const s=JSON.parse(localStorage.getItem(WB_SET)||'{}');if(typeof s.crt==='boolean')crtOn=s.crt;
+try{const s=JSON.parse(localStorage.getItem(WB_SET)||'{}');if(typeof s.crt==='boolean')crtOn=s.crt;padOn=s.pad===true;
   const h=JSON.parse(localStorage.getItem(WB_HI)||'{}');if(typeof h.hi==='number')hiScore=h.hi;if(typeof h.combo==='number')hiCombo=h.combo}catch(e){}
-function toggleCRT(){crtOn=!crtOn;AU.sel();try{localStorage.setItem(WB_SET,JSON.stringify({crt:crtOn}))}catch(e){}}
+function saveSet(){try{localStorage.setItem(WB_SET,JSON.stringify({crt:crtOn,pad:padOn}))}catch(e){}}
+function toggleCRT(){crtOn=!crtOn;AU.sel();try{saveSet()}catch(e){}}
 function saveHi(){if(isDemo||net.guest)return;if(score>hiScore)hiScore=score;if(maxCombo>hiCombo)hiCombo=maxCombo;try{localStorage.setItem(WB_HI,JSON.stringify({hi:hiScore,combo:hiCombo}))}catch(e){}}
 function togglePause(){if(state==='play'){pausePrev='play';state='pause';AU.stop()}else if(state==='pause'){state=pausePrev;state==='inside'?insideMusic():timer<=30?AU.urgM():AU.gameM()}}
 function wakeAttract(){titleIdle=0}
@@ -68,7 +69,7 @@ function handleSelectTouch(tx,ty){
   if(!isMobile&&hitRect(tx,ty,102,266,94,14)){togglePlayers();return}
   if(hitRect(tx,ty,isMobile?W/2-42:4,266,isMobile?84:94,14)){startNaming(selChar);return}
   if(hitRect(tx,ty,W/2-34,286,68,16)){confirmSelect();return}
-  if(!net.on&&hitRect(tx,ty,140,284,58,20)){openNet();return}
+  if(ONLINE&&!net.on&&hitRect(tx,ty,140,284,58,20)){openNet();return}
 }
 function fixSel2(d){while(sel2===selChar)sel2=(sel2+d+6)%6}
 function togglePlayers(){if(net.on)return;coop=!coop;fixSel2(1);AU.sel()}
@@ -146,7 +147,8 @@ function updatePlayer(){if(P.stun>0){P.stun--;P.st='hit';return}
   if(kj('x')){if(!tryAction()&&hammerCount>0&&!P.crouch)throwHammer()}
   P.animT++;if(P.animT>5){P.animT=0;P.anim=(P.anim+1)%6}if(P.inv>0)P.inv--;if(P===P1&&blockMsgT>0)blockMsgT--}
 
-function tryAction(){const pcx=P.x+P.w/2,pcy=P.y+P.h/2;
+function tryAction(){const only=P.want;P.want=null;if(only&&!busyWith(only)&&!refDone(only)){const w=wins.includes(only),n=npcs.includes(only);P.actT=P.actMaxT=w?({broken:[55,30],framed:[45,25],glazed:[35,20]})[only.state][selChar===1?1:0]:n?only.rescueMax:selChar===0?30:50;P.actRef=only;w&&only.state!=='broken'?(only.state==='framed'?AU.glass():AU.shutter()):w||n?AU.hammer():AU.paint();return true}
+  const pcx=P.x+P.w/2,pcy=P.y+P.h/2;
   for(const w of wins)if(winActionable(w)&&!busyWith(w)&&Math.abs(pcx-(w.x+w.w/2))<30&&Math.abs(pcy-(w.y+w.h/2))<34){
     let t;
     if(w.state==='broken'){t=selChar===1?30:55;AU.hammer()}
@@ -359,7 +361,7 @@ function drawHUD(){cx.fillStyle='rgba(0,20,60,0.8)';cx.fillRect(0,0,W,14);
     if(!hint)for(const p of paints)if(p.state==='damaged'&&Math.abs(pcx2-(p.x+p.w/2))<36&&Math.abs((P.y+P.h)-(p.y+p.h/2))<24){hint='['+actKey()+']DIPINGI';break}
     // fix: rescue hint now matches the real NPC state ('trapped') and geometry
     if(!hint)for(const nc of npcs)if(nc.state==='trapped'&&Math.abs(pcx2-(nc.x+6))<22&&Math.abs(pcy-(nc.y+8))<30){hint='['+actKey()+']SALVA';break}
-    if(!hint&&hammerCount>0){hint='['+actKey()+']LANCIA'}
+    if(!hint&&hammerCount>0&&(!isMobile||padOn)){hint='['+actKey()+']LANCIA'}
     if(hint&&frame%50<35){cx.fillStyle='rgba(0,0,0,0.85)';const hx=Math.max(2,Math.min(W-hint.length*5-8,P.x-8)),hy=P.y-(two()?36:18);cx.fillRect(hx,hy,hint.length*5+6,12);txt(hint,hx+2,hy+2,'#F8D800')}}toP1();
   if(blockMsgT>0&&blockMsg){const bAlpha=Math.min(1,blockMsgT/15);cx.globalAlpha=bAlpha;
     const bw=blockMsg.length*6+16,bx=W/2-bw/2,by=136;
@@ -369,7 +371,7 @@ function drawHUD(){cx.fillStyle='rgba(0,20,60,0.8)';cx.fillRect(0,0,W,14);
     cx.fillStyle='rgba(255,255,255,0.15)';cx.fillRect(bx,by,bw,1);
     txt16(blockMsg,bx+8,by+4,'#FFF');cx.globalAlpha=1}}
 
-function drawTouchUI(){if(!isMobile)return;cx.fillStyle='#0C1020';cx.fillRect(0,TOUCH_Y-4,W,H-TOUCH_Y+4);cx.fillStyle='#182040';cx.fillRect(0,TOUCH_Y-4,W,1);
+function drawTouchUI(){if(!padUI())return;cx.fillStyle='#0C1020';cx.fillRect(0,TOUCH_Y-4,W,H-TOUCH_Y+4);cx.fillStyle='#182040';cx.fillRect(0,TOUCH_Y-4,W,1);
   ['up','down','left','right'].forEach(n=>{const b=TB[n],a=tState[n];cx.fillStyle=a?'rgba(255,255,255,0.3)':'rgba(255,255,255,0.08)';cx.fillRect(b.x,b.y,b.w,b.h);cx.fillStyle=a?'#FFF':'#555';cx.font='bold 11px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText({up:'▲',down:'▼',left:'◀',right:'▶'}[n],b.x+b.w/2,b.y+b.h/2)});
   [{b:TB.a,s:tState.a,ci:'#601818',ca:'#D03030',l:'A',sub:'SALTA'},{b:TB.b,s:tState.b,ci:'#183080',ca:'#3868E0',l:'B',sub:'AZIONE'}].forEach(({b,s,ci,ca,l,sub})=>{const r=b.w/2;cx.fillStyle=s?ca:ci;cx.beginPath();cx.arc(b.x+r,b.y+r,r,0,Math.PI*2);cx.fill();cx.strokeStyle=s?'#FFF':'#555';cx.lineWidth=1.5;cx.beginPath();cx.arc(b.x+r,b.y+r,r,0,Math.PI*2);cx.stroke();cx.fillStyle='#FFF';cx.font='bold 11px monospace';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(l,b.x+r,b.y+r);cx.font='6px monospace';cx.fillStyle='#888';cx.fillText(sub,b.x+r,b.y+b.h+7)});cx.textAlign='left'}
 

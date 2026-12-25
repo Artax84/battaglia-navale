@@ -105,6 +105,11 @@ Tre difficoltà: cambiano vite, nemici, bandiere e tempo; in Difficile le stelle
 
 ### WALL BLASTER online in due
 
-*Scegli operaio* → **Online**: chi crea la partita riceve un codice di 4 lettere, l'altro lo scrive. La partita è calcolata da chi crea
+La voce è nascosta: appare aprendo `/wallblaster.html?online`. *Scegli operaio* → **Online**: chi crea la partita riceve un codice di 4 lettere, l'altro lo scrive. La partita è calcolata da chi crea
 (`wallblaster/net.js`); `wallblaster-server.js` inoltra soltanto i messaggi sul canale Socket.IO `/wallblaster`.
 Test: `node test-wallblaster.js rete`.
+
+### WALL BLASTER sul telefono
+
+Si gioca toccando la scena (`wallblaster/touch.js`): tocca una cosa per andarci e usarla, tieni premuto per seguire il dito,
+dito in su per saltare, dito in giù per abbassarsi. Il joypad si riattiva dalla pausa. Test: `node test-wallblaster.js tocco`.
