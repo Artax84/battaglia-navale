@@ -94,7 +94,7 @@ const inspText=I=>{const s=Math.max(0,Math.ceil(I.t/60));return I.ok?'AGIBILE':'
 const inspCol=I=>I.ok?'#58f070':I.t<900&&frame%30<15?'#ff5038':I.t<1800?'#f8a050':'#fff';
 
 // ---------- UNA MANO DAI CONDÒMINI ----------
-// Chi perde di nuovo nello stesso posto riparte con più vite, più tempo e poi il casco (non in difficile)
+// Solo negli uffici, che sono livelli bonus: chi perde di nuovo riparte con più vite, più tempo e poi il casco (non in difficile)
 let stuck={id:'',n:0};
-function lendHand(id){stuck=stuck.id===id?{id,n:stuck.n+1}:{id,n:1};const k=selDiff===2?0:Math.min(4,stuck.n-1);if(!k)return;lives+=k;const s='I CONDÒMINI TI AIUTANO!',fac=state==='intro';
-  if(fac){timer+=k*20;blockMsg=s;blockMsgT=150}else{if(world.insp&&!world.insp.ok)world.insp.t+=k*1200;hammerCount+=k;if(k>1)heroes.forEach(h=>h.shield=true);bubble={s:'I CONDÒMINI\nTI AIUTANO! +'+k,x:P.x+5,y:P.y-22,t:150}}}
+function lendHand(id){if(id!=='ufficio'&&id!=='genio')return;stuck=stuck.id===id?{id,n:stuck.n+1}:{id,n:1};const k=selDiff===2?0:Math.min(4,stuck.n-1);if(!k)return;lives+=k;
+  if(world.insp&&!world.insp.ok)world.insp.t+=k*1200;hammerCount+=k;if(k>1)heroes.forEach(h=>h.shield=true);bubble={s:'I CONDÒMINI\nTI AIUTANO! +'+k,x:P.x+5,y:P.y-22,t:150}}

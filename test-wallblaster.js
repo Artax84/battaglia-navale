@@ -227,10 +227,10 @@ function explore([id, sel, liftOn]) {
       lev('genio'); L = world; at(5 * 16, 21 * 16); lvT = 500; l = lives; r.calcinacci = run(260, () => lives < l); render();
       lev('genio'); L = world; L.check = [24 * 16, 21 * 16]; L.fix[0].done = true; L.insp.t = 30; run(40); render(); r.scade = state === 'iover'; retryInside(); r.riprova = state === 'inside' && world === L && L.insp.t > 3000 && L.fix[0].done;
       L.fix.forEach(f => { if (!f.done) { f.done = true; f.t === 'crack' && officeDone(L, f); } }); const t = L.insp.t; run(60); render(); r.agibile = L.insp.ok === 1 && L.insp.t === t && !exitShut(L);
-      // chi perde più volte nello stesso posto riceve aiuto, ma non in difficile
+      // chi perde più volte in un ufficio riceve aiuto, ma non in difficile né negli altri livelli
       const perde = (id, d) => { selDiff = d; enterLevel(id); return [0, 1, 2].map(() => { state = 'iover'; retryInside(); render(); return lives - maxLives(); }).join(); };
-      lev('nonna'); stuck = { id: '', n: 0 }; r.aiuto = perde('nonna', 1) === '0,1,2' && P.shield && perde('allagato', 1) === '0,1,2' && perde('buio', 2) === '0,0,0'; selDiff = 1;
-      enterFacade(1); const t0 = timer; const f = []; for (let i = 0; i < 2; i++) { state = 'over'; key.Enter = true; update(); key.Enter = false; update(); f.push([lives - maxLives(), timer - t0].join()); } r.aiutoFuori = f.join(' ') === '0,0 1,20'; if (!r.aiutoFuori) console.log(f);
+      lev('ufficio'); stuck = { id: '', n: 0 }; r.aiuto = perde('ufficio', 1) === '0,1,2' && P.shield && perde('genio', 1) === '0,1,2' && perde('ufficio', 2) === '0,0,0'; r.altroveNo = perde('nonna', 1) === '0,0,0' && perde('b_gatto', 1) === '0,0,0'; selDiff = 1;
+      enterFacade(1); const t0 = timer; const f = []; for (let i = 0; i < 2; i++) { state = 'over'; key.Enter = true; update(); key.Enter = false; update(); f.push([lives - maxLives(), timer - t0].join()); } r.facciataNo = f.join(' ') === '0,0 0,0';
       clearKeys(); Object.keys(save).forEach(k => delete save[k]); Object.assign(save, JSON.parse(keep)); writeSave(); return r; });
     for (const k in uf) ok(uf[k], 'uffici: ' + k);
     // percorso unico: fuori, dentro, boss, di nuovo fuori, fino al finale
