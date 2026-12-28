@@ -74,7 +74,10 @@ function upstairsDecor(L){if(!L.rooms)return;const v=L.id.length%3,a=[['stove',2
 // Ciò che cade si vede solo dal soffitto in giù: prima c'è l'avviso a terra
 const aboveCeil=(L,o)=>!!L.ceil&&o.y<L.ceil+6;
 // ...e dal punto del soffitto da cui sbucherà scendono polvere e calcinacci
-function ceilDust(L,x){if(!L.ceil)return;cx.fillStyle='#30202c';cx.fillRect(x-5,L.ceil,10,2);cx.fillRect(x-1,L.ceil+2,3,2);cx.fillStyle='#e8dcc8';for(let i=0;i<4;i++){const k=(frame*2+i*11)%34;cx.globalAlpha=1-k/34;cx.fillRect(x-5+i*3,L.ceil+3+k,i&1?1:2,i&1?2:1)}cx.globalAlpha=1}
+function ceilDust(L,x){if(!L.ceil)return;const y=L.ceil; // crepa nel soffitto, calcinacci che scendono e un filo di polvere
+  cx.fillStyle='#20141c';cx.fillRect(x-8,y,16,3);cx.fillRect(x-4,y+3,8,2);cx.fillRect(x-1,y+5,3,2);cx.fillStyle='#f84028';cx.fillRect(x-8,y,16,1);
+  cx.fillStyle='#fff4e0';cx.globalAlpha=.16;cx.fillRect(x-4,y+5,8,56);cx.globalAlpha=.1;cx.fillRect(x-7,y+5,14,34);
+  for(let i=0;i<7;i++){const k=(frame*2.5+i*13)%64;cx.globalAlpha=1-k/64;cx.fillStyle=i%3?'#fff4e0':'#c8a888';cx.fillRect(x-8+i*2.6,y+5+k,i&1?2:3,i&1?3:2)}cx.globalAlpha=1}
 function groundSlam(x){sparkType(x,FY,'#e8dcc8',8,'dust');doShake(3);AU.stomp()}
 
 const BRAIN={

@@ -140,7 +140,7 @@ function paintSolids(L,g,rnd){const sy=STYLE[L.theme],st=sy.s||['#8c8290','#8478
     if(c==='^'){for(let k=0;k<5;k++){let a=X+2+k*6,b=Y+31;for(let i=0;i<14;i++){R(g,a,b,3,2,k&1?'#5c3850':'#7c4c5c');if(i%4===2){R(g,a-2,b,2,1,'#e8c8b8');R(g,a+3,b-1,2,1,'#e8c8b8')}a+=Math.sin(i*.6+k*2+x)*2.4;b-=2}}}
   }}
 function paintLevel(L,dmg=1){const c=mk(L.w*32,L.h*32),g=c.g,rnd=seeded(L.w*7+L.h);
-  if(L.theme==='tetto')paintDecor(g,L);else if(L.theme==='giardino')paintGarden(L,g,rnd);else{paintInterior(L,g,rnd,dmg);paintDecor(g,L);for(const[x,y,w,h]of L.rooms||[]){g.fillStyle='rgba(24,16,48,.32)';g.fillRect(x*32,y*32,w*32,h*32)}} // il piano di sopra resta in penombra: l'occhio va alla stanza in cui si gioca
+  if(L.theme==='tetto')paintDecor(g,L);else if(L.theme==='giardino')paintGarden(L,g,rnd);else{paintInterior(L,g,rnd,dmg);paintDecor(g,L);for(const[x,y,w,h]of L.rooms||[]){g.fillStyle='rgba(20,12,40,.52)';g.fillRect(x*32,y*32,w*32,h*32)}} // il piano di sopra resta in penombra: l'occhio va alla stanza in cui si gioca
   paintSolids(L,g,rnd);for(const l of L.lights)if(!l.off)lampAt(g,l.x*32,l.y*32);L.art=c;
   if(L.theme==='tetto')roofParallax(L);if(L.theme==='giardino'&&!L.par1)gardenParallax(L)}
 let GP=null; // sfondi della giungla: si disegnano una volta sola
