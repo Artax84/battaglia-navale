@@ -98,3 +98,36 @@ const inspCol=I=>I.ok?'#58f070':I.t<900&&frame%30<15?'#ff5038':I.t<1800?'#f8a050
 let stuck={id:'',n:0};
 function lendHand(id){if(id!=='ufficio'&&id!=='genio')return;stuck=stuck.id===id?{id,n:stuck.n+1}:{id,n:1};const k=selDiff===2?0:Math.min(4,stuck.n-1);if(!k)return;lives+=k;
   if(world.insp&&!world.insp.ok)world.insp.t+=k*1200;hammerCount+=k;if(k>1)heroes.forEach(h=>h.shield=true);bubble={s:'I CONDÒMINI\nTI AIUTANO! +'+k,x:P.x+5,y:P.y-22,t:150}}
+
+// ============================================================
+// SPORTELLI DEI POTERI — gli uffici sono facoltativi: l'ingresso si trova dentro un livello
+// e chi finisce l'ufficio ottiene una facoltà permanente
+// ============================================================
+const FACS={ufficio:{n:'PERMESSO DI COSTRUIRE',d:'RIPARI PIÙ IN FRETTA',dove:'DALLA NONNA'},
+  genio:{n:'NULLA OSTA',d:'SECONDO SALTO IN ARIA',dove:'DAGLI SCATOLONI'}};
+// (le prove e i vecchi salvataggi possono non avere ancora questi due elenchi)
+const hasFac=id=>!!(save.fac&&save.fac[id]),foundOffice=id=>!!(save.trov&&save.trov[id]);
+function markOffice(k,id){(save[k]=save[k]||{})[id]=1}
+function grantFac(id){if(!FACS[id]||hasFac(id))return null;markOffice('fac',id);return id}
+// Chi aveva già finito un ufficio lo ritrova aperto, con la sua facoltà
+function migrateOffices(){let ch=0;for(const k in FACS)if(save.done[k]&&!(foundOffice(k)&&hasFac(k))){markOffice('trov',k);markOffice('fac',k);ch=1}if(ch)writeSave()}
+migrateOffices();
+// Arrivare alla porta segreta basta a scoprirla: da allora l'ufficio resta aperto dalla scala
+function foundSecret(L,d){if(L.foundNow)return;L.foundNow=true;if(foundOffice(d.id))return;markOffice('trov',d.id);writeSave();floatText(d.x-36,d.y-66,'SEGRETO TROVATO!','#f8d048');AU.pwup();doFlash('#fff',4)}
+function watchSecret(L){if(!L.secret||L.foundNow)return;const d=L.doors.find(d=>d.secret);if(d&&heroes.some(h=>Math.abs(h.x+h.w/2-d.x)<34&&Math.abs(h.y+h.h-d.y)<8))foundSecret(L,d)}
+// La porta segreta è un'uscita: il livello si chiude con ciò che si è fatto e si passa all'ufficio
+function enterSecret(L,d){foundSecret(L,d);AU.shutter();finishLevel(L);detour=d.id}
+// "Ci torno dopo": chi è arrivato dalla porta segreta riprende il percorso, gli altri tornano alla scala
+function laterOffice(){score=startScore;const n=world.via&&nextOf(PATH);if(n){FAC.includes(n)?openPorta(n,true):startStep(n);return}enterHub(world.id)}
+
+// ---------- PARETE CREPATA: cede a martellate ----------
+function sealWeak(L){if(!L.weak)return;L.weakOpen=false;for(const[x,y]of L.weak)L.g[y][x]='#'}
+const isWeak=(L,x,y)=>!!L.weak&&!L.weakOpen&&L.weak.some(w=>w[0]===x&&w[1]===y);
+function breakWeak(L){L.weakOpen=true;for(const[x,y]of L.weak){L.g[y][x]='.';sparkType(x*T+8,y*T+8,'#c49860',7,'dust')}doShake(5);AU.stomp();doFlash('#fff',3);const[x,y]=L.weak[0];floatText(x*T-6,y*T-14,'CRAC!','#f8d048')}
+function drawWeak(L){if(!L.weak)return;const[x0,y0]=L.weak[0];
+  if(L.weakOpen){if(L.g[y0][x0]==='#')for(const[x,y]of L.weak)L.g[y][x]='.';return} // l'ospite in rete apre il varco quando arriva la notizia
+  const xs=L.weak.map(w=>w[0]),ys=L.weak.map(w=>w[1]),X0=Math.min(...xs)*T,Y0=Math.min(...ys)*T,W0=(Math.max(...xs)+1)*T-X0,H0=(Math.max(...ys)+1)*T-Y0,b=(x,y,w,h,f)=>{cx.fillStyle=f;cx.fillRect(x,y,w,h)};
+  for(const[x,y]of L.weak){const X=x*T,Y=y*T;b(X,Y,16,16,'#5c3c20');b(X+.5,Y+.5,15,15,(x+y)&1?'#a87844':'#b08c5c');b(X+.5,Y+.5,15,1,'#d8b880');b(X+.5,Y+14,15,1.5,'#8c6034')}
+  // la crepa, da cima a fondo, e un luccichio ogni tanto che la fa notare
+  let cxk=X0+W0/2;for(let y=0;y<H0;y+=3){const d=[2,-1,-3,1,3,-2][(y/3)%6];b(cxk,Y0+y,2,3,'#2c1810');b(cxk+d,Y0+y+2,Math.abs(d)+1,1,'#2c1810');cxk+=d*.6}
+  const k=frame%110;if(k<16){const a=k<8?k/8:(16-k)/8;cx.globalAlpha=a;b(X0+W0/2-1,Y0+H0/2-5,2,10,'#fff');b(X0+W0/2-5,Y0+H0/2-1,10,2,'#fff');cx.globalAlpha=1}}

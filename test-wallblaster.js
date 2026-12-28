@@ -10,7 +10,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Esplora il livello con la fisica vera del gioco (nemici esclusi) e dice cosa si raggiunge
 function explore([id, sel, liftOn]) {
   for (const k in AU) if (typeof AU[k] === 'function') AU[k] = () => {};
-  selChar = sel; const hold = updateParts; save.done = {}; enterLevel(id);
+  selChar = sel; const hold = updateParts; save.done = {}; enterLevel(id); if (world.weak) breakWeak(world); // la porta dietro la parete crepata si raggiunge dopo averla rotta
   const L = world; state = 'inside'; L.foes = []; L.flood = null; const beats = L.movers.filter(m => m.kind === 'beat'); L.movers.forEach(m => { if (m.kind === 'crumble') m.kind = 'fermo'; }); L.g = L.g.map(r => r.map(c => c === '^' ? '.' : c));
   const lift = L.movers.find(m => m.kind === 'lift'); if (lift && liftOn) lift.on = true;
   const PK = ['x','y','w','h','vx','vy','onG','onL','face','coyote','jbuf','crouch','ride','stair','swing','swingCd','jumping','safe'];
@@ -94,16 +94,24 @@ function explore([id, sel, liftOn]) {
     await send('touchStart', [100, 320]); await sleep(20); await send('touchMove', [100, 285]); const up = await until(() => P.vy < -1 && !P.onL); await send('touchEnd'); ok(up, 'tocco: dito in su, salta'); await sleep(900);
     await send('touchStart', [180, 320]); await sleep(250); await send('touchStart', [180, 320], [40, 200]); const j2 = await until(() => P.vy < -1); await send('touchEnd', [180, 320]); await send('touchEnd'); ok(j2, 'tocco: un secondo dito fa saltare mentre si corre');
     // dentro: porte, pausa, scelta dei comandi
-    await q.evaluate(() => { save.done.f1 = 2; enterHub(); }); await sleep(120); const d = await q.evaluate(() => [world.doors[0].x - cam.x, world.doors[0].y - 20 - cam.y]); await tap(...d); ok(await until(() => world.id === 'androne'), 'tocco: la porta toccata si apre');
+    // (la prima porta è mezza fuori schermo: si tocca la parte visibile)
+    await q.evaluate(() => { save.done.f1 = 2; enterHub(); }); await sleep(120); const d = await q.evaluate(() => [Math.max(5, world.doors[0].x - cam.x), world.doors[0].y - 20 - cam.y]); await tap(...d); ok(await until(() => world.id === 'androne'), 'tocco: la porta toccata si apre');
     await tap(100, 12); ok(await q.evaluate(() => state) === 'pause', 'tocco: pausa dalla barra in alto'); await tap(100, 258); ok(await q.evaluate(() => state === 'pause' && padOn && JSON.parse(localStorage.getItem('wb.settings.v1')).pad), 'tocco: dalla pausa si torna al joypad'); await tap(100, 130);
-    const xa = await q.evaluate(() => P.x); await send('touchStart', [81, 323]); await sleep(400); await send('touchEnd'); ok(await q.evaluate(() => P.x) > xa + 8, 'joypad: funziona ancora'); await tap(100, 12); await tap(100, 258); ok(!(await q.evaluate(() => padOn)), 'tocco: di nuovo tocco diretto'); await tap(100, 168); ok(await q.evaluate(() => state + world.id) === 'insidescala', 'tocco: torna alla scala');
+    const xa = await q.evaluate(() => P.x); await send('touchStart', [81, 323]); await sleep(400); await send('touchEnd'); ok(await q.evaluate(() => P.x) > xa + 8, 'joypad: funziona ancora'); await tap(100, 12); await tap(100, 258); ok(!(await q.evaluate(() => padOn)), 'tocco: di nuovo tocco diretto'); await tap(100, 168); const fine = await q.evaluate(() => state + world.id); ok(fine === 'insidescala', 'tocco: torna alla scala ' + fine);
     // tutto il gioco a tocchi: cinque prospetti, porte, riparazioni, salvataggi e uscite
     const all = await q.evaluate(() => { for (const k in AU) if (typeof AU[k] === 'function') AU[k] = () => {}; const bad = [], u = update, step = () => { lives = 9; timer = 200; u(); }; update = () => {}; selDiff = 1; selChar = 0;
       for (let l = 0; l < 5; l++) { enterFacade(l); state = 'play'; step(); let n = 0; while (state === 'play' && n++ < 12000) { if (!goal) { const w = [...paints.filter(q => q.state !== 'painted'), ...wins.filter(q => !winDone(q))][n % 3 ? 0 : 1] || paints.find(q => q.state !== 'painted') || wins.find(q => !winDone(q)); tapAt(w.x + w.w / 2, w.y + w.h / 2); } step(); } if (state !== 'victory') bad.push('prospetto ' + (l + 1)); }
       for (const k in NEED) save.done[k] = 1; for (const k in BOSS_NAME) save.boss[k] = 1; const G = goTo;
       for (const s of ['androne', 'tetto']) { enterHub(); for (const d of world.doors.map(d => d.id)) { enterHub(s); step(); let hit = null; goTo = id => { hit = id; }; const o = world.doors.find(q => q.id === d); tapAt(o.x - cam.x, o.y - 20 - cam.y); for (let n = 0; n < 2500 && !hit && goal; n++) step(); step(); if (hit !== d) bad.push('porta ' + d); } } goTo = G;
+      // tutti i livelli due volte: senza facoltà e con il secondo salto, che non deve confondere la guida
+      for (const dj of [0, 1]) { save.fac = dj ? { genio: 1, ufficio: 1 } : {}; const b0 = bad.length;
       for (const id of INT) { enterLevel(id); world.foes = []; world.haz = []; if (world.flood) { world.flood.v = 0; world.flood.y = 99999; } step(); const all = [...world.fix, ...world.folk].sort((a, b) => a.px - b.px); const go = g => { goal = { n: 0, ...g }; mark = { x: 0, y: 0 }; for (let n = 0; n < 3000 && goal && state === 'inside'; n++) step(); };
-        for (let k = 0; k < 2; k++) for (const f of all) if (!refDone(f)) go({ x: f.px + 8, y: f.py, ref: f }); for (const f of all) if (!refDone(f)) bad.push(id + ' ' + (f.t || 'condomino') + '@' + f.x); go({ x: world.exit.x * T + 8, y: world.exit.y * T, door: world.exit }); step(); if (state !== 'idone') bad.push(id + ' uscita'); }
+        for (let k = 0; k < 2; k++) for (const f of all) if (!refDone(f)) go({ x: f.px + 8, y: f.py, ref: f }); for (const f of all) if (!refDone(f)) bad.push(id + ' ' + (f.t || 'condomino') + '@' + f.x); go({ x: world.exit.x * T + 8, y: world.exit.y * T, door: world.exit }); step(); if (state !== 'idone') bad.push(id + ' uscita');
+        // ingressi segreti: la crepa cede toccandola, e toccando la porta ci si entra
+        const sd = world.doors.find(q => q.secret); if (sd) { enterLevel(id); world.foes = []; world.haz = []; step();
+          if (world.weak) { const w = world.weak[world.weak.length - 1]; go({ x: (w[0] + 3) * T, y: sd.y }); hammerCount = 2; updateCam(world, P, true); tapAt(w[0] * T + 8 - cam.x, w[1] * T + 8 - cam.y); for (let n = 0; n < 200 && !world.weakOpen; n++) step(); if (!world.weakOpen) bad.push(id + ' crepa'); }
+          go({ x: sd.x, y: sd.y, door: sd }); step(); if (state !== 'idone' || detour !== sd.id) bad.push(id + ' porta segreta'); } }
+        for (let i = b0; i < bad.length; i++) if (dj) bad[i] += ' (col secondo salto)'; } save.fac = {};
       update = u; return bad; }); ok(!all.length, 'tocco: tutto il gioco si raggiunge toccando ' + all.join(', '));
     await m.close();
   };
@@ -208,13 +216,13 @@ function explore([id, sel, liftOn]) {
     for (const k in hz) ok(hz[k], 'pericolo: ' + k);
     ok(await p.evaluate(() => { let n = 0; for (let i = 0; i < 1300; i++) { if (!i) startTour(); update(); if (i % 20 === 0) render(); n += state === 'demo'; } return n > 1200 && state === 'title'; }), 'demo: visita ai livelli e ritorno al titolo');
     ok(await p.evaluate(() => { enterLevel('tetto'); world.foes = []; P.x = 40 * 16; P.y = 15 * 16 - P.h; lvT = 201; const x = P.x; for (let i = 0; i < 40; i++) update(); const v = P.x < x - 10; P.x = 29.5 * 16; P.y = 19 * 16; P.vy = 0; let top = 999; for (let i = 0; i < 90; i++) { update(); top = Math.min(top, P.y + P.h); } return v && top < 15 * 16; }), 'tetto: vento e panni');
-    // sblocchi: si gioca tutto seguendo solo ciò che è aperto
+    // sblocchi: si gioca tutto seguendo solo ciò che è aperto (gli uffici si aprono solo trovandone l'ingresso)
     const ub = await p.evaluate(() => { const keep = JSON.stringify(save), r = {}; save.done = {}; save.boss = {}; save.v = 2; const seq = []; r.inizio = openList().join() === 'f1';
-      for (let i = 0; i < 40; i++) { const n = nextOf(Object.keys(NEED)); if (!n) break; seq.push(n); save.done[n] = 1; while (pending(n)) save.boss[bossOf(n)] = 1; } r.tutto = seq.length === Object.keys(NEED).length; r.ordine = seq.indexOf('f5') > seq.indexOf('stagno') && seq.indexOf('f3') > seq.indexOf('musicista') && seq[seq.length - 1] === 'tetto';
+      for (let i = 0; i < 40; i++) { const n = nextOf(Object.keys(NEED)); if (!n) break; seq.push(n); save.done[n] = 1; while (pending(n)) save.boss[bossOf(n)] = 1; } r.tutto = seq.length === Object.keys(NEED).length - 2 && !seq.includes('ufficio') && !seq.includes('genio'); r.ordine = seq.indexOf('f5') > seq.indexOf('stagno') && seq.indexOf('f3') > seq.indexOf('musicista') && seq[seq.length - 1] === 'tetto';
       r.porte = (enterHub(), world.doors.filter(d => !['shop', 'map', 'facciata'].includes(d.id)).every(d => NEED[d.id])) && INT.every(k => world.doors.some(d => d.id === k)) && Object.keys(NEED).every(k => ROOMS.some(q => q.id === k));
       // vecchi salvataggi: nulla di già fatto si chiude, e si arriva sempre in fondo
       const old = ['androne', 'giardino', 'stagno', 'nonna', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'tetto']; r.vecchi = true;
-      for (let n = 0; n <= old.length; n++) for (const b of [0, 1]) { save.done = {}; save.boss = {}; delete save.v; old.slice(0, n).forEach(k => { save.done[k] = 2; if (b && BOSS_OF[k]) save.boss[BOSS_OF[k]] = 1; }); migrateSave(); if (!old.slice(0, n).every(isOpen)) r.vecchi = false; for (let i = 0; i < 40; i++) { const q = nextOf(Object.keys(NEED)); if (!q) break; save.done[q] = 1; while (pending(q)) save.boss[bossOf(q)] = 1; } if (Object.keys(NEED).some(pending)) r.vecchi = false; }
+      for (let n = 0; n <= old.length; n++) for (const b of [0, 1]) { save.done = {}; save.boss = {}; delete save.v; old.slice(0, n).forEach(k => { save.done[k] = 2; if (b && BOSS_OF[k]) save.boss[BOSS_OF[k]] = 1; }); migrateSave(); if (!old.slice(0, n).every(isOpen)) r.vecchi = false; for (let i = 0; i < 40; i++) { const q = nextOf(Object.keys(NEED)); if (!q) break; save.done[q] = 1; while (pending(q)) save.boss[bossOf(q)] = 1; } if (Object.keys(NEED).some(k => !FACS[k] && pending(k))) r.vecchi = false; }
       Object.keys(save).forEach(k => delete save[k]); Object.assign(save, JSON.parse(keep)); writeSave(); return r; });
     for (const k in ub) ok(ub[k], 'sblocchi: ' + k);
     // uffici: timbri in ordine, sportelli chiusi, crolli e ispezione
@@ -241,7 +249,7 @@ function explore([id, sel, liftOn]) {
         if (state === 'porta') { for (let n = 0; n < 200 && state === 'porta'; n++) { if (n % 20 === 0) render(); update(); } continue; }
         if (state === 'intro') { state = 'play'; wins.forEach(q => q.state = 'shuttered'); paints.forEach(q => q.state = 'painted'); checkWin(); render(); if (lives !== maxLives()) bad.push(w); go(); continue; }
         if (state !== 'inside') { bad.push(w); break; } if (lives < maxLives()) bad.push('vite ' + w); lives = 1; world.boss ? finishBoss(world) : finishLevel(world); render(); resT = 99; go(); }
-      r.ordine = seq.join() === 'f1,porta>,androne,b_portiere,giardino,stagno,b_siepe,porta<,f2,porta>,nonna,musicista,b_gatto,porta<,f3,porta>,allagato,scatoloni,b_idraulico,ufficio,porta<,f4,porta>,buio,lusso,b_ispettore,genio,porta<,f5,porta>,tetto,b_ammin,b_general' && state === 'finale' && !bad.length; if (!r.ordine) r.dettaglio = seq.join() + ' ' + bad.join();
+      r.ordine = seq.join() === 'f1,porta>,androne,b_portiere,giardino,stagno,b_siepe,porta<,f2,porta>,nonna,musicista,b_gatto,porta<,f3,porta>,allagato,scatoloni,b_idraulico,porta<,f4,porta>,buio,lusso,b_ispettore,porta<,f5,porta>,tetto,b_ammin,b_general' && state === 'finale' && !bad.length; if (!r.ordine) r.dettaglio = seq.join() + ' ' + bad.join();
       begin(); r.finito = state === 'map'; openMap(); mapSel = ROOMS.findIndex(q => q.id === 'androne'); goRoom(); finishLevel(world); resT = 99; const t = nextText(); go(); r.rigioca = where() === 'scala' && t.includes('SCALA') && !canStop();
       save.boss.b_general = 0; begin(); r.smascherato = where() === 'b_general'; save.storia = 0; begin(); r.storia = state === 'storia'; for (let n = 0; n < 900 && state === 'storia'; n++) { if (n % 15 === 0) render(); update(); } r.storia = r.storia && where() === 'b_general' && save.storia === 1;
       wipe({ done: { f1: 2, androne: 1 } }); begin(); r.bossInSospeso = where() === 'b_portiere';
@@ -274,6 +282,29 @@ function explore([id, sel, liftOn]) {
         r[id + ' ' + d] = err.slice(0, 4).join(' | '); }
       selDiff = 0; return r; });
     for (const k in sf) ok(!sf[k], 'soffitti ' + k + ' ' + sf[k]);
+    // sportelli dei poteri: ingressi segreti, facoltà, interruttore delle stanze
+    const sp = await p.evaluate(() => { const keep = JSON.stringify(save), r = {}, run = n => { for (let i = 0; i < n; i++) update(); }; clearKeys(); setPlayers(1); selDiff = 1; selChar = 0; roomsTall = false;
+      const fresh = () => { save.done = { f1: 2, androne: 2, giardino: 2, stagno: 2, f2: 2 }; save.boss = { b_portiere: 1, b_siepe: 1 }; save.trov = {}; save.fac = {}; save.v = 2; }; fresh();
+      r.chiuso = !isOpen('ufficio') && !isOpen('genio') && whyShut('ufficio').includes('NONNA') && whyShut('genio').includes('SCATOLONI'); save.boss.b_idraulico = 1; r.facciataLibera = isOpen('f4'); fresh();
+      const door = () => world.doors.find(d => d.secret), near = () => { const d = door(); P.x = d.x - 5; P.y = d.y - P.h; P.vx = P.vy = 0; P.onG = true; };
+      enterLevel('nonna'); world.foes = []; world.haz = []; onPath = true; run(3); r.nonScoperto = !world.foundNow; near(); run(2); r.scoperto = world.foundNow && save.trov.ufficio === 1 && isOpen('ufficio');
+      finishLevel(world); render(); r.riga = res.sec === 1 && nextText().includes('PORTA SEGRETA') && resExtra() === 13; resT = 99; afterResult(); r.deviazione = world.id === 'ufficio' && world.via === 1 && state === 'inside'; render();
+      pausePrev = 'inside'; state = 'pause'; render(); leaveInside(); r.dopo = world.id === 'musicista';
+      enterLevel('nonna'); world.foes = []; world.haz = []; r.senzaToccarla = (finishLevel(world), detour === null); enterLevel('nonna'); world.foes = []; world.haz = []; near(); run(2); tryAct(world, nearDoor(world), true); r.uscita = state === 'idone' && detour === 'ufficio' && save.done.nonna > 0;
+      resT = 99; afterResult(); world.fix.forEach(f => f.done = true); finishLevel(world); render(); r.facolta = res.fac === 'ufficio' && hasFac('ufficio') && resExtra() === 40; resT = 99; afterResult(); r.poi = world.id === 'musicista';
+      enterLevel('ufficio'); finishLevel(world); r.unaVolta = res.fac === null;
+      const tempo = () => { enterLevel('androne'); world.foes = []; const f = world.fix[0]; P.x = f.px + 3; P.y = f.py - P.h; P.onG = true; tryAct(world, null, true); return P.actMaxT; }, fuori = () => { enterFacade(0); state = 'play'; P.want = wins.find(w => winActionable(w)); tryAction(); return P.actMaxT; };
+      const a1 = tempo(), b1 = fuori(); save.fac = {}; const a0 = tempo(), b0 = fuori(); r.rapidoDentro = Math.abs(a1 - a0 * .7) <= 1 && a1 < a0; r.rapidoFuori = Math.abs(b1 - b0 * .7) <= 1 && b1 < b0; state = 'inside';
+      const salto = () => { enterLevel('androne'); world.foes = []; run(4); P.jbuf = 7; run(1); const su = P.vy < -2; run(16); const giu = P.vy; P.jbuf = 7; run(1); return [su, giu > -1, P.vy]; };
+      const s0 = salto(); save.fac = { genio: 1 }; const s1 = salto(); r.secondoSalto = s0[0] && s0[1] && s0[2] > -1 && s1[2] < -1.5 && P.air2 === 0; run(200); r.siRicarica = P.onG && P.air2 === 1; save.fac = {};
+      enterLevel('scatoloni'); world.foes = []; world.haz = []; r.murata = world.solid(51, 26) && isWeak(world, 51, 26) && !isWeak(world, 49, 26); P.x = 54 * 16; P.y = 27 * 16 - P.h; P.face = -1; P.onG = true; hammerCount = 1; run(2); tryAct(world, null, true); run(40); render();
+      r.crepa = world.weakOpen && !world.solid(51, 26) && !world.solid(50, 25); near(); run(2); r.genio = world.foundNow && save.trov.genio === 1;
+      save.done.genio = 1; delete save.done.ufficio; save.trov = {}; save.fac = {}; migrateOffices(); r.vecchi = hasFac('genio') && isOpen('genio') && !hasFac('ufficio') && !isOpen('ufficio');
+      enterLevel('musicista'); const basso = !!world.ceils; pausePrev = 'inside'; state = 'pause'; render(); toggleRooms(); r.alte = basso && roomsTall && !world.ceils && world.id === 'musicista' && state === 'inside' && save.alte === 1;
+      enterBoss('b_portiere'); run(30); render(); r.bossAlto = !world.ceil && camZ() === 1 && !world.solid(5, 8); pausePrev = 'inside'; state = 'pause'; toggleRooms(); r.bossBasso = !roomsTall && world.ceil === 192 && world.id === 'b_portiere' && !save.alte;
+      for (const t of [true, false]) { roomsTall = t; for (const id of ['nonna', 'scatoloni']) { enterLevel(id); const d = door(); if (world.solid(Math.floor(d.x / 16), d.y / 16 - 1) || !world.solid(Math.floor(d.x / 16), d.y / 16)) r['porta ' + id + (t ? ' alte' : ' basse')] = false; } }
+      roomsTall = false; Object.keys(save).forEach(k => delete save[k]); Object.assign(save, JSON.parse(keep)); writeSave(); selChar = 0; return r; });
+    for (const k in sp) ok(sp[k], 'sportelli: ' + k);
     // due giocatori
     const c2 = await p.evaluate(() => { const r = {}, run = n => { for (let i = 0; i < n; i++) update(); }; clearKeys(); selChar = 0; sel2 = 3; setPlayers(2); save.done = {}; enterHub(); enterLevel('androne'); world.foes = []; world.haz = [];
       r.partenza = heroes.length === 2 && P2.w === 10 && P2.ci === 3 && P === P1;

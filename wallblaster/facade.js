@@ -150,7 +150,9 @@ function updatePlayer(){if(P.stun>0){P.stun--;P.st='hit';return}
   if(kj('x')){if(!tryAction()&&hammerCount>0&&!P.crouch)throwHammer()}
   P.animT++;if(P.animT>5){P.animT=0;P.anim=(P.anim+1)%6}if(P.inv>0)P.inv--;if(P===P1&&blockMsgT>0)blockMsgT--}
 
-function tryAction(){const only=P.want;P.want=null;if(only&&!busyWith(only)&&!refDone(only)){const w=wins.includes(only),n=npcs.includes(only);P.actT=P.actMaxT=w?({broken:[55,30],framed:[45,25],glazed:[35,20]})[only.state][selChar===1?1:0]:n?only.rescueMax:selChar===0?30:50;P.actRef=only;w&&only.state!=='broken'?(only.state==='framed'?AU.glass():AU.shutter()):w||n?AU.hammer():AU.paint();return true}
+// PERMESSO DI COSTRUIRE (Ufficio tecnico): finestre e intonaco si riparano più in fretta
+function tryAction(){const ok=tryAction0();if(ok&&hasFac('ufficio')&&!npcs.includes(P.actRef))P.actT=P.actMaxT=Math.round(P.actT*.7);return ok}
+function tryAction0(){const only=P.want;P.want=null;if(only&&!busyWith(only)&&!refDone(only)){const w=wins.includes(only),n=npcs.includes(only);P.actT=P.actMaxT=w?({broken:[55,30],framed:[45,25],glazed:[35,20]})[only.state][selChar===1?1:0]:n?only.rescueMax:selChar===0?30:50;P.actRef=only;w&&only.state!=='broken'?(only.state==='framed'?AU.glass():AU.shutter()):w||n?AU.hammer():AU.paint();return true}
   const pcx=P.x+P.w/2,pcy=P.y+P.h/2;
   for(const w of wins)if(winActionable(w)&&!busyWith(w)&&Math.abs(pcx-(w.x+w.w/2))<30&&Math.abs(pcy-(w.y+w.h/2))<34){
     let t;

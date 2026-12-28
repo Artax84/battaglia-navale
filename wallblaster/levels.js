@@ -16,8 +16,11 @@ nonna(){const L=flat('nonna',80,24,110),G=21;
   L.foes.push({t:'rat',x:22,y:G,r:[18,26]},{t:'cat',x:38,y:13,r:[32,42]},{t:'rat',x:46,y:G,r:[37,49]});L.extra=[{t:'rat',x:64,y:G,r:[63,66]},{t:'pigeon',x:55,y:15,r:4}];
   L.row(17,10,12,13,15).row(15,20).row(13,24).row(11,30,31,36,37,38).row(20,28,29,36,37).row(17,51,52,59,60).row(15,76,77);L.pups.push({x:24.5,y:14,t:'arancina'},{x:34,y:18,t:'cannolo'});
   L.flags.push({x:25.5,y:G},{x:48,y:G},{x:64.5,y:G});L.exit={x:76.8,y:17,wall:1};
+  // la via alta: dal fondo della passerella al soppalco con la porta dell'Ufficio tecnico
+  L.box(47,12,3,1,'=').box(52,11,3,1,'=').box(57,10,4,1,'=').box(63,10,16,1).box(63,9,1,1);L.secret='ufficio';L.doors.push({x:74.5*T,y:10*T,id:'ufficio',n:'UFF. TECNICO',secret:1});
+  L.signs.push({x:40.6,y:13,s:'UFFICIO TECNICO:\nSEMPRE PIÙ IN ALTO'});L.row(10,48).row(9,53).row(8,58,59).row(8,66,67).pups.push({x:69.5,y:9,t:'arancina'});
   lamps(L,[6,14],[18,9],[31,7],[42,7],[41,16],[55,9],[66,11],[75,8]);
-  L.decor=[{t:'fridge',x:1.2,y:G},{t:'curtain',x:4.6,y:G},{t:'cabinet',x:10,y:19,w:6},{t:'picture',x:19,y:15},{t:'cabinet',x:36,y:G,w:5},{t:'stove',x:46,y:G},{t:'sofa',x:20,y:G,c:'#a07838'},{t:'curtain',x:38,y:13,c:'#5890a8'},{t:'picture',x:29,y:13},{t:'picture',x:63.6,y:G},{t:'shelfb',x:79-2.2,y:17},{t:'curtain',x:73.4,y:17}];
+  L.decor=[{t:'fridge',x:1.2,y:G},{t:'curtain',x:4.6,y:G},{t:'cabinet',x:10,y:19,w:6},{t:'picture',x:19,y:15},{t:'cabinet',x:36,y:G,w:5},{t:'stove',x:46,y:G},{t:'sofa',x:20,y:G,c:'#a07838'},{t:'curtain',x:38,y:13,c:'#5890a8'},{t:'picture',x:29,y:13},{t:'picture',x:63.6,y:G},{t:'shelfb',x:79-2.2,y:17},{t:'curtain',x:73.4,y:17},{t:'notice',x:71,y:10},{t:'shelfb',x:76.6,y:10}];
   return L},
 musicista(){const L=flat('musicista',88,24,120),G=21,B=(x,y,ph)=>L.movers.push({kind:'beat',x:x*T,y:y*T,y0:y*T,w:34,ph,dir:1,wait:BEAT});
   L.signs.push({x:4,y:G,s:'LE NOTE VOLANO ALTE:\nABBASSATI O SALTA'},{x:16,y:G,s:'SALTA A TEMPO:\nROSA, POI AZZURRO'});
@@ -52,6 +55,9 @@ scatoloni(){const L=flat('scatoloni',72,30,130),G=27,C=(x,y)=>L.movers.push({kin
   L.foes.push({t:'rat',x:26,y:21,r:[19,31]},{t:'rat',x:28,y:G,r:[22,40]},{t:'rat',x:58,y:G,r:[54,63]},{t:'bat',x:38,y:16,r:4},{t:'rat',x:45,y:19,r:[43,50]});L.extra=[{t:'rat',x:36,y:G,r:[22,41]},{t:'bat',x:57,y:18,r:5}];
   L.row(23,9).row(21,12,13).row(19,20,21,22,23).row(26,21,22,23,35,36,37,38).row(19,35).row(18,37).row(19,40).row(17,43,44,48).row(13,53).row(11,50).row(9,55,56,59).row(26,54,55,56);L.pups.push({x:40,y:26,t:'cannolo'},{x:51,y:16,t:'hammer'});
   L.flags.push({x:16,y:21},{x:43,y:19},{x:54,y:G});L.exit={x:68.4,y:G,wall:1};
+  // il vano nascosto nella montagna di scatoloni: una parete crepata e, dietro, la porta del Genio civile
+  L.box(44,23,6,4,'.').box(50,25,2,2,'.');L.weak=[[50,25],[51,25],[50,26],[51,26]];L.secret='genio';L.doors.push({x:46.5*T,y:G*T,id:'genio',n:'GENIO CIVILE',secret:1});
+  L.signs.push({x:52.3,y:G,s:'QUESTA PARETE SUONA\nVUOTA: CI VUOLE\nUN MARTELLO'});L.pups.push({x:58.5,y:26,t:'hammer'});L.lights.push({x:47,y:23.7});
   lamps(L,[6,19],[20,14],[27,24],[38,11],[47,12],[57,6],[61,20]);
   L.decor=[{t:'boxes',x:1.4,y:G},{t:'shelfb',x:5.6,y:G},{t:'boxes',x:35,y:G},{t:'bike',x:38,y:G},{t:'boxes',x:57,y:G},{t:'shelfb',x:66,y:G},{t:'boxes',x:24,y:21},{t:'picture',x:49,y:19}];
   return L},

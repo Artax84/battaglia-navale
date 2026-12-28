@@ -4,14 +4,14 @@
 // Tocca una cosa: ci va e la usa. Dito in su: salta. Dito in giù: si abbassa o scende.
 // Il joypad resta come scelta nel menu di pausa.
 // ============================================================
-let place='',finger=null,goal=null,jumpQ=0,jumpT=0,airDir=0,downT=0,actCd=0,links=null,markT=0,mark=null;
+let place='',finger=null,goal=null,jumpQ=0,jumpT=0,airDir=0,downT=0,actCd=0,links=null,markT=0,mark=null,autoJ=false,lateJ=0;
 const VK={l:'t_l',r:'t_r',u:'t_u',d:'t_d',j:'t_j',x:'t_x'};
 for(const n in VK)KEYS.solo[n].push(VK[n]);
 const me=()=>net.guest?P2:P1;
 const touchOn=()=>(state==='play'||state==='inside')&&!shared()&&!padUI();
 const toWorld=(x,y)=>{if(state!=='inside')return[x,y];const z=camZ();return[(x-zm.ax)/z+zm.ax+cam.x,(y-zm.ay)/z+zm.ay+cam.y]};
 const mid=h=>h.x+h.w/2,foot=h=>h.y+h.h;
-function resetTouch(){finger=goal=null;jumpQ=jumpT=airDir=downT=actCd=0;for(const n in VK)key[VK[n]]=false}
+function resetTouch(){finger=goal=null;jumpQ=jumpT=airDir=downT=actCd=lateJ=0;autoJ=false;for(const n in VK)key[VK[n]]=false}
 function togglePad(){padOn=!padOn;resetTouch();saveSet();AU.sel()}
 resetTouch(); // registra i tasti virtuali
 addEventListener('mousemove',e=>{const p=canvasXY(e);fingerMove('mouse',p.x,p.y)});addEventListener('mouseup',()=>fingerUp('mouse'));
@@ -24,7 +24,7 @@ function fingerMove(id,x,y){const f=finger;if(!f||f.id!==id)return;f.x=x;f.y=y;i
   if(dy<0){f.sw=1;askJump(Math.abs(dx)>9?Math.sign(dx):0)}else{f.sw=2;goal=null;downT=8;const h=me();if(h.onG&&!h.onL&&state==='inside')jumpQ=6}}
 function fingerUp(id){const f=finger;if(!f||f.id!==id)return;finger=null;if(f.sw)return;
   if(frame-f.t<16&&Math.hypot(f.x-f.x0,f.y-f.y0)<12)tapAt(f.x,f.y);else goal=null}
-function askJump(d){jumpQ=6;jumpT=16;const h=me();airDir=d||(key.t_l?-1:key.t_r?1:0);if(d&&goal&&!goal.hold)goal=null;h.jumpF=frame}
+function askJump(d){autoJ=false;jumpQ=6;jumpT=16;const h=me();airDir=d||(key.t_l?-1:key.t_r?1:0);if(d&&goal&&!goal.hold)goal=null;h.jumpF=frame}
 
 // ---------- TOCCO: cosa c'è lì? ----------
 function tapAt(sx,sy){const h=me(),[x,y]=toWorld(sx,sy);if(h.swing){askJump(Math.sign(x-mid(h)));return}
@@ -33,6 +33,8 @@ function tapAt(sx,sy){const h=me(),[x,y]=toWorld(sx,sy);if(h.swing){askJump(Math
   // toccare il boss (o un fiore aperto della siepe) tira un martello, se ce n'è uno
   const B=state==='inside'&&world.boss;if(B&&hammerCount>0&&!B.gone&&!B.vuln&&B.st!=='dead'){const s=B.k==='b_siepe',X=s?12.5*T:B.x,Y=s?FY-[20,62,104][Math.max(0,B.fl)]:B.y-B.h/2;
     if(s?B.fl>=0&&Math.abs(x-X)<20&&Math.abs(y-Y)<20:Math.abs(x-X)<B.w/2+8&&Math.abs(y-Y)<B.h/2+8){goal={thr:1,x:X,y:foot(h)};return}}
+  // toccare la parete crepata tira un martello
+  const wk=state==='inside'&&hammerCount>0&&world.weak&&!world.weakOpen&&world.weak.find(w=>Math.abs(x-w[0]*T-8)<14&&Math.abs(y-w[1]*T-8)<14);if(wk&&Math.abs(wk[1]*T+8-h.y-h.h/2)<30){goal={thr:1,x:wk[0]*T+8,y:foot(h)};return}
   if(Math.abs(x-mid(h))<9&&y>h.y-8&&y<foot(h)+5){goal=null;actCd=0;kq.t_x=true;return} // tocca il personaggio: azione
   let r=null;
   if(state==='play'){const n=npcs.find(n=>n.state==='trapped'&&x>n.x-6&&x<n.x+18&&y>n.y-6&&y<n.y+26)||paints.find(p=>p.state==='damaged'&&x>p.x-2&&x<p.x+p.w+2&&y>p.y-5&&y<p.y+p.h+6)||wins.find(w=>winActionable(w)&&x>w.x-5&&x<w.x+w.w+5&&y>w.y-5&&y<w.y+w.h+4);
@@ -69,7 +71,7 @@ function pilot(){const on=touchOn();if(!on){if(finger||goal||key.t_l||key.t_r||k
   if(f&&!f.sw&&(frame-f.t>=8||Math.abs(f.x-f.x0)>9))goal={hold:1};
   if(f&&f.sw===1&&frame-f.at>10)goal={hold:1,flat:1};
   const go=d=>{if(d>0)o.r=1;else if(d<0)o.l=1};
-  const walk=d=>{if(!d)return true;if(!fac&&h.onG&&!h.onL){const a=ahead(L,h,d);if(a==='ferma')return false;if(a==='salta'&&frame-(h.jumpF||0)>14){jumpQ=4;jumpT=16;airDir=d;h.jumpF=frame}}go(d);return true};
+  const walk=d=>{if(!d)return true;if(!fac&&h.onG&&!h.onL){const a=ahead(L,h,d);if(a==='ferma')return false;if(a==='salta'&&frame-(h.jumpF||0)>14){autoJ=true;jumpQ=4;jumpT=16;airDir=d;h.jumpF=frame}}go(d);return true};
   if(h.stun<=0&&h.actT<=0){
     if(goal&&goal.hold&&!f)goal=null;
     if(goal&&goal.hold)holdTo(h,L,fac,o,walk,go);
@@ -78,7 +80,10 @@ function pilot(){const on=touchOn();if(!on){if(finger||goal||key.t_l||key.t_r||k
     else if(airDir&&!h.onG&&!h.swing)go(airDir)}
   if(h.onG&&frame-(h.jumpF||0)>6)airDir=0;
   if(downT>0){downT--;o.d=1;o.u=o.l=o.r=0}else if(f&&f.sw===2)o.d=1;
-  if(jumpQ>0){jumpQ--;if(hitStop<=0&&h.stun<=0&&h.actT<=0){kq.t_j=true;jumpQ=0}}
+  // I salti decisi dalla guida partono solo da terra: col NULLA OSTA un salto chiesto in aria aspetta l'atterraggio,
+  // come ha sempre fatto, invece di consumare il secondo salto e cambiare traiettoria
+  if(jumpQ>0){jumpQ--;if(hitStop<=0&&h.stun<=0&&h.actT<=0){if(autoJ&&hasFac('genio')&&!canHop(h))lateJ=7;else kq.t_j=true;jumpQ=0}}
+  if(lateJ>0){lateJ--;if(canHop(h)){kq.t_j=true;lateJ=0}}
   if(jumpT>0)jumpT--;
   for(const n of'lrud')key[VK[n]]=!!o[n];key.t_j=jumpT>0}
 function act(){if(actCd<=0&&hitStop<=0){kq.t_x=true;actCd=10}}
@@ -137,7 +142,7 @@ function route(L,sx,sy,gx,gy){const free=(x,y)=>!L.solid(x,y)&&!wet(L,x,y),still
       if(!L.solid(x,y-2)&&!L.solid(x,y-3))for(let k=2;k<=4;k++){let ok=true;for(let i=1;i<=k;i++)if(L.solid(x+e*i,y-2)||L.solid(x+e*i,y-1)&&i<k)ok=false;if(!ok)break;for(const u of k<4?[-2,-1,0,1,2]:[0,1,2])if(st(x+e*k,y+u))add(c,x+e*k,y+u,a,k===2?5:k*3,'salta')}}}
   let e=from.get(id(...best)),f=null;while(e){f=e;e=from.get(id(e.x0,e.y0))}return{e:f,d:bd,best}}
 function navInside(h,L,o,walk,go){const g=goal;if(g.ref&&refDone(g.ref)){goal=null;return}
-  if(h.swing){const e=g.e,s=L.swings.reduce((a,b)=>Math.abs(tip(a)[0]-mid(h))<Math.abs(tip(b)[0]-mid(h))?a:b),D=Math.sign((e?e.x*T+8:g.x)-s.x);if(Math.sin(s.a)*D>.3&&Math.cos(s.a)*D>.1&&frame-(h.jumpF||0)>10){go(D);askJump2(D)}return}
+  if(h.swing){const e=g.e,s=L.swings.reduce((a,b)=>Math.abs(tip(a)[0]-mid(h))<Math.abs(tip(b)[0]-mid(h))?a:b),D=Math.sign((e?e.x*T+8:g.x)-s.x)||Math.sign(g.x-s.x)||h.face;if(Math.sin(s.a)*D>.3&&Math.cos(s.a)*D>.1&&frame-(h.jumpF||0)>10){go(D);askJump2(D)}return}
   const dy=g.y-foot(h),dx=g.x-mid(h);if(!moved(h,g))return;
   const e=g.e;if(onStair(L,h)){if(e&&e.t.startsWith('scale'))o[e.t==='scale su'?'u':'d']=1;else o[dy<0?'u':'d']=1;return}
   if(h.onG&&!h.onL&&Math.abs(dy)<=16){const reach=g.ref?(g.ref.px===undefined?6:8):g.door?6:4;if(Math.abs(dx)<=reach){if(g.ref)act();else{if(g.door)kq.t_u=true;goal=null}return}}
@@ -160,8 +165,9 @@ function navInside(h,L,o,walk,go){const g=goal;if(g.ref&&refDone(g.ref)){goal=nu
   if(m.t==='salta'&&D){const far=Math.abs(m.x-m.x0)>1,pos=-C*D;if(g.back>0){g.back--;if(ahead(L,h,-D)==='ok'){go(-D);return}g.back=0}
     if(Math.abs(m.x-m.x0)>2&&Math.abs(h.vx)<.9&&pos>-6&&!m.bk&&ahead(L,h,-D)==='ok'){m.bk=1;g.back=14;g.t0=frame;go(-D);return}if(far?pos>(Math.abs(m.x-m.x0)>2?6:1)||(pos>-4&&!holds(L,Math.floor((mid(h)+D*2)/T),y+1)&&!plank(L,mid(h)+D*2,foot(h))):pos>-6&&pos<7){go(D);m.go=frame;m.done=1;askJump2(D)}else go(far?D:C);return}
   if(Math.abs(C)>2.5){go(C);return}
-  if(m.t==='su'||m.t==='giu')o[m.t==='su'?'u':'d']=1;else if(m.t==='lascia'){downT=4;jumpQ=3;m.go=frame}else{o.u=m.t==='afferra'?1:0;m.go=frame;m.done=1;askJump2(0)}}
-function askJump2(d){jumpQ=4;jumpT=16;airDir=d;me().jumpF=frame}
+  if(m.t==='su'||m.t==='giu')o[m.t==='su'?'u':'d']=1;else if(m.t==='lascia'){autoJ=true;downT=4;jumpQ=3;m.go=frame}else{o.u=m.t==='afferra'?1:0;m.go=frame;m.done=1;askJump2(0)}}
+const canHop=h=>h.onG||h.coyote>0||h.onL||!!h.swing||!!h.stair||!!h.ride;
+function askJump2(d){autoJ=true;jumpQ=4;jumpT=16;airDir=d;me().jumpF=frame}
 
 // ---------- DISEGNO ----------
 function drawTouchMark(){if(!(isMobile||finger||goal)||!(state==='play'||state==='inside'))return;const px=state==='inside'?[125,world.hub?2:14]:[117,3];

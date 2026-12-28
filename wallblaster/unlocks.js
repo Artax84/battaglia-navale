@@ -6,13 +6,14 @@ const NEED={f1:[],androne:['f1'],
   giardino:['b_portiere'],stagno:['giardino'],
   f2:['b_portiere'],nonna:['f2'],musicista:['nonna'],
   f3:['b_gatto'],allagato:['f3'],scatoloni:['allagato'],
-  ufficio:['b_idraulico'],f4:['ufficio'],buio:['f4'],lusso:['buio'],
-  genio:['b_ispettore'],f5:['genio','b_siepe'],tetto:['f5']};
+  f4:['b_idraulico'],buio:['f4'],lusso:['buio'],
+  f5:['b_ispettore','b_siepe'],tetto:['f5'],
+  ufficio:[],genio:[]}; // gli uffici non sbarrano la strada: si aprono trovandone l'ingresso segreto
 const FAC=['f1','f2','f3','f4','f5'],INT=Object.keys(NEED).filter(k=>!FAC.includes(k));
 FAC.forEach((k,i)=>LV_NAMES[k]=LVLS[i].name);
 const has=k=>k.startsWith('b_')?save.boss[k]:save.done[k];
-function isOpen(id){return!NEED[id]||!!save.done[id]||NEED[id].every(has)}
-function whyShut(id){const k=(NEED[id]||[]).find(k=>!has(k));return!k?'':k.startsWith('b_')?'BATTI: '+BOSS_NAME[k]:FAC.includes(k)?'RIPARA DA FUORI:\n'+PIANI[FAC.indexOf(k)]:'FINISCI:\n'+LV_NAMES[k]}
+function isOpen(id){if(FACS[id])return foundOffice(id)||!!save.done[id];return!NEED[id]||!!save.done[id]||NEED[id].every(has)}
+function whyShut(id){if(FACS[id])return'CERCA L\'INGRESSO:\n'+FACS[id].dove;const k=(NEED[id]||[]).find(k=>!has(k));return!k?'':k.startsWith('b_')?'BATTI: '+BOSS_NAME[k]:FAC.includes(k)?'RIPARA DA FUORI:\n'+PIANI[FAC.indexOf(k)]:'FINISCI:\n'+LV_NAMES[k]}
 const pending=id=>!save.done[id]||!!(BOSS_OF[id]&&!save.boss[bossOf(id)]);
 const nextOf=list=>list.find(id=>isOpen(id)&&pending(id));
 const openList=()=>Object.keys(NEED).filter(isOpen);
@@ -33,10 +34,13 @@ function facStars(){const pct=timer/Math.floor(LVLS[curLvl].time*DIFF[selDiff].t
 function facadeDone(){if(isDemo)return;const id=FAC[curLvl],n=facStars();facPrize=n*(selDiff===2?8:5);save.done[id]=Math.max(n,save.done[id]||0);if(selDiff===2)save.hard[id]=Math.max(n,save.hard[id]||0);save.coins+=facPrize;writeSave()}
 
 // ---------- PERCORSO: fuori si ripara un piano, poi si entra; dopo il boss si torna fuori ----------
-const PATH=['f1','androne','giardino','stagno','f2','nonna','musicista','f3','allagato','scatoloni','ufficio','f4','buio','lusso','genio','f5','tetto'];
+const PATH=['f1','androne','giardino','stagno','f2','nonna','musicista','f3','allagato','scatoloni','f4','buio','lusso','f5','tetto'];
 const PIANI=['PIANO TERRA','1° PIANO','2° PIANO','3° PIANO','SOTTOTETTO'];
 // Vero se la tappa in corso era ancora da fare: alla fine si va avanti invece di tornare alla scala
 let onPath=false;
+// Ufficio a cui porta la porta segreta appena trovata: viene prima della tappa successiva
+let detour=null;
+function takeDetour(){if(!detour)return false;const d=detour;startStep(d);world.via=1;return true}
 const nextAfter=id=>nextOf(PATH.slice(PATH.indexOf(id)+1))||nextOf(PATH);
 const stepName=id=>FAC.includes(id)?PIANI[FAC.indexOf(id)]:save.done[id]&&pending(id)?BOSS_NAME[bossOf(id)]:LV_NAMES[id];
 const hereId=()=>state==='victory'?FAC[curLvl]:world.boss?world.from:world.id;
@@ -45,9 +49,9 @@ function startStep(id){known=openList();lives=maxLives();hammerCount=startHammer
 function goNext(){const n=state==='select'?nextOf(PATH):nextAfter(hereId());if(state==='select'&&!save.storia){openStory();return}if(!n){enterHub();openMap();return}
   const out=FAC.includes(n);if(state==='victory'&&!out)openPorta(n,false);else if(state==='idone'&&out)openPorta(n,true);else startStep(n)}
 // Che cosa succede dopo un risultato, detto al giocatore
-function nextText(){if(world&&state==='idone'&&world.id==='b_general')return'SIETE LIBERI!';if(world&&state==='idone'&&NEXT_BOSS[world.id])return'GLI CADE LA MASCHERA...';if(bossWaits())return'TI ASPETTA IL BOSS!';const n=onPath&&nextAfter(hereId());if(!n)return'SI TORNA ALLA SCALA';return(FAC.includes(n)?(state==='victory'?'SI SALE: ':'SI TORNA FUORI: '):state==='victory'?'SI ENTRA: ':'AVANTI: ')+stepName(n)}
+function nextText(){if(detour&&state==='idone')return'PORTA SEGRETA: '+LV_NAMES[detour];if(world&&state==='idone'&&world.id==='b_general')return'SIETE LIBERI!';if(world&&state==='idone'&&NEXT_BOSS[world.id])return'GLI CADE LA MASCHERA...';if(bossWaits())return'TI ASPETTA IL BOSS!';const n=onPath&&nextAfter(hereId());if(!n)return'SI TORNA ALLA SCALA';return(FAC.includes(n)?(state==='victory'?'SI SALE: ':'SI TORNA FUORI: '):state==='victory'?'SI ENTRA: ':'AVANTI: ')+stepName(n)}
 const canStop=()=>onPath&&!(state==='idone'&&(world.id==='b_general'||NEXT_BOSS[world.id]||bossWaits()));
-const stopY=()=>state==='victory'?284:252;
+const stopY=()=>state==='victory'?284:252+resExtra();
 function drawStop(){if(canStop()&&!net.guest)button(isMobile?'SCALA E NEGOZIO':'Q: SCALA E NEGOZIO',W/2-60,stopY(),120,'#405898')}
 const stopHit=(x,y)=>canStop()&&hitRect(x,y,W/2-60,stopY()-4,120,26);
 function stopHere(){if(!canStop())return;const id=hereId();saveHi();enterHub(FAC.includes(id)?'facciata':id)}

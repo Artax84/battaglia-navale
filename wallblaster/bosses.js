@@ -13,9 +13,10 @@ SONGS.boss=[[165,165,330,165,311,165,294,165,262,277,294,277,247,196,220,247],12
 STYLE.assemblea={w:['#a8b0a0','#788074'],f:['#c8c0b0','#686058','#989080'],s:['#787078','#706870'],p:'righe',k:'legno',amb:'#b0acb8'};
 function arena(id,theme,from){const L=new GameMap(id,BOSS_NAME[id],theme,AW,23);L.from=from;L.dmg=.4;
   L.box(0,20,AW,3).box(0,0,1,23).box(AW-1,0,1,23);// al chiuso: soffitto ad altezza d'uomo e, sopra, due piani in sezione coi condòmini che guardano
-  if(theme!=='giardino'&&theme!=='tetto'){L.ceil=12*T;L.box(0,0,AW,1).box(0,5,AW,1).box(0,11,AW,1).box(9,6,1,5);L.lights=[{x:4,y:12.8},{x:13,y:12.8},{x:5.4,y:6.7},{x:13.6,y:6.7},{x:5,y:1.6},{x:12.6,y:1.6}];
+  if(roomsTall&&theme!=='giardino'&&theme!=='tetto'){L.box(0,0,AW,3);L.lights=[{x:4,y:9},{x:13,y:9}]}
+  else if(theme!=='giardino'&&theme!=='tetto'){L.ceil=12*T;L.box(0,0,AW,1).box(0,5,AW,1).box(0,11,AW,1).box(9,6,1,5);L.lights=[{x:4,y:12.8},{x:13,y:12.8},{x:5.4,y:6.7,dim:1},{x:13.6,y:6.7,dim:1},{x:5,y:1.6,dim:1},{x:12.6,y:1.6,dim:1}];
     L.rooms=[[1,6,8,5,'#e0b890','#c08868'],[10,6,7,5,'#a8c0d0','#7890a8'],[1,1,16,4,'#d0c890','#a89860']];
-    if(id==='b_ammin'){L.ceil=9*T;L.box(1,1,AW-2,11,'.').box(0,8,AW,1).box(9,1,1,7);L.lights=[{x:4,y:9.8},{x:13,y:9.8},{x:5.4,y:3},{x:13.6,y:3}];L.rooms=[[1,1,8,7,'#e0b890','#c08868'],[10,1,7,7,'#a8c0d0','#7890a8']]} // la scrivania volante vuole spazio
+    if(id==='b_ammin'){L.ceil=9*T;L.box(1,1,AW-2,11,'.').box(0,8,AW,1).box(9,1,1,7);L.lights=[{x:4,y:9.8},{x:13,y:9.8},{x:5.4,y:3,dim:1},{x:13.6,y:3,dim:1}];L.rooms=[[1,1,8,7,'#e0b890','#c08868'],[10,1,7,7,'#a8c0d0','#7890a8']]} // la scrivania volante vuole spazio
     L.upst=[{x:6.9,y:11,k:0},{x:11.6,y:11,k:3},{x:14.9,y:11,k:1},{x:8.6,y:5,k:2}];if(id==='b_ammin'){L.upst.pop();L.upst.forEach(u=>u.y=8)}}
   L.start=[2,20];return L}
 Object.assign(LEVELS,{
@@ -72,6 +73,8 @@ function upstairsDecor(L){if(!L.rooms)return;const v=L.id.length%3,a=[['stove',2
   L.decor=[...L.decor,{t:a[0],x:a[1],y:11,c:'#5878a0'},{t:'picture',x:5.4,y:11},{t:'curtain',x:12.2,y:11,c:'#c8a048'},{t:b[0],x:b[1],y:11},{t:'bed',x:2.2,y:5,c:'#a05878'},{t:'sofa',x:10.4,y:5,c:'#588858'}]}
 // Ciò che cade si vede solo dal soffitto in giù: prima c'è l'avviso a terra
 const aboveCeil=(L,o)=>!!L.ceil&&o.y<L.ceil+6;
+// ...e dal punto del soffitto da cui sbucherà scendono polvere e calcinacci
+function ceilDust(L,x){if(!L.ceil)return;cx.fillStyle='#30202c';cx.fillRect(x-5,L.ceil,10,2);cx.fillRect(x-1,L.ceil+2,3,2);cx.fillStyle='#e8dcc8';for(let i=0;i<4;i++){const k=(frame*2+i*11)%34;cx.globalAlpha=1-k/34;cx.fillRect(x-5+i*3,L.ceil+3+k,i&1?1:2,i&1?2:1)}cx.globalAlpha=1}
 function groundSlam(x){sparkType(x,FY,'#e8dcc8',8,'dust');doShake(3);AU.stomp()}
 
 const BRAIN={
@@ -164,7 +167,7 @@ function launchStamp(s){s.st='fly';s.y-=8;s.rot=0;AU.hammer();hitStop=3;sparkTyp
 function bossAct(L){const b=L.boss;if(!b)return false;const s=b.stamps.find(s=>s.st==='stuck'&&Math.abs(s.x-P.x-5)<28&&Math.abs(P.y+P.h-FY)<20);if(!s)return false;P.actT=10;P.actMaxT=10;P.actRef=null;P.face=s.x>P.x?1:-1;launchStamp(s);return true}
 function bossFix(L){const b=L.boss;if(!b||b.k!=='b_idraulico')return;b.inv=0;bSay(b,'MA ERA QUASI ROTTO!',70);const g=b.gone;b.gone=false;if(g)b.x=P.x<AW*T/2?15*T:3*T;bossHit(b);if(b.st!=='dead'&&g)b.gone=true}
 function finishBoss(L){const prize=[20,30,60][selDiff];lvCoins+=prize;score+=2000;save.boss[L.id]=Math.max(save.boss[L.id]||0,selDiff+1);save.coins+=lvCoins;writeSave();res={boss:true,prize:lvCoins};saveHi();state='idone';resT=0;AU.win()}
-function afterResult(){if(world.id==='b_general'){startFinale();return}if(NEXT_BOSS[world.id]){enterBoss(NEXT_BOSS[world.id]);return}const k=bossOf(world.id);if(!world.boss&&k&&!save.boss[k])enterBoss(k);else if(onPath)goNext();else enterHub(world.from||world.id)}
+function afterResult(){if(takeDetour())return;if(world.id==='b_general'){startFinale();return}if(NEXT_BOSS[world.id]){enterBoss(NEXT_BOSS[world.id]);return}const k=bossOf(world.id);if(!world.boss&&k&&!save.boss[k])enterBoss(k);else if(onPath)goNext();else enterHub(world.from||world.id)}
 function enterBoss(k){lives=maxLives();hammerCount=Math.max(hammerCount,startHammers());enterLevel(k)}
 // Livello finito ma boss ancora in piedi: la porta porta da lui
 function enterRoom(id){const k=bossOf(id);if(k&&save.done[id]&&!save.boss[k])enterBoss(k);else enterLevel(id)}
@@ -191,9 +194,9 @@ function drawBoss(L){const b=L.boss,tc=bossTint(b),tn=c=>tc?tinted(c,tc):c,B=(x,
       if(b.k==='b_ispettore'){B(b.x+b.d*8-4,b.y-22,9,11,'#a06838');B(b.x+b.d*8-3,b.y-20,7,8,'#fff')}}
     if(b.st==='tired'||b.st==='dizzy'||b.st==='grab')for(let i=0;i<4;i++){const a=frame*.12+i*1.57;ptxt('*',b.x-2+Math.cos(a)*15,b.y-b.h-8+Math.sin(a)*4,'#f8d848')}
     cx.restore()}
-  for(const s of b.stamps){const X=s.x,Y=s.y;if(s.st==='warn'||(s.st==='fall'&&aboveCeil(L,s))){if(frame%8<5){cx.globalAlpha=.5;B(X-16,FY-3,32,3,'#e03030');cx.globalAlpha=1;ptxt('!',X-2,FY-16,'#f84028')}continue}cx.save();cx.translate(X,Y-17);if(s.rot)cx.rotate(s.rot);B(-5,-19,10,20,'#5c3420');B(-4,-18,4,18,'#b87848');cx.fillStyle='#b87848';cx.beginPath();cx.arc(0,-18,7,0,7);cx.fill();B(-16,1,32,11,'#5c3420');B(-15,2,30,5,'#c88850');B(-16,12,32,5,'#c02030');cx.restore();if(s.st==='stuck')say((padUI()?'B':isMobile?'TOCCA':shared()?'X/G':'X')+': RISPEDISCI',X,Y-40)}
+  for(const s of b.stamps){const X=s.x,Y=s.y;if(s.st==='warn'||(s.st==='fall'&&aboveCeil(L,s))){ceilDust(L,X);if(frame%8<5){cx.globalAlpha=.5;B(X-16,FY-3,32,3,'#e03030');cx.globalAlpha=1;ptxt('!',X-2,FY-16,'#f84028')}continue}cx.save();cx.translate(X,Y-17);if(s.rot)cx.rotate(s.rot);B(-5,-19,10,20,'#5c3420');B(-4,-18,4,18,'#b87848');cx.fillStyle='#b87848';cx.beginPath();cx.arc(0,-18,7,0,7);cx.fill();B(-16,1,32,11,'#5c3420');B(-15,2,30,5,'#c88850');B(-16,12,32,5,'#c02030');cx.restore();if(s.st==='stuck')say((padUI()?'B':isMobile?'TOCCA':shared()?'X/G':'X')+': RISPEDISCI',X,Y-40)}
   for(const it of b.items){const y=it.y+Math.sin(frame*.1+it.x)*2;B(it.x-7,y-9,14,17,'#140c1c');B(it.x-6,y-8,12,15,frame%30<15?'#fffbe0':'#ffe890');B(it.x-4,y-5,8,1.5,'#806850');B(it.x-4,y-2,8,1,'#a89878');B(it.x-1,y+1,5,4,'#30a850')}
-  for(const s of b.shots){if(s.delay>0||aboveCeil(L,s)){if(frame%8<5){B(s.x-7,FY-2,14,2,'#f84028');ptxt('!',s.x-2,FY-14,'#f84028')}continue}cx.save();cx.translate(Math.round(s.x*2)/2,Math.round(s.y*2)/2);
+  for(const s of b.shots){if(s.delay>0||aboveCeil(L,s)){ceilDust(L,s.x);if(frame%8<5){B(s.x-7,FY-2,14,2,'#f84028');ptxt('!',s.x-2,FY-14,'#f84028')}continue}cx.save();cx.translate(Math.round(s.x*2)/2,Math.round(s.y*2)/2);
     switch(s.k){case'keys':cx.rotate(s.n*.25);cx.strokeStyle='#f0c840';cx.lineWidth=1.5;cx.beginPath();cx.arc(0,-3,3.5,0,7);cx.stroke();for(const a of[-3,0,3]){B(a-1,0,2,7,a?'#c0c8d0':'#f0c840');B(a,5,2.5,1.5,a?'#c0c8d0':'#f0c840')}break;
       case'thorn':cx.rotate(Math.atan2(s.vy,s.vx));B(-6,-1.5,12,3,'#8c5838');B(3,-1,5,2,'#fff0d0');break;
       case'vase':B(-6,-7,12,14,'#5c2c18');B(-5,-6,10,12,'#d07c48');B(-7,-8,14,3,'#e89860');B(-3,-13,2,6,'#48983c');B(1,-15,2,8,'#68b848');B(0,-17,4,4,'#f8d040');break;

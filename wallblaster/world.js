@@ -41,7 +41,7 @@ function camTarget(L,h){const vh=viewH(),mw=L.w*T,mh=L.h*T;
   const B=L.boss&&!L.boss.gone&&L.boss;if(B){const c=h.x+h.w/2,lo=shared()?Math.max(P1.x,P2.x)+22-W:c-W+26,hi=shared()?Math.min(P1.x,P2.x)-12:c-26,x=lo>hi?c-W/2:Math.max(lo,Math.min(hi,(c+B.x)/2-W/2));return[Math.max(0,Math.min(mw-W,x)),Math.max(0,Math.min(mh-vh,h.y+h.h-vh*.62))]} // coi boss si inquadrano entrambi
   const tx=mw<=W?(mw-W)/2:Math.max(0,Math.min(mw-W,h.x+h.w/2-W/2+h.face*18)),ty=mh<=vh?mh-vh:Math.max(0,Math.min(mh-vh,h.y+h.h-vh*.62));return[tx,ty]}
 // Contro i boss l'inquadratura si stringe quando si è vicini e si riapre quando ci si allontana
-const zm={z:1,ax:100,ay:300};const camZ=()=>world&&world.boss&&state!=='play'?zm.z:1;
+const zm={z:1,ax:100,ay:300};const camZ=()=>world&&world.boss&&state!=='play'&&!roomsTall?zm.z:1;
 function updateZoom(L,h,snap){const b=L.boss;if(!b||snap){zm.z=1;zm.ax=W/2;zm.ay=viewH()-40;if(!b)return}
   const xs=(shared()?heroes:[h]).map(q=>q.x+q.w/2),on=!b.gone;if(on)xs.push(b.k==='b_siepe'?12.4*T:b.x);const lo=Math.min(...xs),hi=Math.max(...xs),t=on&&state==='inside'?Math.max(1,Math.min(1.25,W/(hi-lo+90))):1;
   zm.z+=(t-zm.z)*.035;if(Math.abs(zm.z-1)<.004)zm.z=1;zm.ax+=(Math.max(0,Math.min(W,(lo+hi)/2-cam.x))-zm.ax)*.08;zm.ay=L.h*T-3*T-cam.y+6}
@@ -140,7 +140,7 @@ function paintSolids(L,g,rnd){const sy=STYLE[L.theme],st=sy.s||['#8c8290','#8478
     if(c==='^'){for(let k=0;k<5;k++){let a=X+2+k*6,b=Y+31;for(let i=0;i<14;i++){R(g,a,b,3,2,k&1?'#5c3850':'#7c4c5c');if(i%4===2){R(g,a-2,b,2,1,'#e8c8b8');R(g,a+3,b-1,2,1,'#e8c8b8')}a+=Math.sin(i*.6+k*2+x)*2.4;b-=2}}}
   }}
 function paintLevel(L,dmg=1){const c=mk(L.w*32,L.h*32),g=c.g,rnd=seeded(L.w*7+L.h);
-  if(L.theme==='tetto')paintDecor(g,L);else if(L.theme==='giardino')paintGarden(L,g,rnd);else{paintInterior(L,g,rnd,dmg);paintDecor(g,L)}
+  if(L.theme==='tetto')paintDecor(g,L);else if(L.theme==='giardino')paintGarden(L,g,rnd);else{paintInterior(L,g,rnd,dmg);paintDecor(g,L);for(const[x,y,w,h]of L.rooms||[]){g.fillStyle='rgba(24,16,48,.32)';g.fillRect(x*32,y*32,w*32,h*32)}} // il piano di sopra resta in penombra: l'occhio va alla stanza in cui si gioca
   paintSolids(L,g,rnd);for(const l of L.lights)if(!l.off)lampAt(g,l.x*32,l.y*32);L.art=c;
   if(L.theme==='tetto')roofParallax(L);if(L.theme==='giardino'&&!L.par1)gardenParallax(L)}
 let GP=null; // sfondi della giungla: si disegnano una volta sola
@@ -175,7 +175,7 @@ function drawLight(L){const g=lightC.g,s=(x,y,r,a,c)=>{g.globalAlpha=a;g.drawIma
   g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=L.amb||STYLE[L.theme].amb;g.fillRect(0,0,100,178);
   for(const d of L.dark||[]){g.fillStyle=d.c||'#7078a8';g.fillRect((d.x*T-cam.x)/2,(d.y*T-cam.y)/2,d.w*8,d.h*8)}
   g.globalCompositeOperation='lighter';
-  for(const l of L.lights)if(!l.off)s(l.x*T,l.y*T+6,70,.85+Math.sin(frame*.3+l.x)*.03);
+  for(const l of L.lights)if(!l.off)s(l.x*T,l.y*T+6,70,(l.dim?.3:.85)+Math.sin(frame*.3+l.x)*.03);
   for(const f of L.flags)if(f.on)s(f.x,f.y-24,34,.5);
   for(const h of heroes){const inDark=(L.dark||[]).some(d=>h.x+h.w/2>d.x*T&&h.x<(d.x+d.w)*T&&h.y>=d.y*T-4&&h.y<(d.y+d.h)*T),tc=owned('torcia')?1.6:1;s(h.x+h.w/2,h.y+8,(inDark?74:40)*tc,inDark?.9:.4);}g.globalAlpha=1;
   cx.save();cx.globalCompositeOperation='multiply';cx.imageSmoothingEnabled=true;cx.drawImage(lightC,0,0,W,356);cx.restore();cx.imageSmoothingEnabled=false}

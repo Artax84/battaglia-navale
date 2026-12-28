@@ -21,13 +21,16 @@ function ceilingPlan(L){const a=new Array(L.w).fill(99),cap=(x0,x1,r)=>{for(let 
     const p=seg[k-1],n=seg[k+1],q=!p?n:!n?p:Math.abs(p.s-seg[k].s)<=Math.abs(n.s-seg[k].s)?p:n,g=seg[k];q.s=Math.min(q.s,g.s);q.x0=Math.min(q.x0,g.x0);q.x1=Math.max(q.x1,g.x1);seg.splice(k,1);
     for(let i=seg.length-1;i>0;i--)if(seg[i].s===seg[i-1].s){seg[i-1].x1=seg[i].x1;seg.splice(i,1)}}
   return seg}
-function lowerCeilings(L){if(!LOW.includes(L.id))return;const seg=L.ceils=ceilingPlan(L).filter(g=>g.s>4),r=seeded(L.w+L.id.length),add=[];L.slabs=new Set;L.rooms=[];L.upst=[];
+// Interruttore di prova (nella pausa): stanze alte come in origine oppure col piano di sopra
+let roomsTall=!!save.alte;
+function toggleRooms(){if(net.guest)return;roomsTall=!roomsTall;save.alte=roomsTall?1:0;writeSave();AU.sel();if(world.hub){state='inside';return}score=startScore;enterLevel(world.id)}
+function lowerCeilings(L){if(roomsTall||!LOW.includes(L.id))return;const seg=L.ceils=ceilingPlan(L).filter(g=>g.s>4),r=seeded(L.w+L.id.length),add=[];L.slabs=new Set;L.rooms=[];L.upst=[];
   const put=(x,y)=>{L.g[y][x]='#';L.slabs.add(x+','+y)},under=x=>{const g=seg.find(g=>x>=g.x0&&x<g.x1);return g?g.s:0};
   for(const g of seg){for(let x=g.x0;x<g.x1;x++)for(let y=0;y<=g.s;y++){L.g[y][x]='.';if(y===g.s||y===0||x===g.x0||x===g.x1-1)put(x,y)}
     for(let s=g.s,n=Math.max(1,Math.floor(s/5));n>0;n--){const up=n>1?Math.round(s-s/n):0;if(up)for(let x=g.x0;x<g.x1;x++)put(x,up);
       for(let x=g.x0+1,i=0;x<g.x1-1;i++){let w=Math.min(g.x1-1-x,7+Math.floor(r()*4));if(g.x1-1-(x+w)<6)w=g.x1-1-x;const h=s-up-1;
         L.rooms.push([x,up+1,w,h,...ROOMC[Math.floor(r()*5)]]);if(x+w<g.x1-1)for(let y=up+1;y<s;y++)put(x+w,y);
-        if(h>=4){add.push({x:x+w/2,y:up+1.7});let fx=x+.3,q=Math.floor(r()*11);while(fx<x+w-1.6){const f=FURN[q++%11];if(fx+f[1]>x+w)break;L.decor.push({t:f[0],x:fx,y:s,c:f[2]});fx+=f[1]+.7+r()}
+        if(h>=4){add.push({x:x+w/2,y:up+1.7,dim:1});let fx=x+.3,q=Math.floor(r()*11);while(fx<x+w-1.6){const f=FURN[q++%11];if(fx+f[1]>x+w)break;L.decor.push({t:f[0],x:fx,y:s,c:f[2]});fx+=f[1]+.7+r()}
           if(r()<.62)L.upst.push({x:x+1.2+r()*(w-2.4),y:s,k:Math.floor(r()*5)})}
         x+=w+1}
       s=up}}
