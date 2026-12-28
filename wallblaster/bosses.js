@@ -47,7 +47,7 @@ function bSay(b,s,t=90){b.say=s;b.sayT=t}
 function bShot(b,k,x,y,vx,vy,o){b.shots.push({k,x,y,y0:y,vx,vy,g:0,n:0,r:5,life:280,ref:0,delay:0,...o})}
 function bossHit(b,n=1){if(b.inv>0||b.hp<=0)return false;b.hp-=n;b.inv=70;hitStop=6;doShake(5);doFlash('#FFF',4);AU.stomp();const y=b.y-b.h/2;sparkType(b.x,y,'#F8D800',14,'star');award(b.x,b.y-b.h-6,250);
   if(b.hp<=0){b.hp=0;b.shots=[];b.zones=[];b.stamps=[];b.items=[];world.foes=[];world.slip=0;for(const h of heroes)h.inv=600;bGo(b,'dead');bSay(b,BOSS_LAST[b.k],200);AU.stop()}return true}
-const BOSS_LAST={b_portiere:'VABBÈ, PASSI...',b_siepe:'ERA ORA DI\nUNA POTATINA...',b_gatto:'MIAO.\n(LO DICO A NONNA)',b_idraulico:'SENZA FATTURA\nFACCIO SCONTO!',b_ispettore:'MI MANCA IL\nMODULO B-27...',b_ammin:'LA DELIBERA...\nERA FALSA!',b_general:'ERA TUTTO\nGRATIS... PER ME!'};
+const BOSS_LAST={b_portiere:'VABBÈ, PASSI...',b_siepe:'ERA ORA DI\nUNA POTATINA...',b_gatto:'MIAO.\n(LO DICO A NONNA)',b_idraulico:'SENZA FATTURA\nFACCIO SCONTO!',b_ispettore:'MI MANCA IL\nMODULO B-27...',b_ammin:'LA DELIBERA...\nERA FALSA!',b_general:'PENSAVO A TUTTO\n...MA PER ME!'};
 // Le martellate valgono contro ogni boss: 10, 12 o 16 colpi secondo la difficoltà.
 // I martelli si ricaricano da soli; il muratore ne porta di più e ricarica prima
 const HAMMER_DMG=.5;
@@ -129,7 +129,7 @@ BRAIN.b_general=(L,b,ph,hx)=>{const spill=()=>{groundSlam(b.x);sparkType(b.x,b.y
   switch(b.st){
   case'walk':b.d=hx>b.x?1:-1;if(b.n>52*bossPause())bGo(b,['bill','flee0','gratis','flee0'][b.c++%4]);break;
   case'bill':b.d=hx>b.x?1:-1;if(b.n===1)bSay(b,'FATTURA X10!',60);if(b.n%44===26){for(let i=0;i<=Math.min(1,ph);i++)bShot(b,'bill',b.x+b.d*10,b.y-34,(hx-b.x)/54*(1+i*.45),-3.1,{g:.115,r:6});AU.throwH()}if(b.n>44*(2+ph))bGo(b,'walk');break;
-  case'gratis':if(b.n===1){bSay(b,'È TUTTO GRATIS!',70);for(let i=0;i<3+ph;i++)bShot(b,'credit',i===0?hx:28+((b.c*61+i*67)%(AW*T-56)),4*T,0,1.1,{g:.085,delay:48+i*15,r:7})}if(b.n>125)bGo(b,'walk');break;
+  case'gratis':if(b.n===1){bSay(b,'PENSO A TUTTO IO!',70);for(let i=0;i<3+ph;i++)bShot(b,'credit',i===0?hx:28+((b.c*61+i*67)%(AW*T-56)),4*T,0,1.1,{g:.085,delay:48+i*15,r:7})}if(b.n>125)bGo(b,'walk');break;
   case'flee0':if(b.n===1){b.d=b.x>AW*T/2?-1:1;bSay(b,'TORNO SUBITO!',50);AU.warn()}if(b.n>40){b.run=ph===2?2:1;bGo(b,'flee')}break;
   case'flee':b.x+=b.d*(2.2+ph*.3);if(b.x<T+16||b.x>AW*T-T-16){b.x=Math.max(T+16,Math.min(AW*T-T-16,b.x));b.d*=-1;if(--b.run<=0)spill()}break;
   case'fake':if(b.n%80===50){bShot(b,'bill',b.x,b.y-34,(hx-b.x)/54,-3.1,{g:.115,r:6});AU.throwH()}b.d=hx>b.x?1:-1;
