@@ -10,14 +10,14 @@ function roofTiles(g,x,y,w,rows,ins=5){for(let r=0;r<rows;r++){const x0=x+r*ins,
     for(let k=0,tx=x0+(r&1?5:0)-10;tx<x1;tx+=10,k++){const a=Math.max(x0,tx),e=Math.min(x1,tx+9);if(e-a<3)continue;R(g,a+1,yy,e-a-1,8,['#c85c38','#d06840','#b85030'][(k+r*2)%3]);if(e-a>5)R(g,a+2,yy,2,7,'#f09868')}}
   const t=y-rows*8,i=rows*ins;R(g,x+i-2,t-4,w-i*2+4,5,'#8c3820');R(g,x+i-1,t-3,w-i*2+2,3,'#c85c38');R(g,x+i-1,t-3,w-i*2+2,1,'#f09868');for(let k=x+i+6;k<x+w-i;k+=14)R(g,k,t-3,1,3,'#8c3820');
   R(g,x,y-1,w,2,'#5c2a18')}
-const ROOF_ROWS=11,ROOF_INS=3; // la falda è alta: sotto ci sta il quarto piano, che dalla strada non si vede
+const ROOF_ROWS=6,ROOF_INS=4; // la falda è alta: sotto ci sta il quarto piano, che dalla strada non si vede
 function paintFacade(){const c=mk(400,712),g=c.g,rnd=seeded(maxFloor*17+4),X=PX*2,PWW=PW*2,top=(maxFloor>=4?40:ROOF_Y)*2,G=GROUND_Y*2;
   dither(g,0,0,400,G,'#4888c8','#f0dcb0');for(const[r,a]of[[46,.12],[30,.2],[17,1]]){g.fillStyle=a===1?'#fff0b0':`rgba(255,236,170,${a})`;g.beginPath();g.arc(62,58,r,0,7);g.fill()}
   skyline(g,400,250,rnd,[['#90b0c4',90,40],['#7898ac',60,34]]);dither(g,0,250,400,G-250,'#7898ac','#88a08c');
   // muro: intonaco avorio, rigato come un bugnato liscio; in cima il cornicione classico e la falda di coppi
   const att=maxFloor>=4,cor=ROOF_Y*2-8,wy=cor+32,b=(floorY(1)+10)*2;
   roofTiles(g,X-16,cor,PWW+32,ROOF_ROWS,ROOF_INS);
-  if(att)for(const wx of[PX+25,PX+PW-55]){const x0=wx*2-14,w0=76,ya=20; // il sottotetto scoperto: due abbaini spuntano dalle tegole
+  if(att)for(const wx of[PX+25,PX+PW-55]){const x0=wx*2-14,w0=76,ya=(floorY(4)-FH+23)*2; // il sottotetto scoperto: due abbaini spuntano dalle tegole
     dither(g,x0,ya,w0,cor-ya,'#eadcb6','#d6c290');for(let y=ya+12;y<cor;y+=14)R(g,x0,y,w0,1,'rgba(140,116,76,.18)');R(g,x0,ya,5,cor-ya,'rgba(255,250,230,.45)');R(g,x0+w0-5,ya,5,cor-ya,'rgba(120,96,60,.28)');R(g,x0+w0,ya+4,4,cor-ya-4,'rgba(60,20,20,.3)');
     roofTiles(g,x0-8,ya,w0+16,1,6);R(g,x0-4,ya,w0+8,3,'#a8946a')}
   dither(g,X,wy,PWW,G-wy,'#f2e6c0','#dcc894');for(let i=0;i<900;i++)R(g,X+rnd()*PWW,wy+6+rnd()*(G-wy-10),2+rnd()*4,1,rnd()<.5?'rgba(255,248,224,.35)':'rgba(120,96,60,.13)');

@@ -95,7 +95,7 @@ function buildLevel(){facUid++;const lvl=LVLS[curLvl];const df=DIFF[selDiff];max
     wins.push({x:PX+PW/2-16,y:fy-FH+14,w:32,h:26,state:'broken',progress:0,fl:f,wtype:'window',balcony:false,arch:f===1});
     wins.push({x:PX+PW-38,y:fy-FH+6,w:28,h:40,state:'broken',progress:0,fl:f,wtype:'balcony',balcony:true,arch:f===1});
   }
-  if(maxFloor>=4){[PX+25,PX+PW-55].forEach(wx=>{wins.push({x:wx,y:floorY(4)-FH+16,w:24,h:20,state:'broken',progress:0,fl:4,wtype:'window',balcony:false,arch:false})})}
+  if(maxFloor>=4){[PX+25,PX+PW-55].forEach(wx=>{wins.push({x:wx,y:floorY(4)-FH+31,w:24,h:13,state:'broken',progress:0,fl:4,wtype:'window',balcony:false,arch:false})})}
 
   const paintX=[PX+2,PX+50,PX+98];
   for(let f=0;f<=Math.min(maxFloor,3);f++){const py=floorY(f)-12;paintX.forEach((px2,i)=>{paints.push({x:px2+((f+i)%2)*4,y:py,w:36,h:8,state:'damaged',progress:0,fl:f})})}
