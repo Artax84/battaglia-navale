@@ -113,25 +113,28 @@ function navFacade(h,L,o,walk,go){const g=goal;if(g.ref&&refDone(g.ref)){goal=nu
   const dx=g.x-mid(h),reach=g.ref?(npcs.includes(g.ref)?10:14):4;if(Math.abs(dx)>reach){walk(Math.sign(dx));moved(h,g);return}
   if(!g.ref){goal=null;return}h.want=g.ref;act()}
 // Una piattaforma mobile regge la casella (x,y)? E in questo momento ci si può salire?
-const under=(m,x,y)=>m.kind!=='panni'&&x*T+8>m.x-3&&x*T+8<m.x+m.w+3&&(m.kind==='lift'?m.on&&(Math.abs(m.y0-y*T)<9||Math.abs(m.y1-y*T)<9):Math.abs((m.y0??m.y)-y*T)<9);
-const ready=(L,x,y)=>{if(holds(L,x,y))return true;const m=L.movers.find(m=>under(m,x,y));return!m||(m.kind==='beat'?!moverOff(m)&&m.dir*m.ph>=0&&m.wait>38:m.kind==='lift'?Math.abs(m.y-y*T)<5&&m.wait>12:!m.off)};
-const aimX=(L,e)=>{const X=e.x*T+8,m=!holds(L,e.x,e.y+1)&&L.movers.find(m=>under(m,e.x,e.y+1));return m?Math.max(m.x+9,Math.min(m.x+m.w-9,X)):X};
+// Dove si trova la piattaforma quando ci si sale: il trenino conta alla stazione più vicina
+const mX=(m,X)=>m.kind!=='treno'?m.x:Math.abs(m.x0+m.w/2-X)<Math.abs(m.x1+m.w/2-X)?m.x0:m.x1;
+const under=(m,x,y)=>m.kind!=='panni'&&x*T+8>mX(m,x*T+8)-3&&x*T+8<mX(m,x*T+8)+m.w+3&&(m.kind==='lift'?m.on&&(Math.abs(m.y0-y*T)<9||Math.abs(m.y1-y*T)<9):Math.abs((m.y0??m.y)-y*T)<9);
+const ready=(L,x,y)=>{if(holds(L,x,y))return true;const m=L.movers.find(m=>under(m,x,y));return!m||(m.kind==='beat'?!moverOff(m)&&m.dir*m.ph>=0&&m.wait>38:m.kind==='lift'?Math.abs(m.y-y*T)<5&&m.wait>12:m.kind==='treno'?Math.abs(m.x-mX(m,x*T+8))<3&&m.wait>24:!m.off)};
+const aimX=(L,e)=>{const X=e.x*T+8,m=!holds(L,e.x,e.y+1)&&L.movers.find(m=>under(m,e.x,e.y+1));return m?Math.max(mX(m,X)+9,Math.min(mX(m,X)+m.w-9,X)):X};
 const tip=s=>{const a=Math.sin(s.a||0)*s.amp;return[s.x+Math.sin(a)*s.len,s.y+Math.cos(a)*s.len]};
 // Cercapercorso: caselle dove si sta in piedi, collegate da passi, salti, cadute, scale e liane
 function route(L,sx,sy,gx,gy){const free=(x,y)=>!L.solid(x,y)&&!wet(L,x,y),still=(x,y)=>L.movers.some(m=>under(m,x,y));
   const st=(x,y)=>x>=0&&x<L.w&&y>0&&y<L.h&&free(x,y)&&!L.solid(x,y-1)&&(holds(L,x,y+1)||still(x,y+1))&&!(L.flood&&(y+1)*T>L.flood.y+6);
   // due caselle vicine si percorrono a piedi solo se in mezzo non c'è un varco
-  const joined=(a,b,y)=>{const p=holds(L,a,y),q=holds(L,b,y);if(p&&q)return true;const X=Math.max(a,b)*T;return L.movers.some(m=>under(m,a,y)&&under(m,b,y))||((p||q)&&L.movers.some(m=>under(m,p?b:a,y)&&m.x<X+6&&m.x+m.w>X-6))};
+  const joined=(a,b,y)=>{const p=holds(L,a,y),q=holds(L,b,y);if(p&&q)return true;const X=Math.max(a,b)*T;return L.movers.some(m=>under(m,a,y)&&under(m,b,y))||((p||q)&&L.movers.some(m=>under(m,p?b:a,y)&&mX(m,X)<X+6&&mX(m,X)+m.w>X-6))};
   const id=(x,y)=>y*L.w+x,from=new Map([[id(sx,sy),null]]),cost=new Map([[id(sx,sy),0]]),B=[[[sx,sy]]];let best=[sx,sy],bd=1e9;
   const add=(c,x,y,a,k,t)=>{if(x<0||x>=L.w||y<0||y>=L.h||Math.abs(x-sx)>34||Math.abs(y-sy)>34)return;const n=id(x,y),w=c+k;if(cost.has(n)&&cost.get(n)<=w)return;cost.set(n,w);from.set(n,{t,x0:a[0],y0:a[1],x,y});(B[w]=B[w]||[]).push([x,y])};
   for(let c=0;c<B.length&&c<240;c++)for(let q=0;q<(B[c]||[]).length;q++){const a=B[c][q],[x,y]=a;if(cost.get(id(x,y))<c)continue;const cl=L.climb(x,y),on=st(x,y)||(x===sx&&y===sy&&!cl);
     const d=Math.abs(x-gx)+Math.abs(y-gy)*1.5+c*.001;if((on||cl)&&d<bd){bd=d;best=a}if(d<1)break;
     if(cl){if(L.climb(x,y-1)||st(x,y-1))add(c,x,y-1,a,1,'su')}
     if(L.climb(x,y+1)&&(cl||on))add(c,x,y+1,a,1,'giu');
-    if(on)for(const s of L.stairs)for(const[p,q0,r,q1]of[[s.x0,s.y0,s.x1,s.y1],[s.x1,s.y1,s.x0,s.y0]])if(Math.abs(p-x*T-8)<=9&&q0===(y+1)*T)for(const X of[Math.floor((r-1)/T),Math.floor((r+1)/T)])add(c,X,q1/T-1,a,8,q1<q0?'scale su':'scale giu');
+    if(on)for(const s of L.stairs)for(const[p,q0,r,q1]of[[s.x0,s.y0,s.x1,s.y1],[s.x1,s.y1,s.x0,s.y0]])if(!(s.slide&&q1<q0)&&Math.abs(p-x*T-8)<=9&&q0===(y+1)*T)for(const X of[Math.floor((r-1)/T),Math.floor((r+1)/T)])add(c,X,q1/T-1,a,8,q1<q0?'scale su':'scale giu');
     if(cl&&!on){for(const e of[-1,1])for(const u of[0,1,-1])if(st(x+e,y+u)&&free(x+e,y))add(c,x+e,y+u,a,4,'stacca')}
     if(!on)continue;
     for(const m of L.movers)if(m.kind==='lift'&&under(m,x,y+1)){const v=Math.abs(m.y0-(y+1)*T)<9?m.y1:m.y0;add(c,x,Math.round(v/T)-1,a,20,'ascensore')}
+    for(const m of L.movers)if(m.kind==='treno'&&under(m,x,y+1)){const d=Math.round((m.x1-m.x0)/T);add(c,x+(mX(m,x*T+8)===m.x0?d:-d),y,a,20,'ascensore')}
     for(const m of L.movers)if(m.kind==='panni'){const q=m.x+m.w/2,F=(y+1)*T;if(Math.abs(q-x*T-8)<72&&m.y>F-20&&m.y<F+70)for(let k=-6;k<=6;k++)for(let u=0;u<=6;u++){const X=Math.floor(q/T)+k,Y=Math.floor(m.y/T)-1-u;if(st(X,Y)&&Math.abs(X-x)>2)add(c,X,Y,a,12+Math.abs(k),'panni')}}
     for(const s of L.swings)for(const D of[-1,1]){const ex=s.x-D*Math.sin(s.amp)*s.len,ey=s.y+Math.cos(s.amp)*s.len,F=(y+1)*T;if(Math.abs(ex-x*T-8)<36&&ey<F-6&&ey>F-66)for(let k=0;k<6;k++)for(const u of[0,1,-1,2])if(st(Math.floor((s.x+D*Math.sin(s.amp)*s.len)/T)+D*k,y+u))add(c,Math.floor((s.x+D*Math.sin(s.amp)*s.len)/T)+D*k,y+u,a,40+k,'dondola')}
     for(let k=1;k<=2;k++)if(!L.solid(x,y-k)&&!L.solid(x,y-k-1)){if(!cl&&L.climb(x,y-k)&&(k===1||!L.climb(x,y-1)))add(c,x,y-k,a,5,'afferra');if(st(x,y-k))add(c,x,y-k,a,4,'salta')}else break;
@@ -151,12 +154,13 @@ function navInside(h,L,o,walk,go){const g=goal;if(g.ref&&refDone(g.ref)){goal=nu
   if(!h.onG&&!h.onL){if(e){if(e.t==='dondola'&&!e.off){const s=L.swings.reduce((a,b)=>Math.abs(tip(a)[0]-mid(h))<Math.abs(tip(b)[0]-mid(h))?a:b),q=tip(s)[0]-mid(h);if(Math.abs(q)>2)go(q)}else if(e.t==='panni'&&!e.up){if(h.vy<-5)e.up=1;const q=e.pn-mid(h);if(Math.abs(q)>3)go(q)}else if(e.t==='afferra'){o.u=1;if(Math.abs(X)>2)go(X)}else if(e.t==='lascia'){}else if(foot(h)>e.y*T+T+6||h.vy>-1.2||Math.abs(X)>18||!L.solid(e.x,Math.floor((foot(h)-2)/T)))Math.abs(X)>2&&go(X)}else if(Math.abs(dx)>3)go(dx);return}
   if(h.onG&&!h.onL&&e&&e.go&&frame-e.go<8)return;
   if(e&&e.t==='cade'&&y===e.y0&&Math.abs(mid(h)-e.x0*T-8)<26&&frame-g.t0<50){go(Math.sign(e.x-e.x0));return}
-  if(e&&e.t==='ascensore'&&pm){g.n=0;const q=pm.x+pm.w/2-mid(h);if(Math.abs(foot(h)-(e.y+1)*T)>4){if(Math.abs(q)>4)go(q);return}}
+  if(pm&&pm.kind==='treno'&&!h.onL&&(pm.wait<=0||e&&e.t==='ascensore'&&Math.abs(pm.x-mX(pm,e.x*T+8))>3)){g.n=0;const q=pm.x+pm.w/2-mid(h);if(Math.abs(q)>6)go(q);return}
+  if(e&&e.t==='ascensore'&&pm&&pm.kind!=='treno'){g.n=0;const q=pm.x+pm.w/2-mid(h);if(Math.abs(foot(h)-(e.y+1)*T)>4){if(Math.abs(q)>4)go(q);return}}
   if(!e||e.done||!(g.back>0||e.bk&&Math.abs(x-e.x0)<2)&&(x!==e.x0||y!==e.y0)||frame-g.t0>(e.bk?70:40)){const r=route(L,x,y,Math.floor(g.x/T),Math.round(g.y/T)-1);g.t0=frame;
     if(!r.e){if(Math.abs(dy)<=20&&Math.abs(dx)<30&&walk(Math.sign(dx)))return;if(h.onL&&Math.abs(dy)<14&&!g.ref&&!g.door){goal=null;return}giveUp(h);return}g.e=r.e}
   const m=g.e,C=m.x0*T+8-mid(h),D=Math.sign(m.x-m.x0);
   if(h.onL){if(m.t==='su'||m.t==='giu')o[m.t==='su'?'u':'d']=1;else if(D){go(D);if(frame-(h.jumpF||0)>12)askJump2(D)}else o[m.y<m.y0?'u':'d']=1;return}
-  if(!['su','giu','ascensore'].includes(m.t)&&!(pm&&under(pm,m.x,m.y+1))&&!ready(L,m.x,m.y+1)){g.n=0;if(m.t==='passo'&&L.movers.some(q=>q.kind==='lift'&&under(q,m.x,m.y+1)))return;if(!pm&&Math.abs(C)>4)go(C);return} // aspetta la piattaforma
+  if(!['su','giu','ascensore'].includes(m.t)&&!(pm&&under(pm,m.x,m.y+1))&&!ready(L,m.x,m.y+1)){g.n=0;if(m.t==='passo'&&L.movers.some(q=>(q.kind==='lift'||q.kind==='treno')&&under(q,m.x,m.y+1)))return;if(!pm&&Math.abs(C)>4)go(C);return} // aspetta la piattaforma
   if(m.t==='ascensore'){g.n=0;return}
   if(m.t==='panni'){const q=L.movers.filter(q=>q.kind==='panni').map(q=>q.x+q.w/2).sort((a,b)=>Math.abs(a-mid(h))-Math.abs(b-mid(h)))[0];m.pn=q;const d=Math.sign(q-mid(h));if(ahead(L,h,d)==='ok'&&Math.abs(q-mid(h))>20)go(d);else{m.go=frame;m.done=1;askJump2(d);go(d)}return}
   if(m.t==='dondola'){g.n=0;if(Math.abs(C)>5){go(C);return}const t=L.swings.map(tip).sort((a,b)=>Math.abs(a[0]-mid(h))-Math.abs(b[0]-mid(h)))[0];if(Math.abs(t[0]-mid(h))<34){m.go=frame;m.done=1;askJump2(Math.sign(t[0]-mid(h)));go(t[0]-mid(h))}return}

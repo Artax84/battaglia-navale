@@ -9,7 +9,7 @@ const FURN=[['sofa',3.5,'#5878a0'],['curtain',2,'#c8a048'],['shelfb',2],['stove'
 // Riga del solaio più bassa possibile in ogni colonna
 function ceilingPlan(L){const a=new Array(L.w).fill(99),cap=(x0,x1,r)=>{for(let x=Math.max(0,Math.floor(x0));x<=Math.min(L.w-1,Math.floor(x1));x++)a[x]=Math.min(a[x],Math.floor(r))};
   for(let x=0;x<L.w;x++){let y=0;while(y<L.h&&L.solid(x,y))y++;while(y<L.h&&L.at(x,y)==='.')y++;if(y<L.h)cap(x-4,x+4,y-7)}
-  for(const m of L.movers)cap(m.x/T-4,(m.x+m.w)/T+4,Math.min(m.y,m.y0??m.y)/T-7);
+  for(const m of L.movers)cap(m.x/T-4,(m.x+m.w)/T+4,Math.min(m.y,m.y0??m.y)/T-(m.kind==='panni'?10:7));if(L.movers.some(m=>m.kind==='treno'))for(const m of L.movers)if(m.kind==='treno')cap(m.x0/T-4,(m.x1+m.w)/T+4,m.y0/T-7);
   for(const s of L.swings){const r=s.len*Math.sin(s.amp)/T+3;cap(s.x/T-r,s.x/T+r,s.y/T-1)}
   for(const z of L.haz)if(z.t!=='laser'&&z.t!=='amp')cap(z.x-1,z.x+2,z.y-z.h-1);
   for(const f of[...L.foes,...(L.extra||[])])if(['pigeon','bat','wasp'].includes(f.t))cap(f.x-(f.r||5)-2,f.x+(f.r||5)+3,f.y-3);

@@ -6,14 +6,14 @@ const MPH=282,MTOP=18; // altezza di un mondo sullo schermo, altezza della barra
 // Tappe: w = mondo, x e y = posizione nel mondo; j = pianerottolo (ci si passa e basta)
 const ROOMS=[
   {id:'shop',w:0,x:150,y:240},{id:'f1',w:0,x:100,y:250},{id:'androne',w:0,x:46,y:212},{id:'b_portiere',w:0,x:100,y:172},{id:'giardino',w:0,x:150,y:138},{id:'stagno',w:0,x:58,y:112},{id:'b_siepe',w:0,x:112,y:62},
-  ...[['f2','nonna','musicista','b_gatto'],['f3','allagato','scatoloni','b_idraulico'],['f4','buio','lusso','b_ispettore']].flatMap(([f,a,b,k],i)=>[
-    {id:f,w:i+1,x:100,y:260},{id:'j'+(i+1),w:i+1,x:100,y:204,j:f},{id:a,w:i+1,x:48,y:204},{id:b,w:i+1,x:152,y:204},{id:'k'+(i+1),w:i+1,x:100,y:112,j:b},{id:k,w:i+1,x:100,y:66}]),
-  {id:'ufficio',w:1,x:48,y:112},{id:'genio',w:2,x:152,y:112},
+  ...[['f2','nonna','gemelli','sarta','musicista','b_gatto','ufficio'],['f3','allagato','scatoloni',0,0,'b_idraulico','genio'],['f4','buio','lusso',0,0,'b_ispettore']].flatMap(([f,a,b,c,d,k,u],i)=>[
+    {id:f,w:i+1,x:100,y:260},{id:'j'+(i+1),w:i+1,x:100,y:204,j:f},{id:a,w:i+1,x:48,y:204},{id:b,w:i+1,x:152,y:204},...(u?[{id:'u'+(i+1),w:i+1,x:100,y:144,j:f,u},{id:u,w:i+1,x:130,y:144}]:[]),{id:'k'+(i+1),w:i+1,x:100,y:112,j:c||b},...(c?[{id:c,w:i+1,x:48,y:112},{id:d,w:i+1,x:152,y:104}]:[]),{id:k,w:i+1,x:100,y:66}]),
   {id:'f5',w:4,x:100,y:258},{id:'tetto',w:4,x:148,y:196},{id:'b_ammin',w:4,x:54,y:150},{id:'b_general',w:4,x:120,y:84}];
 // Strade fra le tappe (eventuali punti di svolta in coordinate della mappa intera)
 const ROADS=[['shop','f1'],['f1','androne'],['androne','b_portiere'],['b_portiere','giardino'],['giardino','stagno'],['stagno','b_siepe'],['b_siepe','f2'],
-  ...[1,2,3].flatMap(i=>{const o=ROOMS.filter(r=>r.w===i).map(r=>r.id);return[[o[0],o[1]],[o[1],o[2]],[o[1],o[3]],[o[1],o[4]],[o[4],o[5]],[o[5],'f'+(i+2)]]}),
-  ['k1','ufficio'],['k2','genio'],['f5','tetto'],['tetto','b_ammin'],['b_ammin','b_general']];
+  // piano: facciata, primo pianerottolo con due porte (e la porticina segreta), secondo con altre due, boss, scale
+  ...[1,2,3].flatMap(i=>{const o=ROOMS.filter(r=>r.w===i).map(r=>r.id),j='j'+i,k='k'+i,u='u'+i,n=o.indexOf(k);return[[o[0],j],[j,o[2]],[j,o[3]],...(o.includes(u)?[[j,u],[u,k],[u,o[5]]]:[[j,k]]),...o.slice(n+1).map(x=>[k,x]),[o[o.length-1],'f'+(i+2)]]}),
+  ['f5','tetto'],['tetto','b_ammin'],['b_ammin','b_general']];
 const nodeOf=id=>ROOMS.find(r=>r.id===id),mapY=r=>(4-r.w)*MPH+r.y,isBoss=id=>id.startsWith('b_');
 const stageOf=k=>k==='b_general'?'tetto':Object.keys(BOSS_OF).find(s=>BOSS_OF[s]===k);
 function nodeOpen(id){const r=nodeOf(id);if(r&&r.j)return FAC.includes(r.j)?!!save.done[r.j]:isOpen(r.j);return isBoss(id)?bossOpen(id):isOpen(id)}
@@ -21,7 +21,7 @@ const bossOpen=k=>!!save.boss[k]||(!!save.done[stageOf(k)]&&(k!=='b_general'||!!
 const nodeDone=id=>isBoss(id)?!!save.boss[id]:!!save.done[id];
 // La sorpresa del finale resta tale finché non cade la maschera
 const nodeName=id=>id==='shop'?'LA PORTINERIA':nodeOf(id).j?'IL PIANEROTTOLO':isBoss(id)?(id==='b_general'&&!bossOpen(id)?'???':BOSS_NAME[id]):FACS[id]&&!isOpen(id)?'UFFICIO SEGRETO':FAC.includes(id)?'LA FACCIATA':LV_NAMES[id];
-const nodeWhy=id=>nodeOf(id).j?'PRIMA RIPARA LA FACCIATA':isBoss(id)?(id==='b_general'?'ANCORA UN MISTERO...':'FINISCI: '+LV_NAMES[stageOf(id)]):whyShut(id).replace('\n',' ');
+const nodeWhy=id=>nodeOf(id).j?(FAC.includes(nodeOf(id).j)?'PRIMA RIPARA LA FACCIATA':'FINISCI: '+LV_NAMES[nodeOf(id).j]):isBoss(id)?(id==='b_general'?'ANCORA UN MISTERO...':'FINISCI: '+LV_NAMES[stageOf(id)]):whyShut(id).replace('\n',' ');
 // Prossima tappa da fare: il boss se il suo livello è già finito, altrimenti il livello successivo
 function mapNext(from){const s=from&&isBoss(from)?stageOf(from):from,n=s&&save.done[s]&&BOSS_OF[s]&&pending(s)?s:s?nextAfter(s):nextOf(PATH);return n?(save.done[n]?bossOf(n):n):null}
 
@@ -50,9 +50,10 @@ function updateMap(){mapT++;if(mapLookT>0&&--mapLookT===0)mapLook=-1;
   if(mapGoal&&mapT>(mapNew.length?56:18)){const g=mapGoal;walkTo(g);mapGoal=null}
   mapPos.run=mapWay.length>0;let left=mapWay.length>3?3.4:2.4;while(left>0&&mapWay.length){const r=mapWay[0],dx=r.x-mapPos.x,dy=mapY(r)-mapPos.y,d=Math.hypot(dx,dy);if(Math.abs(dx)>1)mapPos.face=dx>0?1:-1;if(d<=left){mapPos.x=r.x;mapPos.y=mapY(r);mapWay.shift();left-=d}else{mapPos.x+=dx/d*left;mapPos.y+=dy/d*left;left=0}}
   mapCamera();
-  for(let i=1;i<=5;i++)if(jp['Digit'+i]){mapPeek=i-1;AU.sel()}
+  for(let i=0;i<5;i++)if(jp['Digit'+i]){mapPeek=i;AU.sel()} // 0 = piano terra, 4 = sottotetto
   const dx=(jp.ArrowRight||jp.KeyD?1:0)-(jp.ArrowLeft||jp.KeyA?1:0),dy=(jp.ArrowDown||jp.KeyS?1:0)-(jp.ArrowUp||jp.KeyW?1:0);
-  if((dx||dy)&&!mapWay.length&&!mapGoal){const a=ROOMS[mapSel];let best=null,bd=.4;for(const[x,y]of ROADS){const o=x===a.id?nodeOf(y):y===a.id?nodeOf(x):null;if(!o||(FACS[o.id]&&!isOpen(o.id)))continue;const vx=o.x-a.x,vy=mapY(o)-mapY(a),q=(vx*dx+vy*dy)/Math.hypot(vx,vy);if(q>bd){bd=q;best=o}}
+  if((dx||dy)&&!mapWay.length&&!mapGoal){const a=ROOMS[mapSel];let best=null,bd=.4;for(const[x,y]of ROADS){let o=x===a.id?nodeOf(y):y===a.id?nodeOf(x):null;if(o&&o.u&&!isOpen(o.u))o=nodeOf((a.id[0]==='j'?'k':'j')+o.w); // finché l'ufficio è segreto non ci si ferma
+      if(!o||(FACS[o.id]&&!isOpen(o.id)))continue;const vx=o.x-a.x,vy=mapY(o)-mapY(a),q=(vx*dx+vy*dy)/Math.hypot(vx,vy);if(q>bd){bd=q;best=o}}
     mapPeek=-1;if(best){if(nodeOpen(best.id)){mapLook=-1;AU.sel();walkTo(best.id)}else lookAt(best.id)}}
   if(mapT>12&&(jp.Enter||jp.KeyX||jp.Space))goRoom();else if(jp.Escape||jp.KeyM||jp.KeyP||jp.KeyQ)closeMap()}
 function clickMap(x,y){if(hitRect(x,y,104,330,92,26)){closeMap();return}if(hitRect(x,y,4,330,92,26)){goRoom();return}
@@ -97,12 +98,12 @@ const WORLD_ART=[
     for(const x of[30,232,374]){R(g,x,446,4,40,'#30303c');mEll(g,x+2,444,8,7,'#fff0a8')}},
   (c,w)=>mFloor(c,{a:['#f0b8a8','#d88c88'],rooms:[
     {f:'legno',a:'#f4c8b0',b:'#dc9c90',d:[['curtain',12,146],['picture',92,140],['sofa',12,206],['pot',116,208]],p:(g,x,y)=>{mEll(g,x+76,y+136,58,26,'#8c3048');mEll(g,x+76,y+136,52,22,'#c85868');mEll(g,x+76,y+136,38,14,'#e89890')}},
-    {f:'legno',a:'#8878b8',b:'#604c90',d:[['disc',10,152],['disc',56,152,{c:'#58b8d8'}],['curtain',94,146],['piano',30,204]],p:(g,x,y)=>{mEll(g,x+76,y+134,56,22,'#38306c');mEll(g,x+76,y+134,50,18,'#5c50a0')}},
-    {f:'piastre',a:'#c8d0c0',b:'#98a498',d:[['clock',10,156],['notice',84,134],['files',12,176],['files',92,176]]}]},w),
+    {f:'legno',a:'#a0d0f0',b:'#80a8dc',d:[['curtain',96,146],['castello',10,176],['cubi',26,218]],p:(g,x,y)=>{mEll(g,x+94,y+140,44,26,'#3c70a8');mEll(g,x+94,y+140,38,22,'#f0c050');mEll(g,x+94,y+140,26,14,'#e87050');for(let i=0;i<6;i++)R(g,x+16+i*20,y+12+(i&1)*16,8,3,'#fff8c0')}},
+    {f:'legno',a:'#f0c0d0',b:'#c88ca8',d:[['stoffe',10,154],['manichino',96,150],['macchina',20,218]],p:(g,x,y)=>{R(g,x+34,y+112,76,46,'#f8e8d0');R(g,x+34,y+112,76,3,'#fff');for(let i=0;i<76;i+=8)R(g,x+34+i,y+134,4,2,'#c04870')}},
+    {f:'legno',a:'#8878b8',b:'#604c90',d:[['disc',10,152],['disc',56,152,{c:'#58b8d8'}],['curtain',94,146],['piano',30,204]],p:(g,x,y)=>{mEll(g,x+76,y+134,56,22,'#38306c');mEll(g,x+76,y+134,50,18,'#5c50a0')}}],u:1},w),
   (c,w)=>mFloor(c,{a:['#a8c8d8','#7098b0'],rooms:[
     {f:'piastre',a:'#a8dce4',b:'#68a8c0',d:[['picture',90,140],['bath',30,208]],p:(g,x,y,w,h,r)=>{for(const X of[14,60]){R(g,x+X,y,6,60,'#687080');R(g,x+X+1,y,2,60,'#c0c8d8')}R(g,x+10,y+40,54,6,'#8890a0');mEll(g,x+72,y+136,72,52,'rgba(30,110,170,.62)');mEll(g,x+70,y+132,58,38,'rgba(80,180,220,.6)');for(let i=0;i<14;i++)R(g,x+14+r()*110,y+92+r()*84,12,2,'#d8f8ff')}},
-    {f:'legno',a:'#e8cc90',b:'#c09858',d:[['curtain',84,146],['boxes',4,146],['boxes',98,210],['boxes',6,216]]},
-    null,{f:'piastre',a:'#d8c8b0',b:'#a89478',d:[['plan',8,146],['files',98,160],['files',10,184],['pot',112,190]]}]},w),
+    {f:'legno',a:'#e8cc90',b:'#c09858',d:[['curtain',84,146],['boxes',4,146],['boxes',98,210],['boxes',6,216]]}],u:1},w),
   (c,w)=>mFloor(c,{a:['#786890','#50446c'],rooms:[
     {f:'buio',a:'#3c3468',b:'#241c48',d:[['clock',14,156],['bed',14,208]],p:(g,x,y)=>{for(const[X,Y]of[[118,150],[24,140]]){mEll(g,x+X,y+Y,34,16,'rgba(255,210,110,.16)');mEll(g,x+X,y+Y,18,8,'rgba(255,220,130,.3)');R(g,x+X-3,y+Y-14,6,14,'#f0e8d0');mEll(g,x+X,y+Y-18,3,5,'#ffc040')}for(let i=0;i<60;i++)R(g,x+8+i*2,y+92+Math.sin(i*.3)*7,3,3,'#141020')}},
     {f:'marmo',a:'#e8c060',b:'#b07c30',d:[['curtain',8,146],['curtain',84,146],['statue',10,206],['statue',104,206]],p:(g,x,y)=>{R(g,x+50,y+64,52,170,'#a02838');R(g,x+54,y+64,3,170,'#f0c860');R(g,x+95,y+64,3,170,'#f0c860')}}]},w),
@@ -126,6 +127,8 @@ function mFloor(c,o,w){const g=c.g,r=seeded(c.height+o.rooms.length*7);mSky(g,w)
   // scale verso il mondo dopo
   R(g,170,40,60,56,'#2a1c34');for(let i=0;i<6;i++){R(g,176+i,42+i*9,48-i*2,8,'#d8ccc0');R(g,176+i,42+i*9,48-i*2,3,'#fffaf0')}mShade(g,170,96,60,8,.3);
   FLATS.forEach(([x,y,w,h],i)=>{const q=o.rooms[i];mRoom(g,x,y,w,h,{...(q||CANTIERE),v:[i&1?-1:1,i<2?408:224]},r)});
+  // lo sgabuzzino dell'ufficio segreto, ricavato fra due appartamenti
+  if(o.u){R(g,226,252,72,64,'#2a1c34');R(g,229,255,66,58,'#f0e0c8');R(g,233,259,58,50,'#8c8478');FLOORS.piastre(g,233,275,58,34,r,'#c8d0c0','#a0a898');R(g,233,259,58,16,'#98a498');for(const[X,n]of[[238,3],[270,4]])for(let i=0;i<n;i++){R(g,X+(i&1)*2,276-i*4,18,4,'#584838');R(g,X+(i&1)*2+1,276-i*4,16,3,i&1?'#e8d8a8':'#f8f0e0')}R(g,224,274,10,28,'#c89868');R(g,224,274,10,3,'#2a1c34');R(g,224,299,10,3,'#2a1c34')}
   // balcone con ringhiera e vasi
   dither(g,14,488,372,60,o.a[0],o.a[1]);for(let i=0;i<372;i+=20)R(g,14+i,488,1,60,'rgba(80,30,40,.25)');R(g,14,488,372,4,'rgba(40,20,50,.35)');mProps(g,0,0,[['pot',40,536],['pot',84,536],['pot',290,536],['pot',334,536]]);for(let x=16;x<386;x+=9)R(g,x,532,3,18,'#30303c');R(g,12,528,376,5,'#484858');R(g,12,528,376,2,'#a8b0c8')}
 
@@ -149,12 +152,12 @@ function mapBoss(id,x,y,o){cx.save();const k=Math.floor(frame/16);if(id==='b_gen
   if(id==='b_siepe')cx.drawImage(HEDGE,x-15+Math.sin(frame*.04),y-36,30,40);else if(id==='b_gatto')blitS(FOE.catSit[0],x,y+1,false,1.25);else blitS(BSPR[id].idle[k%BSPR[id].idle.length],x,y+1,false,1);
   if(id==='b_siepe')for(const e of[-5,4]){B2(x+e-1,y-26,5,4,'#0c1c14');B2(x+e,y-25,3,2,'#f8e040')}cx.restore()}
 // Un condomino saluta dalle stanze già sistemate
-const FREED={androne:0,nonna:0,musicista:1,allagato:2,scatoloni:3,buio:1,lusso:3};
+const FREED={androne:0,nonna:0,gemelli:4,sarta:1,musicista:1,allagato:2,scatoloni:3,buio:1,lusso:3};
 function drawMap(){const next=mapNext(ROOMS[mapSel].id),top=MTOP-Math.round(mapCam*2)/2;
   cx.save();cx.beginPath();cx.rect(0,MTOP,W,MPH);cx.clip();
   for(let w=0;w<5;w++){const Y=top+(4-w)*MPH;if(Y>MTOP+MPH||Y+MPH<MTOP)continue;cx.drawImage(mapArt(w),0,Y,200,MPH);
     // appartamenti ancora da costruire
-    for(const[x,y]of w===1?[[155,42]]:w===2?[[46,42]]:w===3?[[46,42],[155,42]]:[])ptxt('CANTIERE',x-(x>99?4:0),Y+y,'#fff',{al:'c'})}
+    if(w===2||w===3)for(const[x,y]of[[46,42],[155,42]])ptxt('CANTIERE',x-(x>99?4:0),Y+y,'#fff',{al:'c'})}
   for(const[a,b]of ROADS){const A=nodeOf(a),C=nodeOf(b);if((FACS[a]&&!isOpen(a))||(FACS[b]&&!isOpen(b)))continue;const x0=A.x,y0=top+mapY(A),x1=C.x,y1=top+mapY(C);if(Math.min(y0,y1)>MTOP+MPH||Math.max(y0,y1)<MTOP)continue;
     const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.round((L-(A.j?6:14)-(C.j?6:14))/8)),s=(A.j?6:14)/L,e=1-(C.j?6:14)/L,on=nodeOpen(a)&&nodeOpen(b),fr=on&&(mapNew.includes(a)||mapNew.includes(b));for(let i=0;i<=n;i++){const t=s+(e-s)*i/n;mapStep(x0+(x1-x0)*t,y0+(y1-y0)*t,on&&(!fr||mapT>22+i*4))}}
   const vis=ROOMS.map(r=>[r,top+mapY(r)]).filter(([,y])=>y>MTOP-20&&y<MTOP+MPH+40).sort((p,q)=>p[1]-q[1]);
@@ -164,12 +167,12 @@ function drawMap(){const next=mapNext(ROOMS[mapSel].id),top=MTOP-Math.round(mapC
   heroes.slice().reverse().forEach((h,i,l)=>{const lead=i===l.length-1,x=mapPos.x-(lead?0:mapPos.face*11),y=top+mapPos.y+2,A=HERO[two()?h.ci:selChar],F=mapPos.run?A.run[Math.floor(frame/5+i*3)%A.run.length]:A.idle[Math.floor(frame/14+i)%A.idle.length];cx.fillStyle='rgba(20,10,40,.4)';cx.beginPath();cx.ellipse(x,y,7,2.6,0,0,7);cx.fill();blitS(F,x,y,mapPos.face<0,1)});
   cx.restore();
   // cartello all'arrivo in un mondo
-  if(mapSignT>0){const a=Math.min(1,mapSignT/20,(111-mapSignT)/10),n=PIANI[mapSign],w=Math.max(96,n.length*12+20);cx.globalAlpha=a;frameBox(W/2-w/2-8,MTOP+118,w,40,'#c84828','#f8d048');ptxt('MONDO '+(mapSign+1),W/2-8,MTOP+123,'#ffe0a0',{al:'c'});ptxt(n,W/2-8,MTOP+137,'#fff',{al:'c',z:2});cx.globalAlpha=1}
+  if(mapSignT>0){const a=Math.min(1,mapSignT/20,(111-mapSignT)/10),n=PIANI[mapSign],w=Math.max(96,n.length*12+20);cx.globalAlpha=a;frameBox(W/2-w/2-8,MTOP+118,w,40,'#c84828','#f8d048');ptxt(['SI COMINCIA DAL','SI SALE AL','SI SALE AL','SI SALE AL','SI SALE NEL'][mapSign],W/2-8,MTOP+123,'#ffe0a0',{al:'c'});ptxt(n,W/2-8,MTOP+137,'#fff',{al:'c',z:2});cx.globalAlpha=1}
   // barra in alto: mondo, stelle e monete
-  const vw=Math.max(0,Math.min(4,4-Math.round(mapCam/MPH)));B2(0,0,W,MTOP,INKC);B2(0,0,W,MTOP-1,'#403458');B2(0,0,W,1,'#786898');B2(0,MTOP-2,W,1,'#f8c028');ptxt('MONDO '+(vw+1),5,5,'#f8d048');
+  const vw=Math.max(0,Math.min(4,4-Math.round(mapCam/MPH)));B2(0,0,W,MTOP,INKC);B2(0,0,W,MTOP-1,'#403458');B2(0,0,W,1,'#786898');B2(0,MTOP-2,W,1,'#f8c028');ptxt(PIANI[vw],5,5,'#f8d048');
   {const ks=ROOMS.filter(r=>NEED[r.id]&&r.w===vw&&!FACS[r.id]).map(r=>r.id);star(116,8,4.5,true);ptxt(ks.reduce((a,k)=>a+Math.floor(save.done[k]||0),0)+'/'+ks.length*3,124,5);icon(ITEM.coin[0],158,3);ptxt(save.coins,169,5,'#f8d048')}
   // il palazzo in piccolo: cinque piani, si toccano per guardarli
-  for(let w=0;w<5;w++){const y=24+(4-w)*18,on=nodeOpen('f'+(w+1)),k=save.boss[['b_siepe','b_gatto','b_idraulico','b_ispettore','b_general'][w]];B2(181,y-1,16,17,INKC);B2(182,y,14,15,w===vw?'#f8c028':k?'#38a858':on?'#8870b0':'#304880');B2(182,y,14,1.5,'rgba(255,255,255,.4)');ptxt(w+1,186.5,y+4,'#fff')}
+  for(let w=0;w<5;w++){const y=24+(4-w)*18,on=nodeOpen('f'+(w+1)),k=save.boss[['b_siepe','b_gatto','b_idraulico','b_ispettore','b_general'][w]];B2(181,y-1,16,17,INKC);B2(182,y,14,15,w===vw?'#f8c028':k?'#38a858':on?'#8870b0':'#304880');B2(182,y,14,1.5,'rgba(255,255,255,.4)');ptxt('T123S'[w],186.5,y+4,'#fff')}
   // riquadro in basso: dove sono e che cosa mi aspetta
   const s=mapLook>=0?mapLook:mapGoal?mapIdx(mapGoal):mapSel,r=ROOMS[s],id=r.id,o=nodeOpen(id),d=nodeDone(id);B2(0,300,W,56,INKC);B2(0,301,W,55,'#403458');B2(0,301,W,1,'#f8c028');ptxt(nodeName(id),W/2,307,'#f8d048',{al:'c'});
   ptxt(!o?nodeWhy(id):r.j?'SCEGLI DOVE ANDARE':id==='shop'?'SPENDI LE TUE MONETE':isBoss(id)?(d?'SCONFITTO! RIVINCITA?':'TI ASPETTA IL BOSS!'):!d?(FAC.includes(id)?'RIPARA DA FUORI: '+PIANI[r.w]:'DA RISTRUTTURARE'):'STELLE '+Math.floor(save.done[id])+'/3 - SI PUÒ RIFARE',W/2,319,o?'#fff':'#ff9070',{al:'c'});

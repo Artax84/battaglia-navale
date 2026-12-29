@@ -11,12 +11,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function explore([id, sel, liftOn]) {
   for (const k in AU) if (typeof AU[k] === 'function') AU[k] = () => {};
   selChar = sel; const hold = updateParts; save.done = {}; enterLevel(id); if (world.weak) breakWeak(world); // la porta dietro la parete crepata si raggiunge dopo averla rotta
-  const L = world; state = 'inside'; L.foes = []; L.flood = null; const beats = L.movers.filter(m => m.kind === 'beat'); L.movers.forEach(m => { if (m.kind === 'crumble') m.kind = 'fermo'; }); L.g = L.g.map(r => r.map(c => c === '^' ? '.' : c));
+  const L = world; state = 'inside'; L.foes = []; L.flood = null; const beats = L.movers.filter(m => m.kind === 'beat'), treni = L.movers.filter(m => m.kind === 'treno'); L.movers.forEach(m => { if (m.kind === 'crumble') m.kind = 'fermo'; }); L.g = L.g.map(r => r.map(c => c === '^' ? '.' : c));
   const lift = L.movers.find(m => m.kind === 'lift'); if (lift && liftOn) lift.on = true;
   const PK = ['x','y','w','h','vx','vy','onG','onL','face','coyote','jbuf','crouch','ride','stair','swing','swingCd','jumping','safe'];
-  const snap = () => ({ p: PK.map(k => P[k]), m: L.movers.map(m => [m.y, m.dir, m.wait, m.sink, m.dx, m.dy]), s: L.swings.map(s => s.a || 0) });
-  const load = o => { PK.forEach((k, i) => P[k] = o.p[i]); L.movers.forEach((m, i) => [m.y, m.dir, m.wait, m.sink, m.dx, m.dy] = o.m[i]); L.swings.forEach((s, i) => s.a = o.s[i]); P.stun = 0; P.inv = 0; P.actT = 0; P.spd = 1.4; lives = 9; state = 'inside'; };
-  const key1 = () => [Math.round(P.x / 6), Math.round(P.y / 6), P.onG ? 1 : 0, P.onL ? 1 : 0, P.crouch ? 1 : 0, Math.sign(Math.round(P.vx)), Math.round(P.vy / 1.5), P.swing ? 1 + Math.round(Math.sin(P.swing.a) * 3) + 10 * Math.sign(Math.cos(P.swing.a)) : 0, beats.some(m => Math.abs(m.x + 17 - P.x) < 75) ? beats[0].dir * (1 + Math.floor(beats[0].wait / 25)) : 0, lift && liftOn && P.x > 50 * T && P.x < 58 * T ? (Math.round(lift.y / 12) + 100 * Math.ceil(lift.wait / 16)) * lift.dir : 0].join();
+  const snap = () => ({ p: PK.map(k => P[k]), m: L.movers.map(m => [m.y, m.dir, m.wait, m.sink, m.dx, m.dy, m.x]), s: L.swings.map(s => s.a || 0) });
+  const load = o => { PK.forEach((k, i) => P[k] = o.p[i]); L.movers.forEach((m, i) => [m.y, m.dir, m.wait, m.sink, m.dx, m.dy, m.x] = o.m[i]); L.swings.forEach((s, i) => s.a = o.s[i]); P.stun = 0; P.inv = 0; P.actT = 0; P.spd = 1.4; lives = 9; state = 'inside'; };
+  const key1 = () => [Math.round(P.x / 6), Math.round(P.y / 6), P.onG ? 1 : 0, P.onL ? 1 : 0, P.crouch ? 1 : 0, Math.sign(Math.round(P.vx)), Math.round(P.vy / 1.5), P.swing ? 1 + Math.round(Math.sin(P.swing.a) * 3) + 10 * Math.sign(Math.cos(P.swing.a)) : 0, beats.some(m => Math.abs(m.x + 17 - P.x) < 75) ? beats[0].dir * (1 + Math.floor(beats[0].wait / 25)) : 0, lift && liftOn && P.x > 50 * T && P.x < 58 * T ? (Math.round(lift.y / 12) + 100 * Math.ceil(lift.wait / 16)) * lift.dir : 0, ...treni.map(m => P.x > m.x0 - 40 && P.x < m.x1 + m.w + 40 && P.y < m.y0 + 20 ? (Math.round(m.x / 12) + 100 * Math.ceil(m.wait / 28)) * m.dir : 0)].join();
   const acts = []; for (const h of ['', 'ArrowLeft', 'ArrowRight']) for (const v of ['', 'ArrowUp', 'ArrowDown']) for (const j of [0, 1]) acts.push([h, v, j]);
   const got = new Set(), seen = new Set(), q = [snap()]; seen.add(key1()); let n = 0;
   const look = () => { if (!P.onG) return; const r = nearFix(L); if (r) { got.add((r.st ? 'folk' : 'fix') + (r.st ? L.folk : L.fix).indexOf(r)); }
@@ -42,7 +42,7 @@ function explore([id, sel, liftOn]) {
   const maps = async () => {
     const jobs = [];
     for (const [id, lift] of [['androne', 1], ['giardino', 0], ['scala', 0]]) for (const c of [2, 4]) jobs.push([id, c, lift]);
-    for (const id of ['stagno', 'nonna', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'ufficio', 'genio', 'tetto']) jobs.push([id, 2, 0]);
+    for (const id of ['stagno', 'nonna', 'gemelli', 'sarta', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'ufficio', 'genio', 'tetto']) jobs.push([id, 2, 0]);
     jobs.push(['androne', 2, 0]);
     // Ogni mappa in un browser suo, quattro alla volta: sono indipendenti
     const work = async () => { for (let a; (a = jobs.shift());) { const x = await pw.chromium.launch();
@@ -143,7 +143,7 @@ function explore([id, sel, liftOn]) {
     ok(await g.evaluate(() => save.coins === 5 && JSON.parse(localStorage.getItem('wb.save.v1')).coins === 77), 'online: i progressi salvati dell\'ospite non cambiano');
     // tutti i livelli e i boss, disegnati da entrambi
     const same = [];
-    for (const id of ['scala', 'androne', 'giardino', 'stagno', 'nonna', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'ufficio', 'genio', 'tetto', ...await h.evaluate(() => Object.keys(BOSS_NAME))]) {
+    for (const id of ['scala', 'androne', 'giardino', 'stagno', 'nonna', 'gemelli', 'sarta', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'ufficio', 'genio', 'tetto', ...await h.evaluate(() => Object.keys(BOSS_NAME))]) {
       await h.evaluate(id => { selDiff = 1; id === 'scala' ? enterHub() : BOSS_NAME[id] ? enterBoss(id) : enterLevel(id); lives = 9; heroes.forEach(q => q.inv = 9999); }, id); const a = await until(g, id => state === 'inside' && world.id === id, id); await sleep(450);
       const f = () => [world.foes.length, world.fix.length, world.boss ? world.boss.hp : 0, lives].join(); const pos = () => [...world.foes, ...world.movers].flatMap(o => [o.tx ?? o.x, o.ty ?? o.y]); const u = await h.evaluate(f), v = await g.evaluate(f), [m, w] = await Promise.all([h.evaluate(pos), g.evaluate(pos)]); if (m.some((q, i) => Math.abs(q - w[i]) > 45)) same.push(id + ' posizioni'); if (!a || u !== v) same.push(id + ' ' + u + ' / ' + v); }
     ok(!same.length, 'online: livelli e boss uguali sui due schermi ' + same.join('; '));
@@ -213,7 +213,9 @@ function explore([id, sel, liftOn]) {
       at('allagato', 3, 49); l = lives; r.acqua = until(1500, () => lives < l) && !until(60, () => lives < l - 1);
       at('allagato', 3, 21); world.flood.y = 500; world.fix.forEach(f => { if (f.t === 'pipe') finishAct(world, f); }); const y0 = world.flood.y; until(120, () => 0); r.scende = world.flood.y > y0 + 50;
       at('buio', 28, 21); const d = f => world.dark.filter(q => q.f === f).length, d0 = [d(0), d(1), d(2)]; finishAct(world, world.fix[0]); r.luce = d0.every(n => n > 0) && d(0) === 0 && d(1) === d0[1] && d(2) === d0[2];
-      at('scatoloni', 34.4, 21); P.y = 21 * 16 - P.h - 1; r.crollo = until(90, () => world.movers[0].off); r.rinasce = until(200, () => !world.movers[0].off && world.movers[0].y === 336); return r; });
+      at('scatoloni', 34.4, 21); P.y = 21 * 16 - P.h - 1; r.crollo = until(90, () => world.movers[0].off); r.rinasce = until(200, () => !world.movers[0].off && world.movers[0].y === 336);
+      at('gemelli', 9.6, 16); r.letto = until(200, () => P.y + P.h < 14.6 * 16 && P.vy < 0); at('gemelli', 37, 17); const tr = world.movers.find(m => m.kind === 'treno'); r.trenino = until(500, () => tr.x === tr.x1 && P.ride === tr) && until(500, () => tr.x === tr.x0 && P.ride === tr);
+      at('sarta', 13.2, 13); key.ArrowRight = true; r.tenda = until(60, () => P.stair && P.stair.slide) && until(120, () => !P.stair && P.onG && P.x > 21 * 16); clearKeys(); at('sarta', 30, 21); until(5, () => 0); P.x = 32 * 16 + 4; l = lives = 9; r.bottone = until(30, () => P.ride && P.ride.kind === 'lily') && until(200, () => lives === l - 1); until(3, () => 0); r.dopoSpilli = P.x > 26 * 16 && P.x < 31 * 16; return r; });
     for (const k in hz) ok(hz[k], 'pericolo: ' + k);
     ok(await p.evaluate(() => { let n = 0; for (let i = 0; i < 1300; i++) { if (!i) startTour(); update(); if (i % 20 === 0) render(); n += state === 'demo'; } return n > 1200 && state === 'title'; }), 'demo: visita ai livelli e ritorno al titolo');
     ok(await p.evaluate(() => { enterLevel('tetto'); world.foes = []; P.x = 40 * 16; P.y = 15 * 16 - P.h; lvT = 201; const x = P.x; for (let i = 0; i < 40; i++) update(); const v = P.x < x - 10; P.x = 29.5 * 16; P.y = 19 * 16; P.vy = 0; let top = 999; for (let i = 0; i < 90; i++) { update(); top = Math.min(top, P.y + P.h); } return v && top < 15 * 16; }), 'tetto: vento e panni');
@@ -251,7 +253,7 @@ function explore([id, sel, liftOn]) {
         if (state === 'map') { mappe++; for (let n = 0; n < 15; n++) update(); render(); go(); if (state === 'porta') { porte++; for (let n = 0; n < 200 && state === 'porta'; n++) { if (n % 20 === 0) render(); update(); } } if (state === 'map') { bad.push('fermo su ' + ROOMS[mapSel].id); break; } continue; } seq.push(w);
         if (state === 'intro') { state = 'play'; wins.forEach(q => q.state = 'shuttered'); paints.forEach(q => q.state = 'painted'); checkWin(); render(); if (lives !== maxLives()) bad.push(w); go(); continue; }
         if (state !== 'inside') { bad.push(w); break; } if (lives < maxLives()) bad.push('vite ' + w); lives = 1; world.boss ? finishBoss(world) : finishLevel(world); render(); resT = 99; go(); }
-      r.ordine = seq.join() === 'f1,androne,b_portiere,giardino,stagno,b_siepe,f2,nonna,musicista,b_gatto,f3,allagato,scatoloni,b_idraulico,f4,buio,lusso,b_ispettore,f5,tetto,b_ammin,b_general' && state === 'finale' && mappe === 21 && porte === 5 && !bad.length; if (!r.ordine) r.ordine = seq.join() + ' mappe ' + mappe + ' porte ' + porte + ' ' + bad.join();
+      r.ordine = seq.join() === 'f1,androne,b_portiere,giardino,stagno,b_siepe,f2,nonna,gemelli,sarta,musicista,b_gatto,f3,allagato,scatoloni,b_idraulico,f4,buio,lusso,b_ispettore,f5,tetto,b_ammin,b_general' && state === 'finale' && mappe === 23 && porte === 5 && !bad.length; if (!r.ordine) r.ordine = seq.join() + ' mappe ' + mappe + ' porte ' + porte + ' ' + bad.join();
       begin(); r.finito = state === 'map' && !mapNext(); mapSel = mapIdx('androne'); goRoom(); r.rifare = where() === 'androne'; finishLevel(world); resT = 99; const t = nextText(); go(); r.rigioca = state === 'map' && ROOMS[mapSel].id === 'androne' && t.includes('MAPPA') && !mapGoal;
       mapSel = mapIdx('b_gatto'); goRoom(); r.rivincita = where() === 'b_gatto'; leaveInside(); r.rivincita = r.rivincita && state === 'map' && ROOMS[mapSel].id === 'b_gatto';
       save.boss.b_general = 0; r.sorpresa = nodeName('b_general') === 'IL GENERAL CONTRACTOR'; save.boss.b_ammin = 0; r.sorpresa = r.sorpresa && nodeName('b_general') === '???' && !nodeOpen('b_general'); save.boss.b_ammin = 1;
@@ -300,9 +302,9 @@ function explore([id, sel, liftOn]) {
       const door = () => world.doors.find(d => d.secret), near = () => { const d = door(); P.x = d.x - 5; P.y = d.y - P.h; P.vx = P.vy = 0; P.onG = true; };
       enterLevel('nonna'); world.foes = []; world.haz = []; onPath = true; run(3); r.nonScoperto = !world.foundNow; near(); run(2); r.scoperto = world.foundNow && save.trov.ufficio === 1 && isOpen('ufficio');
       finishLevel(world); render(); r.riga = res.sec === 1 && nextText().includes('PORTA SEGRETA') && resExtra() === 13; resT = 99; afterResult(); r.deviazione = world.id === 'ufficio' && world.via === 1 && state === 'inside'; render();
-      pausePrev = 'inside'; state = 'pause'; render(); leaveInside(); r.dopo = state === 'map' && mapGoal === 'musicista';
+      pausePrev = 'inside'; state = 'pause'; render(); leaveInside(); r.dopo = state === 'map' && mapGoal === 'gemelli';
       enterLevel('nonna'); world.foes = []; world.haz = []; r.senzaToccarla = (finishLevel(world), detour === null); enterLevel('nonna'); world.foes = []; world.haz = []; near(); run(2); tryAct(world, nearDoor(world), true); r.uscita = state === 'idone' && detour === 'ufficio' && save.done.nonna > 0;
-      resT = 99; afterResult(); world.fix.forEach(f => f.done = true); finishLevel(world); render(); r.facolta = res.fac === 'ufficio' && hasFac('ufficio') && resExtra() === 40; resT = 99; afterResult(); r.poi = state === 'map' && mapGoal === 'musicista';
+      resT = 99; afterResult(); world.fix.forEach(f => f.done = true); finishLevel(world); render(); r.facolta = res.fac === 'ufficio' && hasFac('ufficio') && resExtra() === 40; resT = 99; afterResult(); r.poi = state === 'map' && mapGoal === 'gemelli';
       enterLevel('ufficio'); finishLevel(world); r.unaVolta = res.fac === null;
       const tempo = () => { enterLevel('androne'); world.foes = []; const f = world.fix[0]; P.x = f.px + 3; P.y = f.py - P.h; P.onG = true; tryAct(world, null, true); return P.actMaxT; }, fuori = () => { enterFacade(0); state = 'play'; P.want = wins.find(w => winActionable(w)); tryAction(); return P.actMaxT; };
       const a1 = tempo(), b1 = fuori(); save.fac = {}; const a0 = tempo(), b0 = fuori(); r.rapidoDentro = Math.abs(a1 - a0 * .7) <= 1 && a1 < a0; r.rapidoFuori = Math.abs(b1 - b0 * .7) <= 1 && b1 < b0; state = 'inside';
