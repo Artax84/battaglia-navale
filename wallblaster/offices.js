@@ -117,8 +117,8 @@ function foundSecret(L,d){if(L.foundNow)return;L.foundNow=true;if(foundOffice(d.
 function watchSecret(L){if(!L.secret||L.foundNow)return;const d=L.doors.find(d=>d.secret);if(d&&heroes.some(h=>Math.abs(h.x+h.w/2-d.x)<34&&Math.abs(h.y+h.h-d.y)<8))foundSecret(L,d)}
 // La porta segreta è un'uscita: il livello si chiude con ciò che si è fatto e si passa all'ufficio
 function enterSecret(L,d){foundSecret(L,d);AU.shutter();finishLevel(L);detour=d.id}
-// "Ci torno dopo": chi è arrivato dalla porta segreta riprende il percorso, gli altri tornano alla scala
-function laterOffice(){score=startScore;const n=world.via&&nextOf(PATH);if(n){FAC.includes(n)?openPorta(n,true):startStep(n);return}enterHub(world.id)}
+// "Ci torno dopo": chi è arrivato dalla porta segreta riprende il percorso, gli altri restano sulla mappa
+function laterOffice(){score=startScore;openMap(world.id,!!world.via)}
 
 // ---------- PARETE CREPATA: cede a martellate ----------
 function sealWeak(L){if(!L.weak)return;L.weakOpen=false;for(const[x,y]of L.weak)L.g[y][x]='#'}

@@ -66,14 +66,13 @@ function handleClick(x,y){
     if(hitRect(x,y,W-52,H-22,50,14)){toggleCRT();return}
     key.Enter=true;setTimeout(()=>{key.Enter=false},100);return}
   if(state==='intro'){if(introTimer>40){key.Enter=true;setTimeout(()=>{key.Enter=false},100)}return}
-  if(state==='pause'){if(pausePrev!=='inside'&&hitRect(x,y,W/2-55,212,110,28)){enterHub('facciata');return}if(pausePrev==='inside'&&hitRect(x,y,W/2-55,154,110,28))leaveInside();else togglePause();return}
-  if((state==='idone'?resT>30:state==='victory')&&stopHit(x,y)){stopHere();return}
+  if(state==='pause'){if(pausePrev!=='inside'&&hitRect(x,y,W/2-55,212,110,28)){openMap(FAC[curLvl]);return}if(pausePrev==='inside'&&hitRect(x,y,W/2-55,154,110,28))leaveInside();else togglePause();return}
   if(state==='iover'&&resT>30&&FACS[world.id]&&hitRect(x,y,W/2-55,192,110,26)){leaveInside();return}
   if(state==='porta'||state==='storia'||state==='idone'||state==='iover'||state==='finale'){kq.Enter=true;key.Enter=false;return}
   if(state==='shop'){clickShop(x,y);return}
   if(state==='map'){clickMap(x,y);return}
   if(state==='inside'){if(y<26){pausePrev='inside';state='pause';AU.stop()}return}
-  if(state==='over'&&hitRect(x,y,W/2-55,242,110,26)){score=0;enterHub('facciata');return}
+  if(state==='over'&&hitRect(x,y,W/2-55,242,110,26)){score=0;openMap(FAC[curLvl]);return}
   if(state==='over'||state==='victory'){key.Enter=true;setTimeout(()=>{key.Enter=false},100);return}
   if(state==='select'){handleSelectTouch(x,y);return}
   if(state==='play'&&y<14){togglePause();return}

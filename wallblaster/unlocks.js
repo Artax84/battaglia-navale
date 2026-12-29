@@ -1,13 +1,13 @@
 // ============================================================
 // SBLOCCHI — l'unica tabella che decide cosa è aperto (porte, mappa, menu)
-// Fuori si ripara un piano e si aprono le sue porte; dentro si batte il boss e si apre il piano dopo.
+// Ogni piano è un mondo: fuori si ripara e si aprono le sue porte; dentro si batte il boss e si apre il piano dopo.
 // ============================================================
 const NEED={f1:[],androne:['f1'],
   giardino:['b_portiere'],stagno:['giardino'],
-  f2:['b_portiere'],nonna:['f2'],musicista:['nonna'],
+  f2:['b_siepe'],nonna:['f2'],musicista:['nonna'],
   f3:['b_gatto'],allagato:['f3'],scatoloni:['allagato'],
   f4:['b_idraulico'],buio:['f4'],lusso:['buio'],
-  f5:['b_ispettore','b_siepe'],tetto:['f5'],
+  f5:['b_ispettore'],tetto:['f5'],
   ufficio:[],genio:[]}; // gli uffici non sbarrano la strada: si aprono trovandone l'ingresso segreto
 const FAC=['f1','f2','f3','f4','f5'],INT=Object.keys(NEED).filter(k=>!FAC.includes(k));
 FAC.forEach((k,i)=>LV_NAMES[k]=LVLS[i].name);
@@ -33,10 +33,10 @@ let facPrize=0;
 function facStars(){const pct=timer/Math.floor(LVLS[curLvl].time*DIFF[selDiff].timeMul),n=pct>.5?3:pct>.25?2:1;return npcs.length&&npcRescued<npcs.length?Math.min(n,2):n}
 function facadeDone(){if(isDemo)return;const id=FAC[curLvl],n=facStars();facPrize=n*(selDiff===2?8:5);save.done[id]=Math.max(n,save.done[id]||0);if(selDiff===2)save.hard[id]=Math.max(n,save.hard[id]||0);save.coins+=facPrize;writeSave()}
 
-// ---------- PERCORSO: fuori si ripara un piano, poi si entra; dopo il boss si torna fuori ----------
+// ---------- PERCORSO: l'ordine delle tappe; fra una e l'altra si passa dalla mappa ----------
 const PATH=['f1','androne','giardino','stagno','f2','nonna','musicista','f3','allagato','scatoloni','f4','buio','lusso','f5','tetto'];
 const PIANI=['PIANO TERRA','1° PIANO','2° PIANO','3° PIANO','SOTTOTETTO'];
-// Vero se la tappa in corso era ancora da fare: alla fine si va avanti invece di tornare alla scala
+// Vero se la tappa in corso era ancora da fare: alla fine, sulla mappa, si cammina fino alla prossima
 let onPath=false;
 // Ufficio a cui porta la porta segreta appena trovata: viene prima della tappa successiva
 let detour=null;
@@ -46,12 +46,5 @@ const stepName=id=>FAC.includes(id)?PIANI[FAC.indexOf(id)]:save.done[id]&&pendin
 const hereId=()=>state==='victory'?FAC[curLvl]:world.boss?world.from:world.id;
 const bossWaits=()=>state==='idone'&&!world.boss&&!!BOSS_OF[world.id]&&!save.boss[bossOf(world.id)];
 function startStep(id){known=openList();lives=maxLives();hammerCount=startHammers();goTo(id)}
-function goNext(){const n=state==='select'?nextOf(PATH):nextAfter(hereId());if(state==='select'&&!save.storia){openStory();return}if(!n){enterHub();openMap();return}
-  const out=FAC.includes(n);if(state==='victory'&&!out)openPorta(n,false);else if(state==='idone'&&out)openPorta(n,true);else startStep(n)}
 // Che cosa succede dopo un risultato, detto al giocatore
-function nextText(){if(detour&&state==='idone')return'PORTA SEGRETA: '+LV_NAMES[detour];if(world&&state==='idone'&&world.id==='b_general')return'SIETE LIBERI!';if(world&&state==='idone'&&NEXT_BOSS[world.id])return'GLI CADE LA MASCHERA...';if(bossWaits())return'TI ASPETTA IL BOSS!';const n=onPath&&nextAfter(hereId());if(!n)return'SI TORNA ALLA SCALA';return(FAC.includes(n)?(state==='victory'?'SI SALE: ':'SI TORNA FUORI: '):state==='victory'?'SI ENTRA: ':'AVANTI: ')+stepName(n)}
-const canStop=()=>onPath&&!(state==='idone'&&(world.id==='b_general'||NEXT_BOSS[world.id]||bossWaits()));
-const stopY=()=>state==='victory'?284:252+resExtra();
-function drawStop(){if(canStop()&&!net.guest)button(isMobile?'SCALA E NEGOZIO':'Q: SCALA E NEGOZIO',W/2-60,stopY(),120,'#405898')}
-const stopHit=(x,y)=>canStop()&&hitRect(x,y,W/2-60,stopY()-4,120,26);
-function stopHere(){if(!canStop())return;const id=hereId();saveHi();enterHub(FAC.includes(id)?'facciata':id)}
+function nextText(){if(detour&&state==='idone')return'PORTA SEGRETA: '+LV_NAMES[detour];if(world&&state==='idone'&&world.id==='b_general')return'SIETE LIBERI!';if(world&&state==='idone'&&NEXT_BOSS[world.id])return'GLI CADE LA MASCHERA...';if(bossWaits())return'TI ASPETTA IL BOSS!';const n=onPath&&nextAfter(hereId());return n?'AVANTI: '+stepName(n):'SI TORNA ALLA MAPPA'}

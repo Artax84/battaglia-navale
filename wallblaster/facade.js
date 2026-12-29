@@ -64,6 +64,7 @@ document.getElementById('nameCancel').onclick=()=>finishNaming(false);
 nameIn.addEventListener('keydown',e=>{if(e.key==='Enter'){finishNaming(true);e.preventDefault()}if(e.key==='Escape'){finishNaming(false);e.preventDefault()}});
 function selBox(i){const col=i%2,row=Math.floor(i/2);return{x:4+col*98,y:102+row*41,w:94,h:36}}
 function handleSelectTouch(tx,ty){
+  if(askNew){clickAskNew(tx,ty);return}if(canRestart()&&hitRect(tx,ty,NEW_BTN.x,NEW_BTN.y-2,NEW_BTN.w,18)){askNewGame();return}
   for(let i=0;i<6;i++){const b=selBox(i);if(hitRect(tx,ty,b.x,b.y,b.w,b.h)){selChar=i;fixSel2(1);AU.sel();return}}
   for(let d=0;d<3;d++){const dx2=4+d*66,dy2=242;if(hitRect(tx,ty,dx2,dy2,62,16)){selDiff=d;AU.sel();return}}
   if(!isMobile&&hitRect(tx,ty,102,266,94,14)){togglePlayers();return}
@@ -73,7 +74,7 @@ function handleSelectTouch(tx,ty){
 }
 function fixSel2(d){while(sel2===selChar)sel2=(sel2+d+6)%6}
 function togglePlayers(){if(net.on)return;coop=!coop;fixSel2(1);AU.sel()}
-function confirmSelect(){setPlayers(coop&&(!isMobile||net.on)?2:1);score=0;AU.coin();goNext()}
+function confirmSelect(){setPlayers(coop&&(!isMobile||net.on)?2:1);score=0;AU.coin();if(save.storia)openMap();else openStory()}
 
 let facUid=0;
 const onTop=o=>o.fl===maxFloor;
