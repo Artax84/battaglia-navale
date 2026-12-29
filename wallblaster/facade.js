@@ -62,7 +62,7 @@ function finishNaming(save){if(save&&namingChar>=0){CHARS[namingChar].cn=nameIn.
 document.getElementById('nameOk').onclick=()=>finishNaming(true);
 document.getElementById('nameCancel').onclick=()=>finishNaming(false);
 nameIn.addEventListener('keydown',e=>{if(e.key==='Enter'){finishNaming(true);e.preventDefault()}if(e.key==='Escape'){finishNaming(false);e.preventDefault()}});
-function selBox(i){const col=i%2,row=Math.floor(i/2);return{x:4+col*98,y:22+row*72,w:94,h:60}}
+function selBox(i){const col=i%2,row=Math.floor(i/2);return{x:4+col*98,y:102+row*41,w:94,h:36}}
 function handleSelectTouch(tx,ty){
   for(let i=0;i<6;i++){const b=selBox(i);if(hitRect(tx,ty,b.x,b.y,b.w,b.h)){selChar=i;fixSel2(1);AU.sel();return}}
   for(let d=0;d<3;d++){const dx2=4+d*66,dy2=242;if(hitRect(tx,ty,dx2,dy2,62,16)){selDiff=d;AU.sel();return}}

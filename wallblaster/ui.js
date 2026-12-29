@@ -74,6 +74,14 @@ function step(){inputUp();frame++;switch(state){
   case'over':updateParts();if(jp.Enter||jp.Space){lives=maxLives();hammerCount=1;buildLevel();introTimer=0;state='intro';AU.stop()}if(jp.Escape){score=0;enterHub('facciata')}break;
   case'victory':updateParts();if(jp.Enter||jp.Space){saveHi();if(onPath)goNext();else enterHub('facciata')}else if(jp.KeyQ)stopHere();break;}}
 
+// Ritocco finale dell'immagine: i colori virano dal caldo (in alto a sinistra) al freddo, i bordi si scuriscono.
+// È un velo dipinto una volta sola: a ogni fotogramma costa un solo disegno. Vale nelle stanze, nel titolo e nella storia.
+let gradeC=null;
+function postFX(){if(!crtOn)return;const ins=state==='inside'||state==='idone'||state==='iover'||(state==='pause'&&pausePrev==='inside');
+  if(!(state==='title'||state==='storia'||(ins&&world&&indoor(world))))return;
+  if(!gradeC){gradeC=mk(W,H);const g=gradeC.g;let q=g.createLinearGradient(0,0,W,H);q.addColorStop(0,'rgba(255,186,104,.13)');q.addColorStop(.5,'rgba(128,128,128,0)');q.addColorStop(1,'rgba(36,60,170,.16)');g.fillStyle=q;g.fillRect(0,0,W,H);
+    q=g.createRadialGradient(W/2,H*.45,H*.33,W/2,H*.45,H*.72);q.addColorStop(0,'rgba(12,6,32,0)');q.addColorStop(1,'rgba(12,6,32,.42)');g.fillStyle=q;g.fillRect(0,0,W,H)}
+  cx.save();cx.imageSmoothingEnabled=true;cx.drawImage(gradeC,0,0,W,H);cx.restore()}
 function render(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   const shX=screenShake>0?(Math.random()-.5)*screenShake*2:0;
   const shY=screenShake>0?(Math.random()-.5)*screenShake*2:0;
@@ -81,7 +89,7 @@ function render(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   if(state==='inside'||state==='idone'||state==='iover'||(state==='pause'&&pausePrev==='inside')){drawInside();if(state==='idone')drawResult();else if(state==='iover')drawInsideOver();else if(state==='pause')drawInsidePause();drawTouchUI()}
   else if(state==='demo'&&tour)drawTour();
   else switch(state){
-  case'finale':drawFinale();break;case'porta':drawPorta();break;case'storia':drawStory();break;case'net':drawNet();break;case'shop':drawShop();break;case'map':drawMap();break;
+  case'finale':drawFinale();break;case'porta':drawPorta();break;case'storia':drawStory();storyFrame();break;case'net':drawNet();break;case'shop':drawShop();break;case'map':drawMap();break;
   case'title':drawTitle();break;case'select':case'naming':drawSelect();break;
   case'intro':drawSky();drawPalazzo();drawScafs();drawCars();drawIntro();break;
   case'play':drawSky();drawPalazzo();drawScafs();drawNPCs();drawPups();drawObs();drawHammers();drawPlayer();drawParts();drawCars();drawHUD();drawTouchUI();break;
@@ -91,7 +99,7 @@ function render(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   case'victory':drawSky();drawPalazzo();drawScafs();drawNPCs();drawPlayer();drawParts();drawVictory();drawTouchUI();break;}
   if(screenShake>0)cx.restore();
   drawTouchMark();if(state==='pause'&&isMobile)button(padOn?'COMANDI: JOYPAD':'COMANDI: TOCCO',W/2-65,250,130,'#285878');
-  drawNetInfo();drawCRT()}
+  drawNetInfo();postFX();drawCRT()}
 // Passo fisso a 60 Hz: stessa velocità su ogni schermo
 const STEP=1000/60;let lastT=0,accT=0;
 function advance(dt){if(Math.abs(dt-STEP)<1.5)dt=STEP;accT+=Math.min(dt,100);while(accT>=STEP-0.01){accT-=STEP;update()}}
