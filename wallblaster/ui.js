@@ -64,7 +64,7 @@ function step(){inputUp();frame++;switch(state){
   case'shop':updateShop();break;case'map':updateMap();break;
   case'idone':updateParts();if(resT>70&&(jp.Enter||jp.Space||jp.KeyX))afterResult();else if(resT>30&&jp.KeyQ)stopHere();break;
   case'iover':updateParts();if(resT>30){if(jp.Enter||jp.Space||jp.KeyX)retryInside();else if(jp.Escape)leaveInside()}break;
-  case'pause':if(jp.KeyT&&pausePrev==='inside'){toggleRooms();break}if(jp.KeyQ){pausePrev==='inside'?leaveInside():enterHub('facciata');break}if(jp.KeyP||jp.Escape||jp.Enter){togglePause()}break;
+  case'pause':if(jp.KeyQ){pausePrev==='inside'?leaveInside():enterHub('facciata');break}if(jp.KeyP||jp.Escape||jp.Enter){togglePause()}break;
   case'finale':updateFinale();break;case'porta':updatePorta();break;case'storia':updateStory();break;case'net':updateNet();break;
   case'demo':if(tour){updateTour();break}demoT++;
     if(hitStop>0){hitStop--;updateParts();break}

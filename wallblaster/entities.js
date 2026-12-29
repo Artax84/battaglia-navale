@@ -3,7 +3,7 @@
 // Stati: 'inside' (gioco e scala), 'iover' (sconfitta), 'idone' (livello finito)
 // ============================================================
 const SAVE_KEY='wb.save.v1';let save={done:{},hard:{},up:{},boss:{},trov:{},fac:{},coins:0};
-function readSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(s&&typeof s.done==='object'&&s.done)save.done=s.done;if(s&&s.fine)save.fine=1;if(s&&s.storia)save.storia=1;if(s&&s.v)save.v=s.v;if(s&&s.alte)save.alte=1;for(const k of['hard','up','boss','trov','fac'])if(s&&s[k]&&typeof s[k]==='object')save[k]=s[k];if(Number.isFinite(s&&s.coins))save.coins=s.coins}catch(e){}}
+function readSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');if(s&&typeof s.done==='object'&&s.done)save.done=s.done;if(s&&s.fine)save.fine=1;if(s&&s.storia)save.storia=1;if(s&&s.v)save.v=s.v;for(const k of['hard','up','boss','trov','fac'])if(s&&s[k]&&typeof s[k]==='object')save[k]=s[k];if(Number.isFinite(s&&s.coins))save.coins=s.coins}catch(e){}}
 readSave();
 function startHammers(){return 3+2*owned('martelli')}
 function writeSave(){if(typeof net!=='undefined'&&net.guest)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
@@ -278,9 +278,8 @@ function drawResult(){if(res.boss){drawBossResult();return}resT++;const e=resExt
 // Righe in più nel risultato: il segreto del livello e la facoltà appena ottenuta
 const resExtra=()=>state==='idone'&&res&&!res.boss?(res.sec>=0?13:0)+(res.fac?40:0):0;
 function drawInsideOver(){resT++;const off=FACS[world.id];panel(80,off?146:120);ptxt(world.insp&&world.insp.t<=0?'INAGIBILE!':'LICENZIATO!',W/2,94,'#f85038',{al:'c',z:2});blit(HERO[selChar].hit[0],W/2,152);ptxt('PUNTI '+score,W/2,160,'#fff',{al:'c'});if(frame%50<34)ptxt(isMobile?'TOCCA: RIPROVA':off?'INVIO: RIPROVA':'INVIO: RIPROVA  ESC: SCALA',W/2,180,'#f8d048',{al:'c'});if(off&&!net.guest)button(isMobile?'CI TORNO DOPO':'ESC: CI TORNO DOPO',W/2-55,196,110,'#405898')}
-function drawInsidePause(){const off=FACS[world.id];panel(100,isMobile?178:146);ptxt('PAUSA',W/2,112,'#f8d048',{al:'c',z:2});ptxt(isMobile?'TOCCA: RIPRENDI':'P: RIPRENDI',W/2,140,'#fff',{al:'c'});cx.fillStyle='#884028';cx.fillRect(W/2-55,158,110,20);cx.fillStyle='#c87048';cx.fillRect(W/2-55,158,110,2);ptxt(quitText(world.hub?(isMobile?'TITOLO':'Q: TITOLO'):off?(isMobile?'CI TORNO DOPO':'Q: CI TORNO DOPO'):(isMobile?'TORNA ALLA SCALA':'Q: ALLA SCALA')),W/2,165,'#fff',{al:'c'});
-  if(!net.guest)button((isMobile?'':'T: ')+'STANZE: '+(roomsTall?'ALTE':'PIANO DI SOPRA'),W/2-70,186,140,'#405898');
-  const fs=Object.keys(FACS).filter(hasFac);ptxt(fs.length?'FACOLTÀ:':'FACOLTÀ: NESSUNA',W/2,213,'#e8dcc8',{al:'c'});fs.forEach((k,i)=>ptxt(FACS[k].n,W/2,224+i*10,'#58f070',{al:'c'}))}
+function drawInsidePause(){const off=FACS[world.id];panel(100,isMobile?178:128);ptxt('PAUSA',W/2,112,'#f8d048',{al:'c',z:2});ptxt(isMobile?'TOCCA: RIPRENDI':'P: RIPRENDI',W/2,140,'#fff',{al:'c'});cx.fillStyle='#884028';cx.fillRect(W/2-55,158,110,20);cx.fillStyle='#c87048';cx.fillRect(W/2-55,158,110,2);ptxt(quitText(world.hub?(isMobile?'TITOLO':'Q: TITOLO'):off?(isMobile?'CI TORNO DOPO':'Q: CI TORNO DOPO'):(isMobile?'TORNA ALLA SCALA':'Q: ALLA SCALA')),W/2,165,'#fff',{al:'c'});
+  const fs=Object.keys(FACS).filter(hasFac);ptxt(fs.length?'FACOLTÀ:':'FACOLTÀ: NESSUNA',W/2,190,'#e8dcc8',{al:'c'});fs.forEach((k,i)=>ptxt(FACS[k].n,W/2,201+i*10,'#58f070',{al:'c'}))}
 function leaveInside(){if(world.hub){state='title';titleIdle=0;AU.titleM()}else if(FACS[world.id])laterOffice();else{score=startScore;enterHub(world.from||world.id)}}
 // Dopo una bandiera si riparte da lì, tenendo riparazioni e condòmini salvati (-500 punti)
 function retryInside(){if(world.check){lives=maxLives();hammerCount=Math.max(1,hammerCount);score=Math.max(startScore,score-500);if(world.flood)world.flood.y=Math.max(world.flood.y,world.check[1]+70);if(world.insp)world.insp.t=Math.max(world.insp.t,Math.round(3300*[1.35,1,.8][selDiff]));world.shots=[];parts=[];floats=[];hammers=[];bubble=null;heroReset(...world.check);updateCam(world,camHero(),true);state='inside';insideMusic();lendHand(world.id);return}

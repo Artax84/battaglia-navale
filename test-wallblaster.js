@@ -283,7 +283,7 @@ function explore([id, sel, liftOn]) {
       selDiff = 0; return r; });
     for (const k in sf) ok(!sf[k], 'soffitti ' + k + ' ' + sf[k]);
     // sportelli dei poteri: ingressi segreti, facoltà, interruttore delle stanze
-    const sp = await p.evaluate(() => { const keep = JSON.stringify(save), r = {}, run = n => { for (let i = 0; i < n; i++) update(); }; clearKeys(); setPlayers(1); selDiff = 1; selChar = 0; roomsTall = false;
+    const sp = await p.evaluate(() => { const keep = JSON.stringify(save), r = {}, run = n => { for (let i = 0; i < n; i++) update(); }; clearKeys(); setPlayers(1); selDiff = 1; selChar = 0;
       const fresh = () => { save.done = { f1: 2, androne: 2, giardino: 2, stagno: 2, f2: 2 }; save.boss = { b_portiere: 1, b_siepe: 1 }; save.trov = {}; save.fac = {}; save.v = 2; }; fresh();
       r.chiuso = !isOpen('ufficio') && !isOpen('genio') && whyShut('ufficio').includes('NONNA') && whyShut('genio').includes('SCATOLONI'); save.boss.b_idraulico = 1; r.facciataLibera = isOpen('f4'); fresh();
       const door = () => world.doors.find(d => d.secret), near = () => { const d = door(); P.x = d.x - 5; P.y = d.y - P.h; P.vx = P.vy = 0; P.onG = true; };
@@ -300,10 +300,10 @@ function explore([id, sel, liftOn]) {
       enterLevel('scatoloni'); world.foes = []; world.haz = []; r.murata = world.solid(51, 26) && isWeak(world, 51, 26) && !isWeak(world, 49, 26); P.x = 54 * 16; P.y = 27 * 16 - P.h; P.face = -1; P.onG = true; hammerCount = 1; run(2); tryAct(world, null, true); run(40); render();
       r.crepa = world.weakOpen && !world.solid(51, 26) && !world.solid(50, 25); near(); run(2); r.genio = world.foundNow && save.trov.genio === 1;
       save.done.genio = 1; delete save.done.ufficio; save.trov = {}; save.fac = {}; migrateOffices(); r.vecchi = hasFac('genio') && isOpen('genio') && !hasFac('ufficio') && !isOpen('ufficio');
-      enterLevel('musicista'); const basso = !!world.ceils; pausePrev = 'inside'; state = 'pause'; render(); toggleRooms(); r.alte = basso && roomsTall && !world.ceils && world.id === 'musicista' && state === 'inside' && save.alte === 1;
-      enterBoss('b_portiere'); run(30); render(); r.bossAlto = !world.ceil && camZ() === 1 && !world.solid(5, 8); pausePrev = 'inside'; state = 'pause'; toggleRooms(); r.bossBasso = !roomsTall && world.ceil === 192 && world.id === 'b_portiere' && !save.alte;
-      for (const t of [true, false]) { roomsTall = t; for (const id of ['nonna', 'scatoloni']) { enterLevel(id); const d = door(); if (world.solid(Math.floor(d.x / 16), d.y / 16 - 1) || !world.solid(Math.floor(d.x / 16), d.y / 16)) r['porta ' + id + (t ? ' alte' : ' basse')] = false; } }
-      roomsTall = false; Object.keys(save).forEach(k => delete save[k]); Object.assign(save, JSON.parse(keep)); writeSave(); selChar = 0; return r; });
+      enterLevel('musicista'); pausePrev = 'inside'; state = 'pause'; render(); r.soffitti = !!world.ceils && world.rooms.length > 0; state = 'inside';
+      enterBoss('b_portiere'); run(30); render(); r.bossBasso = world.ceil === 192 && world.id === 'b_portiere' && world.solid(5, 11);
+      for (const id of ['nonna', 'scatoloni']) { enterLevel(id); const d = door(); if (world.solid(Math.floor(d.x / 16), d.y / 16 - 1) || !world.solid(Math.floor(d.x / 16), d.y / 16)) r['porta ' + id] = false; }
+      Object.keys(save).forEach(k => delete save[k]); Object.assign(save, JSON.parse(keep)); writeSave(); selChar = 0; return r; });
     for (const k in sp) ok(sp[k], 'sportelli: ' + k);
     // due giocatori
     const c2 = await p.evaluate(() => { const r = {}, run = n => { for (let i = 0; i < n; i++) update(); }; clearKeys(); selChar = 0; sel2 = 3; setPlayers(2); save.done = {}; enterHub(); enterLevel('androne'); world.foes = []; world.haz = [];

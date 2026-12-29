@@ -13,8 +13,7 @@ SONGS.boss=[[165,165,330,165,311,165,294,165,262,277,294,277,247,196,220,247],12
 STYLE.assemblea={w:['#a8b0a0','#788074'],f:['#c8c0b0','#686058','#989080'],s:['#787078','#706870'],p:'righe',k:'legno',amb:'#b0acb8'};
 function arena(id,theme,from){const L=new GameMap(id,BOSS_NAME[id],theme,AW,23);L.from=from;L.dmg=.4;
   L.box(0,20,AW,3).box(0,0,1,23).box(AW-1,0,1,23);// al chiuso: soffitto ad altezza d'uomo e, sopra, due piani in sezione coi condòmini che guardano
-  if(roomsTall&&theme!=='giardino'&&theme!=='tetto'){L.box(0,0,AW,3);L.lights=[{x:4,y:9},{x:13,y:9}]}
-  else if(theme!=='giardino'&&theme!=='tetto'){L.ceil=12*T;L.box(0,0,AW,1).box(0,5,AW,1).box(0,11,AW,1).box(9,6,1,5);L.lights=[{x:4,y:12.8},{x:13,y:12.8},{x:5.4,y:6.7,dim:1},{x:13.6,y:6.7,dim:1},{x:5,y:1.6,dim:1},{x:12.6,y:1.6,dim:1}];
+  if(theme!=='giardino'&&theme!=='tetto'){L.ceil=12*T;L.box(0,0,AW,1).box(0,5,AW,1).box(0,11,AW,1).box(9,6,1,5);L.lights=[{x:4,y:12.8},{x:13,y:12.8},{x:5.4,y:6.7,dim:1},{x:13.6,y:6.7,dim:1},{x:5,y:1.6,dim:1},{x:12.6,y:1.6,dim:1}];
     L.rooms=[[1,6,8,5,'#e0b890','#c08868'],[10,6,7,5,'#a8c0d0','#7890a8'],[1,1,16,4,'#d0c890','#a89860']];
     if(id==='b_ammin'){L.ceil=9*T;L.box(1,1,AW-2,11,'.').box(0,8,AW,1).box(9,1,1,7);L.lights=[{x:4,y:9.8},{x:13,y:9.8},{x:5.4,y:3,dim:1},{x:13.6,y:3,dim:1}];L.rooms=[[1,1,8,7,'#e0b890','#c08868'],[10,1,7,7,'#a8c0d0','#7890a8']]} // la scrivania volante vuole spazio
     L.upst=[{x:6.9,y:11,k:0},{x:11.6,y:11,k:3},{x:14.9,y:11,k:1},{x:8.6,y:5,k:2}];if(id==='b_ammin'){L.upst.pop();L.upst.forEach(u=>u.y=8)}}

@@ -21,10 +21,7 @@ function ceilingPlan(L){const a=new Array(L.w).fill(99),cap=(x0,x1,r)=>{for(let 
     const p=seg[k-1],n=seg[k+1],q=!p?n:!n?p:Math.abs(p.s-seg[k].s)<=Math.abs(n.s-seg[k].s)?p:n,g=seg[k];q.s=Math.min(q.s,g.s);q.x0=Math.min(q.x0,g.x0);q.x1=Math.max(q.x1,g.x1);seg.splice(k,1);
     for(let i=seg.length-1;i>0;i--)if(seg[i].s===seg[i-1].s){seg[i-1].x1=seg[i].x1;seg.splice(i,1)}}
   return seg}
-// Interruttore di prova (nella pausa): stanze alte come in origine oppure col piano di sopra
-let roomsTall=!!save.alte;
-function toggleRooms(){if(net.guest)return;roomsTall=!roomsTall;save.alte=roomsTall?1:0;writeSave();AU.sel();if(world.hub){state='inside';return}score=startScore;enterLevel(world.id)}
-function lowerCeilings(L){if(roomsTall||!LOW.includes(L.id))return;const seg=L.ceils=ceilingPlan(L).filter(g=>g.s>4),r=seeded(L.w+L.id.length),add=[];L.slabs=new Set;L.rooms=[];L.upst=[];
+function lowerCeilings(L){if(!LOW.includes(L.id))return;const seg=L.ceils=ceilingPlan(L).filter(g=>g.s>4),r=seeded(L.w+L.id.length),add=[];L.slabs=new Set;L.rooms=[];L.upst=[];
   const put=(x,y)=>{L.g[y][x]='#';L.slabs.add(x+','+y)},under=x=>{const g=seg.find(g=>x>=g.x0&&x<g.x1);return g?g.s:0};
   for(const g of seg){for(let x=g.x0;x<g.x1;x++)for(let y=0;y<=g.s;y++){L.g[y][x]='.';if(y===g.s||y===0||x===g.x0||x===g.x1-1)put(x,y)}
     for(let s=g.s,n=Math.max(1,Math.floor(s/5));n>0;n--){const up=n>1?Math.round(s-s/n):0;if(up)for(let x=g.x0;x<g.x1;x++)put(x,up);

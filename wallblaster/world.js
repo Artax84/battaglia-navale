@@ -41,7 +41,7 @@ function camTarget(L,h){const vh=viewH(),mw=L.w*T,mh=L.h*T;
   const B=L.boss&&!L.boss.gone&&L.boss;if(B){const c=h.x+h.w/2,lo=shared()?Math.max(P1.x,P2.x)+22-W:c-W+26,hi=shared()?Math.min(P1.x,P2.x)-12:c-26,x=lo>hi?c-W/2:Math.max(lo,Math.min(hi,(c+B.x)/2-W/2));return[Math.max(0,Math.min(mw-W,x)),Math.max(0,Math.min(mh-vh,h.y+h.h-vh*.62))]} // coi boss si inquadrano entrambi
   const tx=mw<=W?(mw-W)/2:Math.max(0,Math.min(mw-W,h.x+h.w/2-W/2+h.face*18)),ty=mh<=vh?mh-vh:Math.max(0,Math.min(mh-vh,h.y+h.h-vh*.62));return[tx,ty]}
 // Contro i boss l'inquadratura si stringe quando si è vicini e si riapre quando ci si allontana
-const zm={z:1,ax:100,ay:300};const camZ=()=>world&&world.boss&&state!=='play'&&!roomsTall?zm.z:1;
+const zm={z:1,ax:100,ay:300};const camZ=()=>world&&world.boss&&state!=='play'?zm.z:1;
 function updateZoom(L,h,snap){const b=L.boss;if(!b||snap){zm.z=1;zm.ax=W/2;zm.ay=viewH()-40;if(!b)return}
   const xs=(shared()?heroes:[h]).map(q=>q.x+q.w/2),on=!b.gone;if(on)xs.push(b.k==='b_siepe'?12.4*T:b.x);const lo=Math.min(...xs),hi=Math.max(...xs),t=on&&state==='inside'?Math.max(1,Math.min(1.25,W/(hi-lo+90))):1;
   zm.z+=(t-zm.z)*.035;if(Math.abs(zm.z-1)<.004)zm.z=1;zm.ax+=(Math.max(0,Math.min(W,(lo+hi)/2-cam.x))-zm.ax)*.08;zm.ay=L.h*T-3*T-cam.y+6}

@@ -66,7 +66,7 @@ const inFac=s=>['intro','play','over','victory','porta','storia'].includes(s)||(
 const inPal=s=>['inside','idone','iover','shop','map'].includes(s)||(s==='pause'&&pausePrev==='inside');
 function snapshot(){const s={st:state==='naming'?'select':state,pp:pausePrev,g:[score,lives,combo,comboMult,maxCombo,hammerCount,selDiff,selChar,sel2,npcRescued,curLvl,lvCoins],u:[shopSel,shopMsg,mapSel,onPath],sv:save,hi:hiScore,mu:net.mu,fr:fresh};
   s.h=heroes.map(h=>[...HF.map(k=>h[k]),refOf(h.actRef),h.swing?1:0]);s.hm=hammers;
-  if(inPal(state)&&world){const L=world;for(const o of L.foes)o.id=o.id||tagId++;s.lv=[L.id,L.uid,roomsTall?1:0];s.t=lvT;s.bu=bubble;s.rs=res;for(const k of WL)s['w_'+k]=L[k];s.sw=L.swings.map(o=>o.a||0)}
+  if(inPal(state)&&world){const L=world;for(const o of L.foes)o.id=o.id||tagId++;s.lv=[L.id,L.uid];s.t=lvT;s.bu=bubble;s.rs=res;for(const k of WL)s['w_'+k]=L[k];s.sw=L.swings.map(o=>o.a||0)}
   if(inFac(state)){for(const o of obs)o.id=o.id||tagId++;s.fl=[curLvl,facUid];s.tm=timer;s.bm=[blockMsg,blockMsgT];s.or=overReason;s.pz=facPrize;s.wi=wins.map(w=>[w.state,w.progress]);s.pa=paints.map(w=>[w.state,w.progress]);s.np=npcs.map(n=>({...n,type:NPC_TYPES.indexOf(n.type)}));s.ob=obs;s.pu=pups}
   if(state==='porta')s.po=[portTo,portOut];if(state==='finale')s.ft=finT;return s}
 // Di nemici e piattaforme partono solo i campi cambiati; null = elenco diverso, si rimanda intero
@@ -92,7 +92,7 @@ function ease(o){if(!o||o.tx===undefined)return;o.x+=(o.tx-o.x)*.42;o.y+=(o.ty-o
 function netApply(t){let s;try{s=JSON.parse(t)}catch(e){return}net.seen=performance.now();const was=state;
   if(s.pp)pausePrev=s.pp;if(s.sv){for(const k in save)delete save[k];Object.assign(save,s.sv)}if(s.g)[score,lives,combo,comboMult,maxCombo,hammerCount,selDiff,selChar,sel2,npcRescued,curLvl,lvCoins]=s.g;
   const g=s.g;P1.ci=selChar;P2.ci=sel2;heroes=[P1,P2];P=P1;
-  if(s.lv){const id=s.lv[0];roomsTall=!!s.lv[2];enterLevel(id);world.uid=s.lv[1]}if(s.fl){curLvl=s.fl[0];buildLevel()}
+  if(s.lv){const id=s.lv[0];enterLevel(id);world.uid=s.lv[1]}if(s.fl){curLvl=s.fl[0];buildLevel()}
   if(s.u)[shopSel,shopMsg,mapSel,onPath]=s.u;if('hi'in s)hiScore=s.hi;
   if(g)[score,lives,combo,comboMult,maxCombo,hammerCount,selDiff,selChar,sel2,npcRescued,curLvl,lvCoins]=g;
   const L=world;for(const k of WL)if('w_'+k in s&&L){const v=s['w_'+k];if(['foes','movers','shots'].includes(k))glide(L[k],v);if(k==='boss'&&v&&L.boss)glide([L.boss],[v]);L[k]=v}
