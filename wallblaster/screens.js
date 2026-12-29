@@ -98,7 +98,7 @@ function updatePorta(){portT++;if(portT===(portOut?34:52))AU.ding();if(portT>=PO
 function drawPorta(){drawSky();drawPalazzo();drawScafs();const t=portT,X=PX+PW/2,Y=GROUND_Y,cl=v=>Math.max(0,Math.min(1,v)),k=portOut?1-cl((t-78)/22):cl((t-14)/26),w=15*(1-k);
   // battenti che si aprono sulla luce dell'androne
   B2(X-15,Y-42,30,42,'#30180c');const g=cx.createLinearGradient(0,Y-42,0,Y);g.addColorStop(0,'#c87830');g.addColorStop(1,'#ffe8a0');cx.fillStyle=g;cx.fillRect(X-14,Y-41,28,41);for(let i=0;i<4;i++)B2(X-14+i*2,Y-4-i*4,28-i*4,2,'rgba(120,60,30,.45)');
-  for(const s of[-1,1]){const x=s<0?X-15:X+15-w;if(w>1){B2(x,Y-42,w,42,'#8c4c28');B2(x,Y-42,1,42,'#c07848');for(const q of[4,23]){B2(x+w*.2,Y-42+q,w*.6,15,'#5c2c18');B2(x+w*.28,Y-41+q,w*.45,13,'#a86038')}}}
+  for(const s of[-1,1]){const x=s<0?X-15:X+15-w;if(w>1){const D=LOOK.door;B2(x,Y-42,w,42,D[0]);B2(x,Y-42,1,42,D[1]);for(const q of[4,23]){B2(x+w*.2,Y-42+q,w*.6,15,D[2]);B2(x+w*.28,Y-41+q,w*.45,13,D[3])}}}
   if(k>0){cx.fillStyle=`rgba(255,220,130,${.3*k})`;cx.beginPath();cx.moveTo(X-14,Y);cx.lineTo(X+14,Y);cx.lineTo(X+30,Y+12);cx.lineTo(X-30,Y+12);cx.fill()}
   heroes.forEach((h,i)=>{const s=i?1:-1,A=HERO[two()?h.ci:selChar];let x,y=Y+3,a=1,run=true,sc=1.1;
     if(portOut){const q=cl((t-34)/30);x=X+(two()?s*6:0)+(two()?s*8:0)*q;a=cl((t-26)/14);y=Y-2+5*q;run=t<64;sc=.95+.15*q}
