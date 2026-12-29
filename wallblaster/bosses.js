@@ -47,7 +47,7 @@ function bSay(b,s,t=90){b.say=s;b.sayT=t}
 function bShot(b,k,x,y,vx,vy,o){b.shots.push({k,x,y,y0:y,vx,vy,g:0,n:0,r:5,life:280,ref:0,delay:0,...o})}
 function bossHit(b,n=1){if(b.inv>0||b.hp<=0)return false;b.hp-=n;b.inv=70;hitStop=6;doShake(5);doFlash('#FFF',4);AU.stomp();const y=b.y-b.h/2;sparkType(b.x,y,'#F8D800',14,'star');award(b.x,b.y-b.h-6,250);
   if(b.hp<=0){b.hp=0;b.shots=[];b.zones=[];b.stamps=[];b.items=[];world.foes=[];world.slip=0;for(const h of heroes)h.inv=600;bGo(b,'dead');bSay(b,BOSS_LAST[b.k],200);AU.stop()}return true}
-const BOSS_LAST={b_portiere:'VABBÈ, PASSI...',b_siepe:'ERA ORA DI\nUNA POTATINA...',b_gatto:'MIAO.\n(LO DICO A NONNA)',b_idraulico:'SENZA FATTURA\nFACCIO SCONTO!',b_ispettore:'MI MANCA IL\nMODULO B-27...',b_ammin:'LA DELIBERA...\nERA FALSA!',b_general:'PENSAVO A TUTTO\n...MA PER ME!'};
+const BOSS_LAST={b_portiere:'VABBÈ, PASSI...',b_siepe:'ERA ORA DI\nUNA POTATINA...',b_gatto:'MIAO.\n(LO DICO A NONNA)',b_idraulico:'SENZA FATTURA\nFACCIO SCONTO!',b_ispettore:'MI MANCA IL\nMODULO B-27...',b_ammin:'L\'ASSEMBLEA\nÈ RINVIATA...',b_general:'PENSAVO A TUTTO\n...MA PER ME!'};
 // Le martellate valgono contro ogni boss: 10, 12 o 16 colpi secondo la difficoltà.
 // I martelli si ricaricano da soli; il muratore ne porta di più e ricarica prima
 const HAMMER_DMG=.5;
@@ -121,20 +121,20 @@ b_ammin(L,b,ph,hx){b.x=AW*T/2+Math.sin(b.t*(.011+ph*.003))*88;b.d=hx>b.x?1:-1;
   switch(b.st){case'walk':if(b.n>62*bossPause()){bGo(b,b.c++%2?'mille':'verbali')}break;
   case'verbali':if(b.n===1)bSay(b,'PUNTO '+b.c+': SPESE',50);if(b.n%30===20){const a=Math.atan2(P.y+10-b.y,hx-b.x);for(let i=-1;i<=1;i++)bShot(b,'paper',b.x,b.y+4,Math.cos(a+i*.34)*(1.4+ph*.12),Math.sin(a+i*.34)*(1.4+ph*.12),{r:4});AU.throwH()}if(b.n>30*(1+ph)+15)bGo(b,'walk');break;
   case'mille':if(b.n===1){bSay(b,'RIPARTO MILLESIMI',60);for(let i=0;i<3+ph;i++)bShot(b,'mille',i===0?hx:28+((b.c*53+i*71)%(AW*T-56)),4*T,0,1.2,{g:.09,delay:46+i*16,r:7,v:[37,112,8,254,66][i]})}if(b.n>120)bGo(b,'walk');break}}};
-// Scappa con la valigia: quando gli si apre deve fermarsi a raccogliere i crediti
+// Scappa con la valigia: quando gli si apre deve fermarsi a raccogliere i soldi
 BRAIN.b_general=(L,b,ph,hx)=>{const spill=()=>{groundSlam(b.x);sparkType(b.x,b.y-14,'#70d880',18,'confetti');AU.shutter();bGo(b,'grab')};
   if(b.st==='flee'||b.st==='flee0')for(let j=hammers.length-1;j>=0;j--)if(Math.abs(hammers[j].x-b.x)<20&&Math.abs(hammers[j].y-b.y+18)<26){hammers.splice(j,1);spill();return}
-  // ultima carta: una delibera falsa lo protegge finché non si trova quella vera
-  if(!b.healed&&b.hp<=b.max/3){b.healed=true;b.items=[{x:(hx>AW*T/2?2.6:15.4)*T,y:FY-10,n:0}];b.shots=[];AU.nope();doFlash('#a060ff',6);bSay(b,'HO UNA DELIBERA!\nVOTATA DA NESSUNO',150);bGo(b,'fake');return}
+  // ultima carta: un cavillo lo protegge finché non si trovano le carte giuste
+  if(!b.healed&&b.hp<=b.max/3){b.healed=true;b.items=[{x:(hx>AW*T/2?2.6:15.4)*T,y:FY-10,n:0}];b.shots=[];AU.nope();doFlash('#a060ff',6);bSay(b,'HO UN CAVILLO!\nNON MI TOCCATE',150);bGo(b,'fake');return}
   switch(b.st){
   case'walk':b.d=hx>b.x?1:-1;if(b.n>52*bossPause())bGo(b,['bill','flee0','gratis','flee0'][b.c++%4]);break;
-  case'bill':b.d=hx>b.x?1:-1;if(b.n===1)bSay(b,'FATTURA X10!',60);if(b.n%44===26){for(let i=0;i<=Math.min(1,ph);i++)bShot(b,'bill',b.x+b.d*10,b.y-34,(hx-b.x)/54*(1+i*.45),-3.1,{g:.115,r:6});AU.throwH()}if(b.n>44*(2+ph))bGo(b,'walk');break;
+  case'bill':b.d=hx>b.x?1:-1;if(b.n===1)bSay(b,'PREVENTIVO X10!',60);if(b.n%44===26){for(let i=0;i<=Math.min(1,ph);i++)bShot(b,'bill',b.x+b.d*10,b.y-34,(hx-b.x)/54*(1+i*.45),-3.1,{g:.115,r:6});AU.throwH()}if(b.n>44*(2+ph))bGo(b,'walk');break;
   case'gratis':if(b.n===1){bSay(b,'PENSO A TUTTO IO!',70);for(let i=0;i<3+ph;i++)bShot(b,'credit',i===0?hx:28+((b.c*61+i*67)%(AW*T-56)),4*T,0,1.1,{g:.085,delay:48+i*15,r:7})}if(b.n>125)bGo(b,'walk');break;
   case'flee0':if(b.n===1){b.d=b.x>AW*T/2?-1:1;bSay(b,'TORNO SUBITO!',50);AU.warn()}if(b.n>40){b.run=ph===2?2:1;bGo(b,'flee')}break;
   case'flee':b.x+=b.d*(2.2+ph*.3);if(b.x<T+16||b.x>AW*T-T-16){b.x=Math.max(T+16,Math.min(AW*T-T-16,b.x));b.d*=-1;if(--b.run<=0)spill()}break;
   case'fake':if(b.n%80===50){bShot(b,'bill',b.x,b.y-34,(hx-b.x)/54,-3.1,{g:.115,r:6});AU.throwH()}b.d=hx>b.x?1:-1;
-    if(b.items.length&&heroes.some(h=>Math.abs(b.items[0].x-h.x-5)<13&&Math.abs(b.items[0].y-h.y-11)<20)){b.items=[];AU.ding();floatText(b.x-30,b.y-60,'LA DELIBERA VERA!','#58f070');bSay(b,'QUELLA È...\nAUTENTICA?!',80);spill()}break;
-  case'grab':b.vuln=true;if(b.n===2&&!b.sayT)bSay(b,'I MIEI CREDITI!',80);if(b.n>135)bGo(b,'walk');break}};
+    if(b.items.length&&heroes.some(h=>Math.abs(b.items[0].x-h.x-5)<13&&Math.abs(b.items[0].y-h.y-11)<20)){b.items=[];AU.ding();floatText(b.x-30,b.y-60,'LE CARTE GIUSTE!','#58f070');bSay(b,'QUELLE SONO...\nIN REGOLA?!',80);spill()}break;
+  case'grab':b.vuln=true;if(b.n===2&&!b.sayT)bSay(b,'LA MIA VALIGIA!',80);if(b.n>135)bGo(b,'walk');break}};
 function puff(b){sparkType(b.x,b.y-20,'#e0e8f0',22,'dust');AU.throwH()}
 
 function updateBoss(L){useNear(L.boss.x,L.boss.y);const b=L.boss,hx=P.x+P.w/2,ph=bossPhase(b);b.n++;b.t=(b.t||0)+1;if(b.inv>0)b.inv--;if(b.sayT>0)b.sayT--;if(L.slip>0)L.slip--;b.vuln=false;
@@ -213,7 +213,7 @@ function drawBoss(L){const b=L.boss,tc=bossTint(b),tn=c=>tc?tinted(c,tc):c,B=(x,
 function drawGeneral(b,ded,B){const X=b.x,Y=b.y,open=b.st==='grab'||ded;
   if(open){for(let i=0;i<9;i++){const x=X-26+i*6.5,y=Y-3-(i*7%5);B(x,y,7,4,'#184828');B(x+.5,y+.5,6,3,i%2?'#58b868':'#88e098')}const q=X-b.d*19;B(q-9,Y-9,18,9,'#38201c');B(q-8,Y-8,16,7,'#844030');B(q-9,Y-17,18,8,'#38201c');B(q-8,Y-16,16,6,'#d8b080')}
   else{const s=b.st==='flee'?Math.sin(frame*.6)*2:0,q=X-b.d*14;B(q-9,Y-19+s,18,14,'#38201c');B(q-8,Y-18+s,16,12,'#844030');B(q-8,Y-18+s,16,2,'#c07050');B(q-3,Y-22+s,6,3,'#38201c');B(q-1.5,Y-13+s,3,3,'#f8d048');if(b.st==='flee'&&frame%3===0)sparkType(q,Y-14,'#70d880',1,'confetti')}
-  if(b.st==='fake'){const y=Y-46+Math.sin(frame*.1)*2;B(X-24,y-16,48,24,'#140c1c');B(X-23,y-15,46,22,'#e8d0ff');B(X-23,y-15,46,3,'#a060d8');ptxt('DELIBERA',X,y-9,'#482068',{al:'c',sh:null});ptxt('N. 0',X,y,'#c03050',{al:'c',sh:null});cx.globalAlpha=.25+.12*Math.sin(frame*.2);cx.strokeStyle='#d0a0ff';cx.lineWidth=2;cx.beginPath();cx.arc(X,Y-22,30,0,Math.PI*2);cx.stroke();cx.globalAlpha=1}}
+  if(b.st==='fake'){const y=Y-46+Math.sin(frame*.1)*2;B(X-24,y-16,48,24,'#140c1c');B(X-23,y-15,46,22,'#e8d0ff');B(X-23,y-15,46,3,'#a060d8');ptxt('CAVILLO',X,y-9,'#482068',{al:'c',sh:null});ptxt('N. 0',X,y,'#c03050',{al:'c',sh:null});cx.globalAlpha=.25+.12*Math.sin(frame*.2);cx.strokeStyle='#d0a0ff';cx.lineWidth=2;cx.beginPath();cx.arc(X,Y-22,30,0,Math.PI*2);cx.stroke();cx.globalAlpha=1}}
 function drawBossSay(b){if(b.sayT>0&&b.say)say(b.say,b.k==='b_siepe'?b.x-10:b.x,b.y-(b.k==='b_siepe'?152:b.h+12),'#701828')}
 function drawBossBar(b){const w=112,x=W-w-5;ptxt(BOSS_SHORT[b.k],4,16,'#f8b0a0');cx.fillStyle='#140c1c';cx.fillRect(x-1,15,w+2,8);cx.fillStyle='#583048';cx.fillRect(x,16,w,6);const c=['#f05038','#f89030','#58d860'][2-bossPhase(b)];cx.fillStyle=dying(b)&&frame%blinkPer(b)<blinkPer(b)/2?'#fff':c;cx.fillRect(x,16,w*b.hp/b.max,6);cx.fillStyle='rgba(255,255,255,.4)';cx.fillRect(x,16,w*b.hp/b.max,1.5);cx.fillStyle='#140c1c';for(const q of[1/3,2/3])cx.fillRect(x+w*q,16,1,6);
   if(b.k==='b_ammin')ptxt(b.q+'/3',62,16,'#58f070')}

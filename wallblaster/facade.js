@@ -55,7 +55,7 @@ const NPC_TYPES=[
 function winDone(w){return w.state==='shuttered'}
 function winActionable(w){return w.state==='broken'||w.state==='framed'||w.state==='glazed'}
 // Shutter colors
-const SH_DARK='#6C3040',SH_MID='#884058',SH_LIGHT='#A05068',SH_SLAT='#583028',SH_WOOD='#7C4848';
+const SH_DARK='#33383d',SH_MID='#565c62',SH_LIGHT='#7c848a',SH_SLAT='#24282c',SH_WOOD='#4a4e52';
 
 function startNaming(ci){namingChar=ci;state='naming';nameLabel.textContent='NOME PER '+CHARS[ci].name;nameIn.value=CHARS[ci].cn||'';nameBox.classList.add('show');setTimeout(()=>nameIn.focus(),100)}
 function finishNaming(save){if(save&&namingChar>=0){CHARS[namingChar].cn=nameIn.value.trim().toUpperCase().slice(0,8)}nameBox.classList.remove('show');nameIn.blur();state='select';namingChar=-1}
@@ -92,7 +92,7 @@ function buildLevel(){facUid++;const lvl=LVLS[curLvl];const df=DIFF[selDiff];max
   for(let f=1;f<=Math.min(maxFloor,3);f++){
     const fy=floorY(f);
     wins.push({x:PX+10,y:fy-FH+6,w:28,h:40,state:'broken',progress:0,fl:f,wtype:'balcony',balcony:true,arch:f===1});
-    wins.push({x:PX+PW/2-16,y:fy-FH+14,w:32,h:26,state:'broken',progress:0,fl:f,wtype:'window',balcony:true,arch:f===1});
+    wins.push({x:PX+PW/2-16,y:fy-FH+14,w:32,h:26,state:'broken',progress:0,fl:f,wtype:'window',balcony:false,arch:f===1});
     wins.push({x:PX+PW-38,y:fy-FH+6,w:28,h:40,state:'broken',progress:0,fl:f,wtype:'balcony',balcony:true,arch:f===1});
   }
   if(maxFloor>=4){[PX+25,PX+PW-55].forEach(wx=>{wins.push({x:wx,y:floorY(4)-FH+16,w:24,h:20,state:'broken',progress:0,fl:4,wtype:'window',balcony:false,arch:false})})}

@@ -102,7 +102,7 @@ function drawPorta(){drawSky();drawPalazzo();drawScafs();const t=portT,X=PX+PW/2
   const r=portOut?cl(t/30):1-cl((t-88)/34);if(r<1){cx.fillStyle=INKC;cx.beginPath();cx.rect(0,0,W,H);cx.arc(X,Y-20,Math.max(.01,r*r*330),0,Math.PI*2,true);cx.fill('evenodd')}}
 
 // ---------- LA STORIA: si vede una volta sola, prima di cominciare ----------
-let storyT=0;const STORY=[[170,'NESSUNO LO AVEVA CHIAMATO.','EPPURE UN GIORNO ERA LÌ...'],[360,'LE ASSEMBLEE LE FA DA SOLO.','I VERBALI DICONO SEMPRE SÌ.'],[560,'POI SPARISCE CON I CREDITI.','I CONDÒMINI RESTANO CHIUSI.'],[790,'NESSUNO VERRÀ A FINIRE.','TRANNE VOI.']];
+let storyT=0;const STORY=[[170,'UN GIORNO ARRIVA UN SIGNORE','GENTILE, PIENO DI CARTE...'],[360,'CI SIAMO FIDATI.','DA ALLORA DECIDE TUTTO LUI.'],[560,'POI SPARISCE. IL PONTEGGIO NO.','I CONDÒMINI RESTANO CHIUSI.'],[790,'NESSUNO VERRÀ A FINIRE.','TRANNE VOI.']];
 function openStory(){toP1();save.storia=1;writeSave();curLvl=3;buildLevel();npcs=[];storyT=0;state='storia';AU.stop()}
 function updateStory(){storyT++;if(storyT===172||storyT===210||storyT===248)AU.hammer();if(storyT===372)AU.throwH();if(storyT===430)AU.nope();if(storyT===580)AU.pwup();
   if(storyT>=STORY[3][0]||(storyT>15&&(jp.Enter||jp.Space||jp.KeyX))){const n=nextOf(PATH);if(n)startStep(n);else{enterHub();openMap()}}}
@@ -116,7 +116,7 @@ function drawStory(){const t=storyT,cl=v=>Math.max(0,Math.min(1,v)),Y=GROUND_Y+3
   // l'impresa: arriva senza che nessuno l'abbia chiamata, decide da sola, scappa
   const S=BSPR.b_general,gone=t>372,x=gone?150+(t-372)*2.6:Math.max(150,240-t*1.1),run=gone||x>150;
   if(x<250){const s=1.35;blitS(run?S.run[Math.floor(frame/(gone?3:6))%8]:S.wave[Math.floor(frame/9)%4],x,Y,!gone,s);const q=x+(gone?-13:13);B2(q-8,Y-17,16,12,'#38201c');B2(q-7,Y-16,14,10,'#844030');B2(q-7,Y-16,14,2,'#c07050');if(gone)for(let i=1;i<7;i++)if((frame+i)%3)B2(q-i*11,Y-14-(i*7%9),6,3,'#58b868')}
-  if(t>85&&t<170)bub('PENSO A\nTUTTO IO',150,Y-74);else if(t>=180&&t<350)bub('APPROVATO\nALL\'UNANIMITÀ!',148,Y-74);else if(t>=372&&t<415)bub('TORNO SUBITO!',Math.min(150,x),Y-64);
+  if(t>85&&t<170)bub('PENSO A\nTUTTO IO',150,Y-74);else if(t>=180&&t<350)bub('È SOLO UNA\nFORMALITÀ',148,Y-74);else if(t>=372&&t<415)bub('TORNO SUBITO!',Math.min(150,x),Y-64);
   if(sc===3)heroes.forEach((h,i)=>{const X=Math.min(W/2+(two()?i*26-13:0),-14-i*24+(t-560)*1.3),st=X<W/2+(two()?i*26-13:0),A=HERO[two()?h.ci:selChar];blitS(st?A.run[Math.floor(frame/5)%8]:A['act:hammer'][Math.floor(frame/10)%4],X,Y,false,1.35)});
   if(bad){cx.fillStyle=`rgba(40,20,70,${.38*cl((t-372)/40)*(1-.6*cl((t-600)/50))})`;cx.fillRect(0,0,W,GROUND_Y+8)}
   B2(0,Y+13,W,H,NIGHT);B2(0,Y+13,W,1,INKC);B2(0,Y+14,W,2,'#f8c028');const a=STORY[sc],f=t-(sc?STORY[sc-1][0]:0);ptxt(a[1].slice(0,Math.floor(f/1.5)),W/2-a[1].length*3,Y+25,'#fff');ptxt(a[2].slice(0,Math.max(0,Math.floor(f/1.5)-a[1].length)),W/2-a[2].length*3,Y+39,sc===3?'#f8d048':'#fff');
