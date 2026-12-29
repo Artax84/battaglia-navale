@@ -6,19 +6,20 @@ const B2=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(x,y,w,h)};
 const VIGILI=(()=>{const L=o=>buildSet({skin:'#e8c098',hair:'#302018',shoes:'#181818',bw:6.6,kind:'cap',...o},['run','idle','act']);return{municipale:L({shirt:'#2858b8',pants:'#182858',hat:'#f0f0f8'}),finanza:L({shirt:'#686870',pants:'#404048',hat:'#58585f'})}})();
 function skyline(g,w,y0,rnd,cols){for(const[c,hh,ww]of cols)for(let x=-20;x<w;){const W1=ww*(.6+rnd()*.8),h=hh*(.5+rnd()*.7),X=Math.round(x);R(g,X,y0-h,W1,h+60,c);R(g,X,y0-h,W1,3,'rgba(255,255,255,.18)');if(rnd()<.18){g.fillStyle=c;g.beginPath();g.arc(X+W1/2,y0-h,W1*.38,Math.PI,0);g.fill();R(g,X+W1/2-1,y0-h-W1*.38-10,2,12,c)}for(let j=y0-h+8;j<y0-6;j+=12)for(let i=5;i<W1-7;i+=11)if(rnd()<.6)R(g,X+i,j,4,6,rnd()<.25?'rgba(255,230,150,.6)':'rgba(40,50,80,.28)');x+=W1+rnd()*8}}
 // Tetto di coppi: file di tegole che salgono dalla gronda (y) verso il colmo, ogni fila un po' più stretta
-function roofTiles(g,x,y,w,rows){for(let r=0;r<rows;r++){const x0=x+r*5,x1=x+w-r*5,yy=y-(r+1)*8;R(g,x0,yy,x1-x0,9,'#8c3820');
+function roofTiles(g,x,y,w,rows,ins=5){for(let r=0;r<rows;r++){const x0=x+r*ins,x1=x+w-r*ins,yy=y-(r+1)*8;R(g,x0,yy,x1-x0,9,'#8c3820');
     for(let k=0,tx=x0+(r&1?5:0)-10;tx<x1;tx+=10,k++){const a=Math.max(x0,tx),e=Math.min(x1,tx+9);if(e-a<3)continue;R(g,a+1,yy,e-a-1,8,['#c85c38','#d06840','#b85030'][(k+r*2)%3]);if(e-a>5)R(g,a+2,yy,2,7,'#f09868')}}
-  const t=y-rows*8,i=rows*5;R(g,x+i-2,t-4,w-i*2+4,5,'#8c3820');R(g,x+i-1,t-3,w-i*2+2,3,'#c85c38');R(g,x+i-1,t-3,w-i*2+2,1,'#f09868');for(let k=x+i+6;k<x+w-i;k+=14)R(g,k,t-3,1,3,'#8c3820');
+  const t=y-rows*8,i=rows*ins;R(g,x+i-2,t-4,w-i*2+4,5,'#8c3820');R(g,x+i-1,t-3,w-i*2+2,3,'#c85c38');R(g,x+i-1,t-3,w-i*2+2,1,'#f09868');for(let k=x+i+6;k<x+w-i;k+=14)R(g,k,t-3,1,3,'#8c3820');
   R(g,x,y-1,w,2,'#5c2a18')}
+const ROOF_ROWS=11,ROOF_INS=3; // la falda è alta: sotto ci sta il quarto piano, che dalla strada non si vede
 function paintFacade(){const c=mk(400,712),g=c.g,rnd=seeded(maxFloor*17+4),X=PX*2,PWW=PW*2,top=(maxFloor>=4?40:ROOF_Y)*2,G=GROUND_Y*2;
   dither(g,0,0,400,G,'#4888c8','#f0dcb0');for(const[r,a]of[[46,.12],[30,.2],[17,1]]){g.fillStyle=a===1?'#fff0b0':`rgba(255,236,170,${a})`;g.beginPath();g.arc(62,58,r,0,7);g.fill()}
   skyline(g,400,250,rnd,[['#90b0c4',90,40],['#7898ac',60,34]]);dither(g,0,250,400,G-250,'#7898ac','#88a08c');
-  // muro: intonaco avorio, rigato come un bugnato liscio; in cima il cornicione classico e il tetto di coppi
+  // muro: intonaco avorio, rigato come un bugnato liscio; in cima il cornicione classico e la falda di coppi
   const att=maxFloor>=4,cor=ROOF_Y*2-8,wy=cor+32,b=(floorY(1)+10)*2;
-  if(att){const ya=22,x0=X+12,w0=PWW-24; // sottotetto arretrato sopra il cornicione
-    dither(g,x0,ya,w0,cor-ya,'#eadcb6','#d6c290');for(let y=ya+12;y<cor;y+=14)R(g,x0,y,w0,1,'rgba(140,116,76,.18)');R(g,x0,ya,6,cor-ya,'rgba(255,250,230,.4)');R(g,x0+w0-6,ya,6,cor-ya,'rgba(120,96,60,.22)');
-    roofTiles(g,x0-12,ya-8,w0+24,2);R(g,x0-8,ya-8,w0+16,8,'#f3ead0');R(g,x0-8,ya-8,w0+16,2,'#fffcf0');R(g,x0-4,ya,w0+8,3,'#a8946a');R(g,x0,cor-8,w0,8,'rgba(120,96,60,.22)')}
-  else roofTiles(g,X-16,cor,PWW+32,4);
+  roofTiles(g,X-16,cor,PWW+32,ROOF_ROWS,ROOF_INS);
+  if(att)for(const wx of[PX+25,PX+PW-55]){const x0=wx*2-14,w0=76,ya=20; // il sottotetto scoperto: due abbaini spuntano dalle tegole
+    dither(g,x0,ya,w0,cor-ya,'#eadcb6','#d6c290');for(let y=ya+12;y<cor;y+=14)R(g,x0,y,w0,1,'rgba(140,116,76,.18)');R(g,x0,ya,5,cor-ya,'rgba(255,250,230,.45)');R(g,x0+w0-5,ya,5,cor-ya,'rgba(120,96,60,.28)');R(g,x0+w0,ya+4,4,cor-ya-4,'rgba(60,20,20,.3)');
+    roofTiles(g,x0-8,ya,w0+16,1,6);R(g,x0-4,ya,w0+8,3,'#a8946a')}
   dither(g,X,wy,PWW,G-wy,'#f2e6c0','#dcc894');for(let i=0;i<900;i++)R(g,X+rnd()*PWW,wy+6+rnd()*(G-wy-10),2+rnd()*4,1,rnd()<.5?'rgba(255,248,224,.35)':'rgba(120,96,60,.13)');
   for(let y=wy+10;y<b-20;y+=14)R(g,X,y,PWW,1,'rgba(140,116,76,.17)');
   R(g,X,wy,8,b-wy,'rgba(255,250,230,.4)');R(g,X+8,wy,1,b-wy,'rgba(140,116,76,.25)');R(g,X+PWW-8,wy,8,b-wy,'rgba(120,96,60,.16)');R(g,X+PWW-9,wy,1,b-wy,'rgba(140,116,76,.25)');
@@ -52,8 +53,8 @@ function paintFacade(){const c=mk(400,712),g=c.g,rnd=seeded(maxFloor*17+4),X=PX*
   return c}
 function drawSky(){const k=maxFloor+'|'+(state==='finale');if(facKey!==k){facC=paintFacade();facKey=k}cx.drawImage(facC,0,0,W,H);
   for(const c of clouds){c.x+=c.s;if(c.x>W+80)c.x=-c.w-30;if(c.y>50)continue;const y=c.y;for(const[a,b,w]of[[0,2,1],[.12,0,.6],[.35,-2,.4]]){B2(c.x+c.w*a,y+b,c.w*w,4,'#c8dcec');B2(c.x+c.w*a,y+b,c.w*w,2.5,'#fff')}}
-  // le nuvole passano dietro al cornicione e al sottotetto
-  const t=maxFloor>=4?0:ROOF_Y-24,hh=maxFloor>=4?70:43;cx.drawImage(facC,PX*2-18,t*2,PW*2+36,hh*2,PX-9,t,PW+18,hh)}
+  // le nuvole passano dietro al cornicione e al tetto
+  const i=ROOF_ROWS*ROOF_INS/2,ty=ROOF_Y-6-ROOF_ROWS*4;cx.save();cx.beginPath();cx.moveTo(PX-9,ROOF_Y+16);cx.lineTo(PX-9,ROOF_Y-4);cx.lineTo(PX-9+i,ty);cx.lineTo(PX+PW+9-i,ty);cx.lineTo(PX+PW+9,ROOF_Y-4);cx.lineTo(PX+PW+9,ROOF_Y+16);cx.clip();cx.drawImage(facC,PX*2-18,0,PW*2+36,(ROOF_Y+16)*2,PX-9,0,PW+18,ROOF_Y+16);cx.restore()}
 function drawPalazzo(){for(const w of wins)drawWin(w);for(const p of paints)drawPaintSec(p);
   for(const x of[PX+44,PX+PW-47]){const y0=ROOF_Y+12,y1=GROUND_Y-7;B2(x-2,y0,7,3.5,'#8c7850');B2(x-1.5,y0,6,3,'#f0e4c0');B2(x-.5,y0+3,4,y1-y0-3,'#9c8860');B2(x,y0+3,3,y1-y0-3,'#eadcb4');B2(x,y0+3,1,y1-y0-3,'#fffbea');for(let f=1;f<=3;f++)B2(x-.5,floorY(f)+9,4,1.5,'#a8946a')}
   if(state!=='finale')for(let f=Math.min(maxFloor,3)+1;f<=3;f++){const x=PX+PW/2,y=floorY(f)-29;B2(x-8,y,16,12,'#5c3c10');B2(x-7,y+1,14,10,'#d8a830');B2(x-7,y+1,14,2,'#fff0a0');B2(x-5,y-6,2,6,'#c0c8d0');B2(x+3,y-6,2,6,'#c0c8d0');B2(x-5,y-7,10,2,'#e8f0f8');B2(x-1,y+4,2,4,'#302010');if(frame%80<50)ptxt('SIGILLATO',x,y-17,'#ff9070',{al:'c'})}
