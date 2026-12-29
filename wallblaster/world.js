@@ -132,6 +132,10 @@ function shadeRoom(L,g){const INKS='28,14,44',gr=(x,y,w,h,x1,y1,a,x0=x)=>{const 
 function lampAt(g,x,y){R(g,x-2,y-10,4,10,'#584020');R(g,x-8,y,16,4,'#a87c30');R(g,x-7,y+4,14,12,'#fff0a8');R(g,x-5,y+6,10,8,'#fffce8');R(g,x-5,y+16,10,2,'#a87c30')}
 function paintGarden(L,g,rnd){const W2=L.w*32;
   for(let x=0;x<L.w;x++){for(let y=1;y<L.h;y++)if(L.solid(x,y)&&!L.solid(x,y-1)&&rnd()<.55)leaves(g,x*32+rnd()*32,y*32-8,24+rnd()*22,14+rnd()*24,rnd()<.5?'#245c44':'#2c6c48',rnd,90)}
+  const r=seeded(L.w*3+1);for(let x=0;x<L.w;x++)for(let y=1;y<L.h;y++)if(L.solid(x,y)&&!L.solid(x,y-1)&&L.g[y-1][x]==='.'){const X=x*32,Y=y*32,v=r();
+    if(v<.3){for(let k=-3;k<=3;k++){let a=X+16,b=Y;for(let j=0;j<16;j++){R(g,a,b,3,2,j<5?'#2c7438':'#58a848');a+=k*.75;b-=1.5-Math.abs(k)*.22}}}
+    else if(v<.42){for(let k=0;k<3;k++){const a=X+5+k*9+r()*4,h=8+r()*10,c=['#f8e060','#f880a8','#fff','#b890f8'][Math.floor(r()*4)];R(g,a+1,Y-h,2,h,'#48983c');R(g,a-1,Y-h-4,6,5,c);R(g,a+1,Y-h-2,2,2,'#f8b030')}}
+    else if(v<.5){const a=X+8+r()*12;R(g,a+3,Y-7,4,7,'#f0e4d0');R(g,a,Y-11,10,5,'#d84838');R(g,a+1,Y-12,8,2,'#f06858');R(g,a+2,Y-10,2,2,'#fff');R(g,a+6,Y-9,2,2,'#fff')}}
   paintDecor(g,L)}
 function paintSolids(L,g,rnd){const sy=STYLE[L.theme],st=sy.s||['#8c8290','#847888'],fl=sy.f||['#e0d8d0','#a83c38','#d86c60'];const gard=L.theme==='giardino';
   for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++){const c=L.g[y][x],X=x*32,Y=y*32;
@@ -172,10 +176,13 @@ function gardenParallax(L){const r=seeded(5);
   for(let i=0;i<12;i++){const X=r()*1000,l=140+r()*200;for(let Y=60;Y<l;Y++)R(b.g,X+Math.sin(Y*.05+i)*4,Y,3,1,'#38785c')}
   // 3: foglie in primo piano
   const f=L.par3=mk(900,120);for(let i=0;i<9;i++){const X=i*100+r()*50;for(let k=-3;k<=3;k++){let x=X,y=120;for(let j=0;j<110;j++){const w=8*Math.sin(j/110*3.1)+2;R(f.g,x-w/2,y,w,3,'#0c2c2c');R(f.g,x,y,1,3,'#184440');x+=k*.3;y-=.9-Math.abs(k)*.12}}}
-  GP={par1:L.par1,par2:L.par2,par3:L.par3}}
+  const mm=L.parM=mk(1100,720),r2=seeded(11);for(let i=0;i<10;i++){const X=30+i*110+r2()*50,w=10+r2()*12;for(let Y=0;Y<720;Y+=2){const sw=Math.sin(Y*.01+i*2)*6;R(mm.g,X+sw,Y,w,2,'#5c9c8c');R(mm.g,X+sw+1,Y,w*.3,2,'#84bca4')}}
+  for(let i=0;i<26;i++)leaves(mm.g,r2()*1100,r2()*150,50+r2()*40,30+r2()*20,r2()<.5?'#5c9c8c':'#6cac94',r2,110);for(let i=0;i<22;i++)leaves(mm.g,r2()*1100,640+r2()*60,60+r2()*30,40,'#64a48c',r2,110);
+  const t=L.par4=mk(900,150),r3=seeded(23);for(let i=0;i<13;i++){const X=i*72+r3()*40;leaves(t.g,X,6+r3()*14,46+r3()*26,16+r3()*12,r3()<.5?'#0c2c2c':'#143c34',r3,150);if(r3()<.6){const l=30+r3()*50;for(let Y=14;Y<l;Y++){const x=X+Math.sin(Y*.07+i)*5;R(t.g,x,Y,3,1,'#0c2c2c');if(Y%13===6){R(t.g,x+3,Y,7,3,'#143c34');R(t.g,x-7,Y+5,7,3,'#143c34')}}}}
+  GP={par1:L.par1,par2:L.par2,par3:L.par3,parM:L.parM,par4:L.par4}}
 function tileX(c,ox,y){const w=c.width/2;let x=-(((ox%w)+w)%w);for(;x<W;x+=w)cx.drawImage(c,Math.round(x*2)/2,y,w,c.height/2)}
 function drawBack(L){const vh=viewH(),k=L.h*T>vh?cam.y/(L.h*T-vh):1;
-  if(L.theme==='giardino'){tileX(L.par1,cam.x*.15,-k*20);tileX(L.par2,cam.x*.45,-k*12);
+  if(L.theme==='giardino'){tileX(L.par1,cam.x*.15,-k*20);tileX(L.parM,cam.x*.28,-k*16);{if(!mistC){mistC=mk(1,64);const q=mistC.g.createLinearGradient(0,0,0,64);q.addColorStop(0,'rgba(200,236,208,0)');q.addColorStop(1,'rgba(200,236,208,.34)');mistC.g.fillStyle=q;mistC.g.fillRect(0,0,1,64)}cx.imageSmoothingEnabled=true;cx.drawImage(mistC,0,vh*.35,W,vh*.65);cx.imageSmoothingEnabled=false}tileX(L.par2,cam.x*.45,-k*12);
     cx.save();cx.globalCompositeOperation='lighter';for(let i=0;i<4;i++){const x=((i*90-cam.x*.3)%360+360)%360-80,a=.07+.03*Math.sin(frame*.015+i*2);cx.fillStyle=`rgba(255,240,160,${a})`;cx.beginPath();cx.moveTo(x+60,0);cx.lineTo(x+92,0);cx.lineTo(x+20,vh);cx.lineTo(x-40,vh);cx.fill()}cx.restore()}
   else if(L.theme==='tetto'){cx.drawImage(L.par1,0,-k*20,W,380);tileX(L.par2,cam.x*.3,-k*24)}
   else{cx.fillStyle='#181420';cx.fillRect(0,0,W,H)}}
@@ -190,7 +197,7 @@ function drawLight(L){const g=lightC.g,s=(x,y,r,a,c)=>{g.globalAlpha=a;g.drawIma
   for(const l of L.lights)if(!l.off)s(l.x*T,l.y*T+6,l.dim?70:100,(l.dim?.3:.8)+Math.sin(frame*.3+l.x)*.03);
   for(const f of L.flags)if(f.on)s(f.x,f.y-24,34,.5);
   for(const h of heroes){const inDark=(L.dark||[]).some(d=>h.x+h.w/2>d.x*T&&h.x<(d.x+d.w)*T&&h.y>=d.y*T-4&&h.y<(d.y+d.h)*T),tc=owned('torcia')?1.6:1;s(h.x+h.w/2,h.y+8,(inDark?74:40)*tc,inDark?.9:.4);}g.globalAlpha=1;
-  cx.save();cx.globalCompositeOperation='multiply';cx.imageSmoothingEnabled=true;cx.drawImage(lightC,0,0,W,356);cx.restore();cx.imageSmoothingEnabled=false;if(indoor(L))roomFx(L)}
+  cx.save();cx.globalCompositeOperation='multiply';cx.imageSmoothingEnabled=true;cx.drawImage(lightC,0,0,W,356);cx.restore();cx.imageSmoothingEnabled=false;if(indoor(L))roomFx(L);else if(L.theme==='giardino')gardenFx(L)}
 const indoor=L=>L.theme!=='giardino'&&L.theme!=='tetto';
 // Pulviscolo che si vede solo nel cono delle lampade, e il loro alone
 function roomFx(L){cx.save();const vh=viewH(),on=L.lights.filter(l=>!l.off&&Math.abs(l.x*T-cam.x-W/2)<W);
@@ -198,3 +205,9 @@ function roomFx(L){cx.save();const vh=viewH(),on=L.lights.filter(l=>!l.off&&Math
   if(!haloC){haloC=mk(64,64);const q=haloC.g.createRadialGradient(32,32,1,32,32,32);q.addColorStop(0,'rgba(255,220,150,.55)');q.addColorStop(.35,'rgba(255,190,100,.2)');q.addColorStop(1,'rgba(255,170,60,0)');haloC.g.fillStyle=q;haloC.g.fillRect(0,0,64,64)}
   cx.imageSmoothingEnabled=true;for(const l of on)if(!l.dim){const x=l.x*T-cam.x,y=l.y*T+8-cam.y;if(x<-50||x>W+50)continue;cx.globalAlpha=.8+Math.sin(frame*.3+l.x)*.05;cx.drawImage(haloC,x-42,y-42,84,84)}cx.restore()}
 let haloC=null;
+
+// La chioma in primo piano si alza e sparisce quando si arriva in cima al livello, per non coprire chi gioca
+function gardenFx(L){const vh=viewH();tileX(L.par4,cam.x*1.25,24-Math.max(0,48-cam.y)*1.4);
+  cx.save();cx.globalCompositeOperation='lighter';cx.imageSmoothingEnabled=true;for(let i=0;i<18;i++){const x=(((i*53+Math.sin(frame*.011+i)*22-cam.x*.9)%(W+40))+W+40)%(W+40)-20,y=58+((i*89)%(vh-90))+Math.sin(frame*.02+i*2)*9-cam.y*.2%20,a=.35+.45*Math.sin(frame*.05+i*1.7);if(a<.1)continue;
+    cx.globalAlpha=a;cx.drawImage(flyC,x-4,y-4,8,8)}cx.restore()}
+let mistC=null;const flyC=mk(16,16);{const q=flyC.g.createRadialGradient(8,8,0,8,8,8);q.addColorStop(0,'rgba(240,255,170,1)');q.addColorStop(.2,'rgba(200,255,120,.3)');q.addColorStop(1,'rgba(190,255,110,0)');flyC.g.fillStyle=q;flyC.g.fillRect(0,0,16,16)}
