@@ -4,3 +4,6 @@ npm-debug.log*
 .env
 .env.local
 *.log
+
+# aspetto alternativo locale, non fa parte del gioco
+wallblaster/casa.js
