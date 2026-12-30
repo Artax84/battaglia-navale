@@ -3,7 +3,7 @@
 // ============================================================
 let facC=null,facKey='';
 const B2=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(x,y,w,h)};
-const VIGILI=(()=>{const L=o=>buildSet({skin:'#e8c098',hair:'#302018',shoes:'#181818',bw:6.6,kind:'cap',...o},['run','idle','act']);return{municipale:L({shirt:'#2858b8',pants:'#182858',hat:'#f0f0f8'}),finanza:L({shirt:'#686870',pants:'#404048',hat:'#58585f'})}})();
+const VIGILI=(()=>{const L=o=>buildSet({skin:'#e8c098',hair:'#302018',shoes:'#181818',bw:6.6,kind:'cap',...o},['run','idle','act']);return{municipale:L({shirt:'#2858b8',pants:'#182858',hat:'#f0f0f8'}),ispettori:L({shirt:'#c87838',pants:'#583c30',hat:'#f8f0e0'})}})();
 function skyline(g,w,y0,rnd,cols){for(const[c,hh,ww]of cols)for(let x=-20;x<w;){const W1=ww*(.6+rnd()*.8),h=hh*(.5+rnd()*.7),X=Math.round(x);R(g,X,y0-h,W1,h+60,c);R(g,X,y0-h,W1,3,'rgba(255,255,255,.18)');if(rnd()<.18){g.fillStyle=c;g.beginPath();g.arc(X+W1/2,y0-h,W1*.38,Math.PI,0);g.fill();R(g,X+W1/2-1,y0-h-W1*.38-10,2,12,c)}for(let j=y0-h+8;j<y0-6;j+=12)for(let i=5;i<W1-7;i+=11)if(rnd()<.6)R(g,X+i,j,4,6,rnd()<.25?'rgba(255,230,150,.6)':'rgba(40,50,80,.28)');x+=W1+rnd()*8}}
 // L'aspetto del palazzo sta tutto in LOOK: colori e pezzi (tetto, muro, basamento, cornici delle finestre, balconi).
 // Il resto del disegno (cielo, strada, alberi, stati delle finestre) è comune. I pezzi "roof/wall/base" dipingono
@@ -105,8 +105,8 @@ function drawObs(){for(const o of obs){if(!o.active)continue;const x=o.x,y=o.y,l
   case'scooter':blit(FOE.scooter[(frame>>2)&1],x+o.w/2,GROUND_Y+1,left);break;
   case'signora':{const sp=o.splash>0&&o.splash<25,w=o.life>110;blit(NPCS[3].wave[sp?1:0],x+8,y+24);B2(x-3,y+13,22,3,'#e8dcc4');B2(x-3,y+16,22,1.5,'#887868');const X=x+(sp?6:14),Y=y+(sp?15:6);B2(X-1,Y-1,9,8,'#203858');B2(X,Y,7,6,'#5890d0');B2(X,Y,7,1.5,'#c0e0f8');
     if(sp)for(let i=0;i<14;i++){const k=(frame*2+i*5)%34;B2(x+3+(i*5%12)+Math.sin(i+k*.2)*2,y+20+k,2,4,i%3?'#68b8f0':'#e0f8ff')}if(w&&frame%24<14)ptxt('!',x+20,y-8,'#ff5038');break}
-  case'municipale':case'finanza':{const V=VIGILI[o.t],fin=o.t==='finanza',X=x+o.w/2;if(o.looking){cx.globalAlpha=.16;cx.fillStyle=fin?'#ff5030':'#fff080';cx.beginPath();cx.moveTo(X,y-6);cx.lineTo(X-24,ROOF_Y+10);cx.lineTo(X+24,ROOF_Y+10);cx.fill();cx.globalAlpha=1;if(frame%12<7)ptxt(fin?'!!':'!',X-(fin?5:2),y-26,'#ff5038')}
-    blit(o.looking?V.act[1]:V.run[Math.floor(frame/5)%8],X,GROUND_Y+1,left);if(fin)B2(X-1+(left?-3:0),y-1,4,3,'#f8d048');break}}}}
+  case'municipale':case'ispettori':{const V=VIGILI[o.t],fin=o.t==='ispettori',X=x+o.w/2;if(o.looking){cx.globalAlpha=.16;cx.fillStyle=fin?'#ff5030':'#fff080';cx.beginPath();cx.moveTo(X,y-6);cx.lineTo(X-24,ROOF_Y+10);cx.lineTo(X+24,ROOF_Y+10);cx.fill();cx.globalAlpha=1;if(frame%12<7)ptxt(fin?'!!':'!',X-(fin?5:2),y-26,'#ff5038')}
+    blit(o.looking?V.act[1]:V.run[Math.floor(frame/5)%8],X,GROUND_Y+1,left);if(fin)B2(X-1+(left?-3:0),y-1,4,3,GUARDIE.segno);break}}}}
 function drawPups(){for(const p of pups){if(p.life<100&&frame%6<3)continue;const y=p.y+Math.sin(frame*.08)*2;cx.globalAlpha=.3;cx.drawImage(glowC,p.x-10,y-8,32,32);cx.globalAlpha=1;if(ITEM[p.t])blit(ITEM[p.t],p.x+6,y+13)}}
 function drawNPCs(){for(const n of npcs){const S=NPCS[NPC_TYPES.indexOf(n.type)]||NPCS[0],x=n.x+6,y=n.y+24;n.anim+=.04;
   if(n.state==='trapped'){blit(S.wave[Math.floor(frame/9)%4],x,y);for(let i=-2;i<=2;i++){B2(x+i*5-1,y-29,2,29,'#282830');B2(x+i*5-1,y-29,1,29,'#a0a8b8')}B2(x-12,y-30,24,2,'#282830');B2(x-12,y-2,24,2,'#282830');if(frame%90<55){B2(x-19,y-45,38,11,'#140c1c');B2(x-18,y-44,36,9,'#fff8e8');ptxt('AIUTO!',x,y-43,'#c83020',{al:'c',sh:null})}if(n.progress>0&&n.progress<1)bar(x,y-52,n.progress,'#58f070')}

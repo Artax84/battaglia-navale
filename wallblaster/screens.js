@@ -72,11 +72,11 @@ function drawSelect(){B2(0,0,W,H,NIGHT);for(let y=0;y<H;y+=16)for(let x=(y/16&1)
   if(askNew)drawAskNew()}
 
 // ---------- INIZIO DI UN PROSPETTO ----------
-const VIA=['BONIFICA IL PIANO TERRA','SALVA I CONDÒMINI!','ATTENTO AI VIGILI!','ARRIVA LA FINANZA!','IL SOTTOTETTO SEGRETO!'];
+const VIA=['BONIFICA IL PIANO TERRA','SALVA I CONDÒMINI!','ATTENTO AI VIGILI!','','IL SOTTOTETTO!'];
 function drawIntro(){const a=Math.min(1,introTimer/20),s=Math.max(0,14-introTimer)*14;cx.globalAlpha=a;cx.fillStyle='rgba(20,12,40,.62)';cx.fillRect(0,0,W,H);cx.globalAlpha=1;
   B2(0,38,W,48,INKC);B2(0,40,W,44,'#c84828');B2(0,40,W,2,'#f89860');B2(0,82,W,2,'#802818');for(let x=0;x<W;x+=16)B2(x,62,1,20,'rgba(80,20,10,.25)');
   ptxt('FACCIATA: '+PIANI[curLvl],W/2-s,48,'#ffe0a0',{al:'c'});ptxt(LVLS[curLvl].name,W/2+s,63,'#fff',{al:'c',z:LVLS[curLvl].name.length>15?1:2});
-  frameBox(12,100,W-24,140);ptxt(VIA[curLvl],W/2,109,'#78e8f8',{al:'c'});
+  frameBox(12,100,W-24,140);ptxt(VIA[curLvl]||GUARDIE.via,W/2,109,'#78e8f8',{al:'c'});
   for(let f=4;f>=0;f--){const u=f<=maxFloor,y=124+(4-f)*16,now=f===maxFloor;if(introTimer<8+(4-f)*4)continue;B2(22,y,66,14,INKC);B2(23,y+1,64,12,u?'#d8b078':'#50485c');for(let k=0;k<3;k++){B2(28+k*20,y+3,12,8,INKC);B2(29+k*20,y+4,10,6,u?(now?'#f8d048':'#b05060'):'#302838')}if(now&&blinkOn())ptxt('>',14,y+4,'#f8d048')}
   bigHero(selChar,130,190,2.1,'run',introTimer/6);if(two())bigHero(P2.ci,164,190,2.1,'run',introTimer/6+3);else{ptxt(cName(selChar),W-20,126,'#fff',{al:'r'});}
   const row=(x,ic,t,sc=1)=>{icon(ic,x,212,sc);ptxt(t,x+13,214,'#fff')};row(98,ITEM.heart,'*'+lives);row(130,ITEM.hammer,'*'+hammerCount,.8);if(npcs.length)ptxt('SOS '+npcs.length,98,227,'#58f070');
@@ -85,7 +85,7 @@ function drawIntro(){const a=Math.min(1,introTimer/20),s=Math.max(0,14-introTime
 
 // ---------- SCONFITTA, VITTORIA, PAUSA ----------
 function drawOver(){const ar=overReason==='arrested',ti=overReason==='time';cx.fillStyle='rgba(20,8,20,.72)';cx.fillRect(0,0,W,H);if(ar&&frame%30<15)B2(0,0,W/2,H,'rgba(220,40,20,.18)');else if(ar)B2(W/2,0,W/2,H,'rgba(40,90,240,.18)');
-  frameBox(14,64,W-28,150,'#48283c','#e05038');ptxt(ar?'BECCATO!':ti?'TEMPO SCADUTO':'CADUTO!',W/2+Math.sin(frame*.4)*1.5,76,'#ff7050',{al:'c',z:2});ptxt(ar?'DALLA FINANZA':ti?'IL CANTIERE CHIUDE':'SERVE UN CEROTTO',W/2,98,'#e8dcc8',{al:'c'});
+  frameBox(14,64,W-28,150,'#48283c','#e05038');ptxt(ar?'BECCATO!':ti?'TEMPO SCADUTO':'CADUTO!',W/2+Math.sin(frame*.4)*1.5,76,'#ff7050',{al:'c',z:2});ptxt(ar?GUARDIE.da:ti?'IL CANTIERE CHIUDE':'SERVE UN CEROTTO',W/2,98,'#e8dcc8',{al:'c'});
   bigHero(selChar,W/2,158,1.8,'hit',frame/10);B2(W/2-18,158,36,2,'rgba(0,0,0,.35)');
   ptxt('PUNTI '+score,W/2,170,'#fff',{al:'c'});const rec=score>=hiScore&&score>0;ptxt(rec?'NUOVO RECORD!':'RECORD '+hiScore,W/2,183,rec&&blinkOn()?'#f8d048':'#c8a8b8',{al:'c'});ptxt('COMBO MAX X'+maxCombo,W/2,196,'#c8a8b8',{al:'c'});
   if(blinkOn())ptxt(press('TOCCA PER RIPROVARE','INVIO: RIPROVA'),W/2,226,'#f8d048',{al:'c'});button(press('TORNA ALLA MAPPA','ESC: ALLA MAPPA'),W/2-55,246,110,'#884028')}

@@ -19,12 +19,14 @@ const DIFF=[
   {name:'DIFFICILE',col:'#D04020',timeMul:0.7,obsRateMul:0.6,obsSpdMul:1.3,desc:'2 vite, stelle rosse!'},
 ];
 let selDiff=1;
+// Chi controlla la facciata del 3° piano: testi in un posto solo, che una copia può sostituire
+let GUARDIE={via:'ARRIVANO GLI ISPETTORI!',colpo:'-2 ISPETTORI!',msg:'ISPETTORI!',da:'DAGLI ISPETTORI',segno:'#fff8e8'};
 const LVLS=[
   {name:'PRIMA MANO',time:60,maxFloor:0,desc:'Bonifica il Piano Terra'},
   {name:'APPRENDISTA',time:80,maxFloor:1,desc:'1° Piano — salva i condòmini!'},
   {name:'MANI IN PASTA',time:100,maxFloor:2,desc:'2° Piano — attento ai vigili!'},
-  {name:'MAESTRO',time:120,maxFloor:3,desc:'3° Piano — arriva la Finanza!'},
-  {name:'IL SOTTOTETTO',time:120,maxFloor:4,desc:'Il sottotetto segreto!'},
+  {name:'MAESTRO',time:120,maxFloor:3,desc:'3° Piano — occhio ai controlli!'},
+  {name:'IL SOTTOTETTO',time:120,maxFloor:4,desc:'Il sottotetto!'},
 ];
 let state='title',selChar=0,curLvl=0,frame=0,score=0,lives=3,combo=0,maxCombo=0,comboMult=1;
 let timer=120,timerAcc=0,urgStart=false,overReason='',maxFloor=0;
@@ -224,7 +226,7 @@ function spawnObs(){const df=DIFF[selDiff];obsTimer++;const rate=Math.max(60,Mat
       obs.push({t:'scooter',x:d>0?-20:W+20,y:GROUND_Y-14,vx:d*(1.2+Math.random()*0.6+curLvl*0.1)*sm,vy:0,w:18,h:14,active:true})}break}
     case'signora':{const f=Math.min(Math.min(maxFloor,3),2+Math.floor(Math.random()*2));obs.push({t:'signora',x:PX+20+Math.random()*(PW-40),y:floorY(f)-FH/2,vx:0,vy:0,w:16,h:18,active:true,life:150,splash:70});break}}
   if(curLvl>=2&&!obs.find(o=>o.t==='municipale'&&o.active)){const d=Math.random()>.5?1:-1;obs.push({t:'municipale',x:d>0?-16:W+16,y:GROUND_Y-16,vx:d*0.3*sm,vy:0,w:14,h:16,active:true,lookT:0,looking:false})}
-  if(curLvl>=3&&!obs.find(o=>o.t==='finanza'&&o.active)){const d=Math.random()>.5?1:-1;obs.push({t:'finanza',x:d>0?-16:W+16,y:GROUND_Y-16,vx:d*0.35*sm,vy:0,w:14,h:16,active:true,lookT:0,looking:false})}}
+  if(curLvl>=3&&!obs.find(o=>o.t==='ispettori'&&o.active)){const d=Math.random()>.5?1:-1;obs.push({t:'ispettori',x:d>0?-16:W+16,y:GROUND_Y-16,vx:d*0.35*sm,vy:0,w:14,h:16,active:true,lookT:0,looking:false})}}
 
 function updateObs(){for(let i=obs.length-1;i>=0;i--){const o=obs[i];if(!o.active){obs.splice(i,1);continue}
   if(o.t==='pigeon'){o.x+=o.vx;o.ph+=.07;o.y+=Math.sin(o.ph)*.5;if(o.x<-30||o.x>W+30)o.active=false}
@@ -246,14 +248,14 @@ function updateObs(){for(let i=obs.length-1;i>=0;i--){const o=obs[i];if(!o.activ
         else{AU.nope();blockMsg='CONTROLLO!';blockMsgT=60}
         o.looking=false;o.lookT=-300;P.inv=120}
       else if(o.lookT>80){o.looking=false;o.lookT=0}}}
-  else if(o.t==='finanza'){o.x+=o.vx;if(o.vx>0&&o.x>W+20){o.active=false}else if(o.vx<0&&o.x<-20){o.active=false}
+  else if(o.t==='ispettori'){o.x+=o.vx;if(o.vx>0&&o.x>W+20){o.active=false}else if(o.vx<0&&o.x<-20){o.active=false}
     o.lookT++;
     if(!o.looking&&o.lookT>160){o.looking=true;o.lookT=0;AU.warn()}
     else if(o.looking){
       const c=heroes.find(h=>Math.abs(h.x-o.x)<18&&h.y<GROUND_Y-20&&h.inv<=0);if(c){use(c);
         combo=0;comboMult=1;lives-=2;P.stun=45;P.inv=120;AU.hit();AU.arrest();
         sparkType(P.x+P.w/2,P.y,'#F83800',12,'star');doShake(7);doFlash('#F83800',8);hitStop=4;
-        floatText(P.x-6,P.y-16,'-2 FINANZA!','#F83800');blockMsg='FINANZA!';blockMsgT=90;
+        floatText(P.x-6,P.y-16,GUARDIE.colpo,'#F83800');blockMsg=GUARDIE.msg;blockMsgT=90;
         if(lives<=0){overReason='arrested';state='over';AU.stop();AU.over();saveHi();return}
         o.looking=false;o.lookT=-300}
       else if(o.lookT>80){o.looking=false;o.lookT=0}}}
@@ -365,7 +367,7 @@ function drawHUD(){B2(0,0,W,15,'#140c1c');B2(0,0,W,14,'#302840');B2(0,0,W,1,'#5c
   if(blockMsgT>0&&blockMsg){const bAlpha=Math.min(1,blockMsgT/15);cx.globalAlpha=bAlpha;
     const bw=blockMsg.length*6+16,bx=W/2-bw/2,by=136;
     cx.fillStyle='#000';cx.fillRect(bx-1,by-1,bw+2,20);
-    const bgc=blockMsg.includes('FINANZA')||blockMsg.includes('SEQUESTRO')?'rgba(180,30,10,0.95)':'rgba(160,80,20,0.9)';
+    const bgc=blockMsg===GUARDIE.msg||blockMsg.includes('SEQUESTRO')?'rgba(180,30,10,0.95)':'rgba(160,80,20,0.9)';
     cx.fillStyle=bgc;cx.fillRect(bx,by,bw,18);
     cx.fillStyle='rgba(255,255,255,0.15)';cx.fillRect(bx,by,bw,1);
     ptxt(blockMsg,bx+8,by+6,'#fff');cx.globalAlpha=1}}
