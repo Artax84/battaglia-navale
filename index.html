@@ -157,6 +157,23 @@ let playerFiredThisTurn=false; // single-player anti double-click guard
 
 const GO_Y=90,PG_X=20,AG_X=425,LBL=18;
 
+// --- BUTTON RECTS: the only source for both drawing and hit-testing ---
+const column=(n,y,step,h)=>Array.from({length:n},(_,i)=>({x:BASE_W/2-220,y:y+i*step,w:440,h}));
+const UI={
+  menu:column(2,230,100,68),
+  difficulty:column(3,180,100,72),
+  connect:column(2,140,90,68),
+  join:{x:BASE_W/2-90,y:440,w:180,h:40},
+  connectBack:{x:20,y:552,w:140,h:40},
+  waitCancel:{x:BASE_W/2-90,y:490,w:180,h:40},
+  random:{x:310,y:540,w:190,h:36},
+  confirm:{x:520,y:540,w:190,h:36},
+  rotate:{x:520,y:498,w:190,h:36},
+  rematch:{x:BASE_W/2-210,y:420,w:200,h:44},
+  overMenu:{x:BASE_W/2+10,y:420,w:200,h:44},
+};
+function inRect(mx,my,r){return mx>=r.x&&mx<r.x+r.w&&my>=r.y&&my<r.y+r.h;}
+
 // --- MULTIPLAYER STATE ---
 let socket=null;
 let mpPlayerId=-1; // 0 or 1
@@ -302,10 +319,31 @@ loadSettings();loadStats();
 
 // --- BOARD LOGIC ---
 function createBoard(){return Array.from({length:10},()=>Array.from({length:10},()=>({ship:null,hit:false})));}
-function canPlace(b,r,c,sz,h){for(let i=0;i<sz;i++){const rr=h?r:r+i,cc=h?c+i:c;if(rr<0||rr>=10||cc<0||cc>=10||b[rr][cc].ship!==null)return false;}return true;}
+// Same rule as the server: ships may not overlap nor touch, not even diagonally
+function canPlace(b,r,c,sz,h){
+  for(let i=0;i<sz;i++){
+    const rr=h?r:r+i,cc=h?c+i:c;
+    if(rr<0||rr>=10||cc<0||cc>=10)return false;
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const n=b[rr+dr]&&b[rr+dr][cc+dc];if(n&&n.ship!==null)return false;}
+  }
+  return true;
+}
 function placeShip(b,r,c,sz,h,si){const cells=[];for(let i=0;i<sz;i++){const rr=h?r:r+i,cc=h?c+i:c;b[rr][cc].ship=si;cells.push({r:rr,c:cc});}return cells;}
 function removeShip(b,si){for(let r=0;r<10;r++)for(let c=0;c<10;c++)if(b[r][c].ship===si)b[r][c].ship=null;}
-function randomPlacement(b){const ships=[];for(let si=0;si<5;si++){let p=false,a=0;while(!p&&a<1000){const h=Math.random()<0.5,r=Math.floor(Math.random()*10),c=Math.floor(Math.random()*10);if(canPlace(b,r,c,SHIP_DEFS[si].size,h)){const cells=placeShip(b,r,c,SHIP_DEFS[si].size,h,si);ships.push({...SHIP_DEFS[si],cells,horizontal:h,hits:0});p=true;}a++;}}return ships;}
+function randomPlacement(b){
+  for(;;){
+    const ships=[];
+    for(let si=0;si<SHIP_DEFS.length;si++){
+      const size=SHIP_DEFS[si].size,spots=[];
+      for(const h of [true,false])for(let r=0;r<10;r++)for(let c=0;c<10;c++)if(canPlace(b,r,c,size,h))spots.push({r,c,h});
+      if(!spots.length)break;
+      const s=spots[Math.floor(Math.random()*spots.length)];
+      ships.push({...SHIP_DEFS[si],cells:placeShip(b,s.r,s.c,size,s.h,si),horizontal:s.h,hits:0});
+    }
+    if(ships.length===SHIP_DEFS.length)return ships;
+    for(let si=0;si<ships.length;si++)removeShip(b,si);
+  }
+}
 function allSunk(ships){return ships.every(s=>s.hits>=s.size);}
 function fireAt(b,ships,r,c){if(b[r][c].hit)return null;b[r][c].hit=true;const si=b[r][c].ship;if(si!==null){ships[si].hits++;if(ships[si].hits>=ships[si].size)return{result:'sunk',shipIndex:si,shipName:ships[si].name};return{result:'hit'};}return{result:'miss'};}
 
@@ -410,6 +448,7 @@ function drawNeonBtn(x,y,w,h,label,opts){
   ctx.fillStyle=active?(hovered?'#fff':accent):'rgba(180,180,200,0.5)';ctx.fillText(label,x+w/2,y+h/2);
   clearGlow();ctx.textBaseline='alphabetic';
 }
+function drawBtnAt(r,label,opts){drawNeonBtn(r.x,r.y,r.w,r.h,label,opts);}
 function drawCopperBarsRetro(y,h){
   const cols=[N.copperA,N.copperB,N.copperC,N.copperB,N.copperA,N.copperD];const seg=Math.ceil(h/cols.length);const offset=reducedMotion()?0:(animFrame*0.2)%seg;
   for(let i=0;i<cols.length;i++){ctx.fillStyle=cols[i];ctx.fillRect(0,y+i*seg-offset,BASE_W,seg);}
@@ -529,8 +568,8 @@ function drawMenu(){
   drawNeonText('▼ SCEGLI MODALITÀ ▼',BASE_W/2,130,N.cyan,8,{blur:6});
   const items=[{n:'GIOCATORE SINGOLO',d:'Tu vs CPU — 3 livelli di difficoltà',c:N.cyan},{n:'DUE GIOCATORI',d:'Sfida online un amico in tempo reale',c:N.pink}];
   for(let i=0;i<items.length;i++){
-    const y=230+i*100,sel=menuSelection===i;
-    drawNeonBtn(BASE_W/2-220,y,440,68,items[i].n,{active:true,hovered:sel,color:items[i].c,fontSize:13});
+    const y=UI.menu[i].y,sel=menuSelection===i;
+    drawBtnAt(UI.menu[i],items[i].n,{active:true,hovered:sel,color:items[i].c,fontSize:13});
     drawNeonText(items[i].d,BASE_W/2,y+50,sel?N.amber:'rgba(180,180,200,0.7)',9,{blur:sel?6:0,font:'VT323',inner:sel?'#fff':'rgba(180,180,200,0.85)'});
     if(sel){const arrowX=BASE_W/2-200+(reducedMotion()?0:Math.sin(animFrame*0.15)*5);drawNeonText('▶',arrowX,y+30,N.lime,16,{blur:10,align:'left'});}
   }
@@ -551,8 +590,8 @@ function drawDifficulty(){
   drawNeonText('SCEGLI DIFFICOLTÀ',BASE_W/2,110,N.pink,16,{blur:14});
   const items=[{n:'FACILE',d:'La CPU spara a caso',c:N.lime},{n:'MEDIO',d:'La CPU cerca le navi colpite',c:N.amber},{n:'DIFFICILE',d:'Strategia probabilistica avanzata',c:N.err}];
   items.forEach((item,i)=>{
-    const y=180+i*100,sel=difficultySelection===i;
-    drawNeonBtn(BASE_W/2-220,y,440,72,item.n,{active:true,hovered:sel,color:item.c,fontSize:13});
+    const y=UI.difficulty[i].y,sel=difficultySelection===i;
+    drawBtnAt(UI.difficulty[i],item.n,{active:true,hovered:sel,color:item.c,fontSize:13});
     drawNeonText(item.d,BASE_W/2,y+52,sel?'#fff':'rgba(180,180,200,0.7)',9,{blur:sel?6:0,font:'VT323',inner:sel?'#fff':'rgba(200,200,220,0.85)'});
     if(sel){const arrowX=BASE_W/2-200+(reducedMotion()?0:Math.sin(animFrame*0.15)*5);drawNeonText('▶',arrowX,y+32,item.c,16,{blur:10,align:'left'});}
   });
@@ -566,8 +605,8 @@ function drawConnect(){
   drawNeonText('PARTITA IN RETE',BASE_W/2,90,N.pink,16,{blur:14});
   const opts=[{n:'CREA PARTITA',d:'Crea una stanza e attendi un amico',c:N.cyan},{n:'ENTRA IN PARTITA',d:'Inserisci il codice stanza',c:N.amber}];
   for(let i=0;i<2;i++){
-    const y=140+i*90,sel=mpConnectSel===i;
-    drawNeonBtn(BASE_W/2-220,y,440,68,opts[i].n,{active:true,hovered:sel,color:opts[i].c,fontSize:12});
+    const y=UI.connect[i].y,sel=mpConnectSel===i;
+    drawBtnAt(UI.connect[i],opts[i].n,{active:true,hovered:sel,color:opts[i].c,fontSize:12});
     drawNeonText(opts[i].d,BASE_W/2,y+50,sel?'#fff':'rgba(180,180,200,0.7)',9,{blur:sel?6:0,font:'VT323',inner:sel?'#fff':'rgba(200,200,220,0.85)'});
     if(sel){const arrowX=BASE_W/2-200+(reducedMotion()?0:Math.sin(animFrame*0.15)*5);drawNeonText('▶',arrowX,y+32,opts[i].c,16,{blur:10,align:'left'});}
   }
@@ -579,10 +618,10 @@ function drawConnect(){
     ctx.fillStyle='rgba(10,4,32,0.85)';ctx.fillRect(BASE_W/2-78,377,156,48);
     let display=mpInputCode;while(display.length<4)display+='_';
     drawNeonText(display,BASE_W/2,412,N.cyan,24,{blur:14,font:'Orbitron'});
-    if(mpInputCode.length===4)drawNeonBtn(BASE_W/2-90,440,180,40,'▶ CONNETTI',{active:true,hovered:true,color:N.lime,fontSize:11});
+    if(mpInputCode.length===4)drawBtnAt(UI.join,'▶ CONNETTI',{active:true,hovered:true,color:N.lime,fontSize:11});
   }
   if(mpStatus)drawNeonText(mpStatus.toUpperCase(),BASE_W/2,510,N.warn,9,{blur:6,font:'VT323',inner:N.warn});
-  drawNeonBtn(20,558,140,32,'◂ MENU',{active:true,color:N.pink,fontSize:9});
+  drawBtnAt(UI.connectBack,'◂ MENU',{active:true,color:N.pink,fontSize:9});
   drawNeonScanlines();drawCRTVignette();
 }
 
@@ -599,7 +638,7 @@ function drawMpWait(){
   drawNeonText('COMUNICA QUESTO CODICE AL TUO AMICO',BASE_W/2,330,N.cyan,9,{blur:4,font:'VT323',inner:'#fff'});
   const dots='.'.repeat((Math.floor(animFrame/15)%3)+1);
   drawNeonText('IN ATTESA DELL\'AVVERSARIO'+dots,BASE_W/2,420,N.warn,11,{blur:8});
-  drawNeonBtn(BASE_W/2-90,490,180,40,'✗ ANNULLA',{active:true,hovered:true,color:N.err,fontSize:11});
+  drawBtnAt(UI.waitCancel,'✗ ANNULLA',{active:true,hovered:true,color:N.err,fontSize:11});
   drawNeonScanlines();drawCRTVignette();
 }
 
@@ -651,10 +690,9 @@ function drawPlacement(){
   }
   if(mpWaitingShips){const dots='.'.repeat((Math.floor(animFrame/15)%3)+1);drawNeonText('IN ATTESA DELL\'AVVERSARIO'+dots,dockX+240,dockY+330,N.warn,10,{blur:8});}
 
-  const btnY=540;
-  drawNeonBtn(310,btnY,190,36,'⟳ CASUALE',{active:!placementConfirmed,color:N.cyan,fontSize:10});
-  drawNeonBtn(520,btnY,190,36,'✓ CONFERMA',{active:placementShipIndex>=5&&!placementConfirmed,hovered:placementShipIndex>=5,color:N.lime,fontSize:10});
-  if(!placementConfirmed&&placementShipIndex<5)drawNeonBtn(520,btnY-42,190,36,'↻ RUOTA [R]',{active:true,color:N.amber,fontSize:10});
+  drawBtnAt(UI.random,'⟳ CASUALE',{active:!placementConfirmed,color:N.cyan,fontSize:10});
+  drawBtnAt(UI.confirm,'✓ CONFERMA',{active:placementShipIndex>=5&&!placementConfirmed,hovered:placementShipIndex>=5,color:N.lime,fontSize:10});
+  if(!placementConfirmed&&placementShipIndex<5)drawBtnAt(UI.rotate,'↻ RUOTA [R]',{active:true,color:N.amber,fontSize:10});
   drawNeonScanlines();drawCRTVignette();
 }
 
@@ -728,8 +766,8 @@ function drawGameOver(){
   ctx.font='18px "Orbitron"';
   rows.forEach(([l,v,c],i)=>{const yy=240+i*28;ctx.fillStyle='rgba(220,220,240,0.85)';ctx.textAlign='left';ctx.font='9px "Press Start 2P"';ctx.fillText(l,BASE_W/2-200,yy);if(!reducedMotion())neonGlow(c,8);ctx.fillStyle=c;ctx.font='16px "Orbitron"';ctx.textAlign='right';ctx.fillText(v,BASE_W/2+200,yy+2);clearGlow();});
 
-  drawNeonBtn(BASE_W/2-210,420,200,44,'⟳ RIVINCITA',{active:true,hovered:true,color:N.lime,fontSize:11});
-  drawNeonBtn(BASE_W/2+10,420,200,44,'◂ MENU',{active:true,color:N.pink,fontSize:11});
+  drawBtnAt(UI.rematch,'⟳ RIVINCITA',{active:true,hovered:true,color:N.lime,fontSize:11});
+  drawBtnAt(UI.overMenu,'◂ MENU',{active:true,color:N.pink,fontSize:11});
   if(mpRematchSent)drawNeonText('RIVINCITA RICHIESTA...',BASE_W/2,485,N.warn,9,{blur:6});
   drawExplosions();
   drawNeonScanlines();drawCRTVignette();
@@ -741,6 +779,7 @@ function drawGameOver(){
 const MP_EVENTS=['ROOM_CREATED','ROOM_JOINED','OPPONENT_JOINED','PHASE_CHANGE','SHIPS_ACCEPTED','WAITING_OPPONENT','YOUR_TURN','ENEMY_TURN','FIRE_RESULT','OPPONENT_FIRED','GAME_OVER','REMATCH_REQUEST','OPPONENT_DISCONNECTED','ERROR'];
 function connectSocket(){
   if(socket)return;
+  if(typeof io==='undefined'){mpStatus='Online non disponibile: manca la connessione';return;}
   socket=io();
   // Defensive: clear any prior listeners (in case of re-connect on same socket instance)
   MP_EVENTS.forEach(ev=>socket.off(ev));
@@ -814,12 +853,14 @@ function connectSocket(){
   });
   socket.on('OPPONENT_DISCONNECTED',()=>{
     setMessage('AVVERSARIO DISCONNESSO!',200);
-    setTimeout(()=>{scene=S.MENU;disconnectSocket();},3000);
+    const closing=socket;
+    setTimeout(()=>{if(socket===closing){scene=S.MENU;disconnectSocket();}},3000);
   });
   socket.on('ERROR',({message})=>{
     mpStatus=message;sfxError();
     // Server rejected our action — release any in-flight fire so player can act again
     mpFireInFlight=false;
+    if(scene===S.PLACEMENT&&!mpWaitingShips)placementConfirmed=false;
     if(messageTimer<=0){gameMessage=(message||'').toUpperCase();messageTimer=120;}
   });
 }
@@ -894,20 +935,20 @@ canvas.addEventListener('click',e=>{
   switch(scene){
     case S.TITLE:if(titleTimer>55){scene=S.MENU;sfxClick();}break;
     case S.MENU:
-      for(let i=0;i<2;i++){const y=240+i*60;if(my>y-15&&my<y+13){menuSelection=i;sfxClick();
+      for(let i=0;i<2;i++){if(inRect(mx,my,UI.menu[i])){menuSelection=i;sfxClick();
         if(i===0)scene=S.DIFFICULTY;
-        else if(i===1){gameMode='multi';connectSocket();scene=S.CONNECT;mpConnectSel=0;mpStatus='';mpInputCode='';}break;}}break;
+        else if(i===1){gameMode='multi';connectSocket();scene=S.CONNECT;mpConnectSel=0;mpInputCode='';}break;}}break;
     case S.DIFFICULTY:
-      for(let i=0;i<3;i++){const y=220+i*80;if(my>y-18&&my<y+32){difficultySelection=i;aiDifficulty=i;sfxClick();startSinglePlayer();break;}}break;
+      for(let i=0;i<3;i++){if(inRect(mx,my,UI.difficulty[i])){difficultySelection=i;aiDifficulty=i;sfxClick();startSinglePlayer();break;}}break;
     case S.CONNECT:handleConnectClick(mx,my);break;
     case S.MP_WAIT:
-      if(mx>BASE_W/2-70&&mx<BASE_W/2+70&&my>480&&my<512){sfxClick();disconnectSocket();scene=S.MENU;}break;
+      if(inRect(mx,my,UI.waitCancel)){sfxClick();disconnectSocket();scene=S.MENU;}break;
     case S.PLACEMENT:handlePlacementClick(mx,my);break;
     case S.BATTLE:handleBattleClick(mx,my);break;
     case S.GAMEOVER:
-      if(mx>BASE_W/2-200&&mx<BASE_W/2-20&&my>400&&my<436){sfxClick();
+      if(inRect(mx,my,UI.rematch)){sfxClick();
         if(gameMode==='multi'){if(socket){socket.emit('REMATCH');mpRematchSent=true;}}else startSinglePlayer();}
-      if(mx>BASE_W/2+20&&mx<BASE_W/2+200&&my>400&&my<436){sfxClick();disconnectSocket();scene=S.MENU;}break;
+      if(inRect(mx,my,UI.overMenu)){sfxClick();disconnectSocket();scene=S.MENU;}break;
   }
 });
 
@@ -954,28 +995,28 @@ document.getElementById('a11y-controls').addEventListener('click',ev=>{
 });
 
 function handleConnectClick(mx,my){
-  for(let i=0;i<2;i++){const y=180+i*90;if(my>y-18&&my<y+37){if(mpConnectSel!==i)sfxClick();mpConnectSel=i;
+  for(let i=0;i<2;i++){if(inRect(mx,my,UI.connect[i])){if(mpConnectSel!==i)sfxClick();mpConnectSel=i;
     if(i===0){// Create room
       if(socket){socket.emit('CREATE_ROOM',{playerName:'Giocatore'});mpStatus='Creazione stanza...';}
     }
     break;}}
   // Join button
-  if(mpConnectSel===1&&mpInputCode.length===4&&mx>BASE_W/2-70&&mx<BASE_W/2+70&&my>460&&my<492){
+  if(mpConnectSel===1&&mpInputCode.length===4&&inRect(mx,my,UI.join)){
     sfxClick();if(socket){const code=(mpInputCode||'').trim().toUpperCase();socket.emit('JOIN_ROOM',{roomCode:code,playerName:'Giocatore'});mpStatus='Connessione...';}
   }
   // Back
-  if(mx>20&&mx<140&&my>550&&my<580){sfxClick();disconnectSocket();scene=S.MENU;}
+  if(inRect(mx,my,UI.connectBack)){sfxClick();disconnectSocket();scene=S.MENU;}
 }
 
 function handlePlacementClick(mx,my){
-  const gox=20,goy=48,btnY=540;
-  if(mx>310&&mx<500&&my>btnY&&my<btnY+32&&!placementConfirmed){sfxPlace();playerBoard=createBoard();placedShips=[];playerShips=randomPlacement(playerBoard);for(let i=0;i<playerShips.length;i++)placedShips[i]=true;placementShipIndex=5;return;}
-  if(mx>520&&mx<710&&my>btnY&&my<btnY+32&&placementShipIndex>=5&&!placementConfirmed){sfxClick();placementConfirmed=true;
+  const gox=20,goy=48;
+  if(inRect(mx,my,UI.random)&&!placementConfirmed){sfxPlace();playerBoard=createBoard();placedShips=[];playerShips=randomPlacement(playerBoard);for(let i=0;i<playerShips.length;i++)placedShips[i]=true;placementShipIndex=5;return;}
+  if(inRect(mx,my,UI.confirm)&&placementShipIndex>=5&&!placementConfirmed){sfxClick();placementConfirmed=true;
     if(gameMode==='multi'){// Send ships to server
       const shipsData=playerShips.map((s,i)=>({name:s.name,cells:s.cells}));
       if(socket)socket.emit('PLACE_SHIPS',{ships:shipsData});
     }else{startBattle();}return;}
-  if(mx>520&&mx<710&&my>btnY-42&&my<btnY-10&&!placementConfirmed&&placementShipIndex<5){placementHorizontal=!placementHorizontal;sfxClick();return;}
+  if(inRect(mx,my,UI.rotate)&&!placementConfirmed&&placementShipIndex<5){placementHorizontal=!placementHorizontal;sfxClick();return;}
   if(!placementConfirmed&&placementShipIndex<5){const cell=getGridCell(mx,my,gox,goy);if(cell){if(canPlace(playerBoard,cell.row,cell.col,SHIP_DEFS[placementShipIndex].size,placementHorizontal)){const cells=placeShip(playerBoard,cell.row,cell.col,SHIP_DEFS[placementShipIndex].size,placementHorizontal,placementShipIndex);playerShips[placementShipIndex]={...SHIP_DEFS[placementShipIndex],cells,horizontal:placementHorizontal,hits:0};placedShips[placementShipIndex]=true;placementShipIndex++;sfxPlace();}else sfxError();}}
 }
 
@@ -1018,7 +1059,7 @@ document.addEventListener('keydown',e=>{
   if(scene===S.MENU){
     if(e.key==='ArrowUp'){menuSelection=Math.max(0,menuSelection-1);sfxClick();announce(menuSelection===0?'Giocatore singolo':'Due giocatori');}
     if(e.key==='ArrowDown'){menuSelection=Math.min(1,menuSelection+1);sfxClick();announce(menuSelection===0?'Giocatore singolo':'Due giocatori');}
-    if(e.key==='Enter'||e.key===' '){if(menuSelection===0){scene=S.DIFFICULTY;sfxClick();announce('Scegli difficoltà');}else{gameMode='multi';connectSocket();scene=S.CONNECT;mpConnectSel=0;mpStatus='';mpInputCode='';sfxClick();announce('Modalità rete');}}
+    if(e.key==='Enter'||e.key===' '){if(menuSelection===0){scene=S.DIFFICULTY;sfxClick();announce('Scegli difficoltà');}else{gameMode='multi';connectSocket();scene=S.CONNECT;mpConnectSel=0;mpInputCode='';sfxClick();announce('Modalità rete');}}
   }
   if(scene===S.DIFFICULTY){
     const labels=['Facile','Medio','Difficile'];

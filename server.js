@@ -54,7 +54,7 @@ const SHIP_DEFS = [
 // not even diagonally. We track per-cell ship index and scan the 8 neighbours
 // of each ship cell to ensure no other ship is adjacent.
 function validateShipPlacement(ships) {
-  if (!ships || ships.length !== 5) return false;
+  if (!Array.isArray(ships) || ships.length !== 5) return false;
   const board = Array.from({ length: 10 }, () => Array(10).fill(-1));
 
   for (let si = 0; si < ships.length; si++) {
@@ -63,7 +63,7 @@ function validateShipPlacement(ships) {
 
     const cells = ship.cells;
     for (const c of cells) {
-      if (!Number.isInteger(c.r) || !Number.isInteger(c.c)) return false;
+      if (!c || !Number.isInteger(c.r) || !Number.isInteger(c.c)) return false;
       if (c.r < 0 || c.r >= 10 || c.c < 0 || c.c >= 10) return false;
       if (board[c.r][c.c] !== -1) return false; // overlap
       board[c.r][c.c] = si;
@@ -120,8 +120,17 @@ io.on('connection', (socket) => {
 
   let currentRoom = null;
 
+  // A malformed message must never take the process (and everyone's games) down
+  const on = (event, handler) => socket.on(event, (payload) => {
+    try {
+      handler(payload && typeof payload === 'object' ? payload : {});
+    } catch (err) {
+      console.error(`[${event}] messaggio scartato:`, err.message);
+    }
+  });
+
   // Create a new game room
-  socket.on('CREATE_ROOM', ({ playerName } = {}) => {
+  on('CREATE_ROOM', ({ playerName }) => {
     const cleanName = sanitizePlayerName(playerName) || 'Giocatore 1';
     const roomCode = generateRoomCode();
     const room = {
@@ -150,7 +159,7 @@ io.on('connection', (socket) => {
   });
 
   // Join an existing room
-  socket.on('JOIN_ROOM', ({ roomCode, playerName } = {}) => {
+  on('JOIN_ROOM', ({ roomCode, playerName }) => {
     const code = sanitizeRoomCode(roomCode);
     const cleanName = sanitizePlayerName(playerName) || 'Giocatore 2';
     const room = rooms.get(code);
@@ -190,7 +199,7 @@ io.on('connection', (socket) => {
   });
 
   // Place ships
-  socket.on('PLACE_SHIPS', ({ ships } = {}) => {
+  on('PLACE_SHIPS', ({ ships }) => {
     if (!currentRoom) return;
     const room = rooms.get(currentRoom);
     if (!room || room.phase !== 'placement') return;
@@ -225,7 +234,7 @@ io.on('connection', (socket) => {
   });
 
   // Fire
-  socket.on('FIRE', ({ row, col } = {}) => {
+  on('FIRE', ({ row, col }) => {
     if (!currentRoom) return;
     const room = rooms.get(currentRoom);
     if (!room || room.phase !== 'battle') return;
@@ -314,10 +323,10 @@ io.on('connection', (socket) => {
   });
 
   // Rematch
-  socket.on('REMATCH', () => {
+  on('REMATCH', () => {
     if (!currentRoom) return;
     const room = rooms.get(currentRoom);
-    if (!room) return;
+    if (!room || room.phase !== 'over') return;
 
     const pi = room.players.findIndex(p => p.id === socket.id);
     if (pi === -1) return;
