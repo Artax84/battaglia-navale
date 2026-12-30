@@ -11,14 +11,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function explore([id, sel, liftOn]) {
   for (const k in AU) if (typeof AU[k] === 'function') AU[k] = () => {};
   selChar = sel; const hold = updateParts; save.done = {}; enterLevel(id); if (world.weak) breakWeak(world); // la porta dietro la parete crepata si raggiunge dopo averla rotta
-  const L = world; state = 'inside'; L.foes = []; L.flood = null; const beats = L.movers.filter(m => m.kind === 'beat'), treni = L.movers.filter(m => m.kind === 'treno'); L.movers.forEach(m => { if (m.kind === 'crumble') m.kind = 'fermo'; }); L.g = L.g.map(r => r.map(c => c === '^' ? '.' : c));
+  const L = world; state = 'inside'; L.foes = []; L.flood = null; const beats = L.movers.filter(m => m.kind === 'beat'), treni = L.movers.filter(m => m.kind === 'treno'), lifts = L.movers.filter(m => m.kind === 'lift'); L.movers.forEach(m => { if (m.kind === 'crumble') m.kind = 'fermo'; }); L.g = L.g.map(r => r.map(c => c === '^' ? '.' : c));
   const lift = L.movers.find(m => m.kind === 'lift'); if (lift && liftOn) lift.on = true;
   const PK = ['x','y','w','h','vx','vy','onG','onL','face','coyote','jbuf','crouch','ride','stair','swing','swingCd','jumping','safe'];
   const snap = () => ({ p: PK.map(k => P[k]), m: L.movers.map(m => [m.y, m.dir, m.wait, m.sink, m.dx, m.dy, m.x]), s: L.swings.map(s => s.a || 0) });
   const load = o => { PK.forEach((k, i) => P[k] = o.p[i]); L.movers.forEach((m, i) => [m.y, m.dir, m.wait, m.sink, m.dx, m.dy, m.x] = o.m[i]); L.swings.forEach((s, i) => s.a = o.s[i]); P.stun = 0; P.inv = 0; P.actT = 0; P.spd = 1.4; lives = 9; state = 'inside'; };
-  const key1 = () => [Math.round(P.x / 6), Math.round(P.y / 6), P.onG ? 1 : 0, P.onL ? 1 : 0, P.crouch ? 1 : 0, Math.sign(Math.round(P.vx)), Math.round(P.vy / 1.5), P.swing ? 1 + Math.round(Math.sin(P.swing.a) * 3) + 10 * Math.sign(Math.cos(P.swing.a)) : 0, beats.some(m => Math.abs(m.x + 17 - P.x) < 75) ? beats[0].dir * (1 + Math.floor(beats[0].wait / 25)) : 0, lift && liftOn && P.x > 50 * T && P.x < 58 * T ? (Math.round(lift.y / 12) + 100 * Math.ceil(lift.wait / 16)) * lift.dir : 0, ...treni.map(m => P.x > m.x0 - 40 && P.x < m.x1 + m.w + 40 && P.y < m.y0 + 20 ? (Math.round(m.x / 12) + 100 * Math.ceil(m.wait / 28)) * m.dir : 0)].join();
+  const key1 = () => [Math.round(P.x / 6), Math.round(P.y / 6), P.onG ? 1 : 0, P.onL ? 1 : 0, P.crouch ? 1 : 0, Math.sign(Math.round(P.vx)), Math.round(P.vy / 1.5), P.swing ? 1 + Math.round(Math.sin(P.swing.a) * 3) + 10 * Math.sign(Math.cos(P.swing.a)) : 0, beats.some(m => Math.abs(m.x + 17 - P.x) < 75) ? beats[0].dir * (1 + Math.floor(beats[0].wait / 25)) : 0, ...lifts.map(m => m.on && P.x > m.x - 3 * T && P.x < m.x + m.w + 2 * T ? (Math.round(m.y / 12) + 100 * Math.ceil(m.wait / 16)) * m.dir : 0), ...treni.map(m => P.x > m.x0 - 40 && P.x < m.x1 + m.w + 40 && P.y < m.y0 + 20 ? (Math.round(m.x / 12) + 100 * Math.ceil(m.wait / 28)) * m.dir : 0)].join();
   const acts = []; for (const h of ['', 'ArrowLeft', 'ArrowRight']) for (const v of ['', 'ArrowUp', 'ArrowDown']) for (const j of [0, 1]) acts.push([h, v, j]);
-  const got = new Set(), seen = new Set(), q = [snap()]; seen.add(key1()); let n = 0;
+  const got = new Set(), seen = new Set(); let q = [snap()]; const s1 = q[0]; seen.add(key1()); let n = 0;
   const look = () => { if (!P.onG) return; const r = nearFix(L); if (r) { got.add((r.st ? 'folk' : 'fix') + (r.st ? L.folk : L.fix).indexOf(r)); }
     for (const [a, l] of [['fix', L.fix], ['folk', L.folk]]) l.forEach((r, i) => { if (Math.abs(r.px + 8 - P.x - P.w / 2) < 20 && Math.abs(r.py - P.y - P.h) < 14) got.add(a + i); });
     const d = nearDoor(L); if (d) got.add(d === L.exit ? 'exit' : 'door' + L.doors.indexOf(d)); };
@@ -30,6 +30,7 @@ function explore([id, sel, liftOn]) {
       if (h) key[h] = true; if (v) key[v] = true; let dead = false;
       for (let f = 0; f < 8; f++) { if (j) { key.Space = true; jp.Space = f === 0; } jp.ArrowUp = false; updateMovers(L); for (const s of L.swings) s.a += s.sp; const lv = lives; updateHero(L); if (lives < lv || state !== 'inside') { dead = true; break; } }
       parts.length = 0; floats.length = 0; if (dead) continue; look();
+      const m = lifts.find(m => !m.on && m.f !== undefined && got.has('fix' + m.f)); if (m) { m.on = true; seen.clear(); s1.p = snap().p; q = [s1]; break; } // il quadro raggiunto accende il suo ascensore
       const k = key1(); if (!seen.has(k)) { seen.add(k); q.push(snap()); }
     }
   }
@@ -42,7 +43,7 @@ function explore([id, sel, liftOn]) {
   const maps = async () => {
     const jobs = [];
     for (const [id, lift] of [['androne', 1], ['giardino', 0], ['scala', 0]]) for (const c of [2, 4]) jobs.push([id, c, lift]);
-    for (const id of ['stagno', 'nonna', 'gemelli', 'sarta', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'ufficio', 'genio', 'tetto']) jobs.push([id, 2, 0]);
+    for (const id of ['stagno', 'nonna', 'gemelli', 'sarta', 'musicista', 'allagato', 'congelato', 'inventore', 'scatoloni', 'buio', 'lusso', 'ufficio', 'genio', 'tetto']) jobs.push([id, 2, 0]);
     jobs.push(['androne', 2, 0]);
     // Ogni mappa in un browser suo, quattro alla volta: sono indipendenti
     const work = async () => { for (let a; (a = jobs.shift());) { const x = await pw.chromium.launch();
@@ -143,7 +144,7 @@ function explore([id, sel, liftOn]) {
     ok(await g.evaluate(() => save.coins === 5 && JSON.parse(localStorage.getItem('wb.save.v1')).coins === 77), 'online: i progressi salvati dell\'ospite non cambiano');
     // tutti i livelli e i boss, disegnati da entrambi
     const same = [];
-    for (const id of ['scala', 'androne', 'giardino', 'stagno', 'nonna', 'gemelli', 'sarta', 'musicista', 'allagato', 'scatoloni', 'buio', 'lusso', 'ufficio', 'genio', 'tetto', ...await h.evaluate(() => Object.keys(BOSS_NAME))]) {
+    for (const id of ['scala', 'androne', 'giardino', 'stagno', 'nonna', 'gemelli', 'sarta', 'musicista', 'allagato', 'congelato', 'inventore', 'scatoloni', 'buio', 'lusso', 'ufficio', 'genio', 'tetto', ...await h.evaluate(() => Object.keys(BOSS_NAME))]) {
       await h.evaluate(id => { selDiff = 1; id === 'scala' ? enterHub() : BOSS_NAME[id] ? enterBoss(id) : enterLevel(id); lives = 9; heroes.forEach(q => q.inv = 9999); }, id); const a = await until(g, id => state === 'inside' && world.id === id, id); await sleep(450);
       const f = () => [world.foes.length, world.fix.length, world.boss ? world.boss.hp : 0, lives].join(); const pos = () => [...world.foes, ...world.movers].flatMap(o => [o.tx ?? o.x, o.ty ?? o.y]); const u = await h.evaluate(f), v = await g.evaluate(f), [m, w] = await Promise.all([h.evaluate(pos), g.evaluate(pos)]); if (m.some((q, i) => Math.abs(q - w[i]) > 45)) same.push(id + ' posizioni'); if (!a || u !== v) same.push(id + ' ' + u + ' / ' + v); }
     ok(!same.length, 'online: livelli e boss uguali sui due schermi ' + same.join('; '));
@@ -214,6 +215,9 @@ function explore([id, sel, liftOn]) {
       at('allagato', 3, 21); world.flood.y = 500; world.fix.forEach(f => { if (f.t === 'pipe') finishAct(world, f); }); const y0 = world.flood.y; until(120, () => 0); r.scende = world.flood.y > y0 + 50;
       at('buio', 28, 21); const d = f => world.dark.filter(q => q.f === f).length, d0 = [d(0), d(1), d(2)]; finishAct(world, world.fix[0]); r.luce = d0.every(n => n > 0) && d(0) === 0 && d(1) === d0[1] && d(2) === d0[2];
       at('scatoloni', 34.4, 21); P.y = 21 * 16 - P.h - 1; r.crollo = until(90, () => world.movers[0].off); r.rinasce = until(200, () => !world.movers[0].off && world.movers[0].y === 336);
+      at('congelato', 6, 21); r.scivola = world.slip > 0; key.ArrowRight = true; until(60, () => 0); clearKeys(); const xs = P.x; until(40, () => 0); r.scivola = r.scivola && P.x > xs + 7 && P.x < xs + 26; at('congelato', 11.6, 21); l = lives = 9; r.ghiacciolo = until(260, () => lives < l); finishAct(world, world.fix[1]); lives = 9; r.scioglie = !world.slip && !until(300, () => lives < 9);
+      at('inventore', 8, 21); const mc = world.movers.filter(m => m.kind === 'lift'); r.spenti = mc.length === 3 && !until(200, () => mc.some(m => m.on || m.y !== m.y1)); finishAct(world, world.fix[0]); r.quadro = mc[0].on && !mc[1].on && !mc[2].on && until(400, () => mc[0].y === mc[0].y0);
+      r.calamita = [60, 120, 150].every(w => { at('inventore', 32, 21); world.foes = []; until(w, () => 0); goal = { n: 0, x: 47.5 * T, y: 21 * T }; lives = 9; const ok = until(1000, () => !goal); return ok && P.x > 46 * T; });
       at('gemelli', 9.6, 16); r.letto = until(200, () => P.y + P.h < 14.6 * 16 && P.vy < 0); at('gemelli', 37, 17); const tr = world.movers.find(m => m.kind === 'treno'); r.trenino = until(500, () => tr.x === tr.x1 && P.ride === tr) && until(500, () => tr.x === tr.x0 && P.ride === tr);
       at('sarta', 13.2, 13); key.ArrowRight = true; r.tenda = until(60, () => P.stair && P.stair.slide) && until(120, () => !P.stair && P.onG && P.x > 21 * 16); clearKeys(); at('sarta', 30, 21); until(5, () => 0); P.x = 32 * 16 + 4; l = lives = 9; r.bottone = until(30, () => P.ride && P.ride.kind === 'lily') && until(200, () => lives === l - 1); until(3, () => 0); r.dopoSpilli = P.x > 26 * 16 && P.x < 31 * 16; return r; });
     for (const k in hz) ok(hz[k], 'pericolo: ' + k);
@@ -253,7 +257,7 @@ function explore([id, sel, liftOn]) {
         if (state === 'map') { mappe++; for (let n = 0; n < 15; n++) update(); render(); go(); if (state === 'porta') { porte++; for (let n = 0; n < 200 && state === 'porta'; n++) { if (n % 20 === 0) render(); update(); } } if (state === 'map') { bad.push('fermo su ' + ROOMS[mapSel].id); break; } continue; } seq.push(w);
         if (state === 'intro') { state = 'play'; wins.forEach(q => q.state = 'shuttered'); paints.forEach(q => q.state = 'painted'); checkWin(); render(); if (lives !== maxLives()) bad.push(w); go(); continue; }
         if (state !== 'inside') { bad.push(w); break; } if (lives < maxLives()) bad.push('vite ' + w); lives = 1; world.boss ? finishBoss(world) : finishLevel(world); render(); resT = 99; go(); }
-      r.ordine = seq.join() === 'f1,androne,b_portiere,giardino,stagno,b_siepe,f2,nonna,gemelli,sarta,musicista,b_gatto,f3,allagato,scatoloni,b_idraulico,f4,buio,lusso,b_ispettore,f5,tetto,b_ammin,b_general' && state === 'finale' && mappe === 23 && porte === 5 && !bad.length; if (!r.ordine) r.ordine = seq.join() + ' mappe ' + mappe + ' porte ' + porte + ' ' + bad.join();
+      r.ordine = seq.join() === 'f1,androne,b_portiere,giardino,stagno,b_siepe,f2,nonna,gemelli,sarta,musicista,b_gatto,f3,allagato,congelato,inventore,scatoloni,b_idraulico,f4,buio,lusso,b_ispettore,f5,tetto,b_ammin,b_general' && state === 'finale' && mappe === 25 && porte === 5 && !bad.length; if (!r.ordine) r.ordine = seq.join() + ' mappe ' + mappe + ' porte ' + porte + ' ' + bad.join();
       begin(); r.finito = state === 'map' && !mapNext(); mapSel = mapIdx('androne'); goRoom(); r.rifare = where() === 'androne'; finishLevel(world); resT = 99; const t = nextText(); go(); r.rigioca = state === 'map' && ROOMS[mapSel].id === 'androne' && t.includes('MAPPA') && !mapGoal;
       mapSel = mapIdx('b_gatto'); goRoom(); r.rivincita = where() === 'b_gatto'; leaveInside(); r.rivincita = r.rivincita && state === 'map' && ROOMS[mapSel].id === 'b_gatto';
       save.boss.b_general = 0; r.sorpresa = nodeName('b_general') === 'IL GENERAL CONTRACTOR'; save.boss.b_ammin = 0; r.sorpresa = r.sorpresa && nodeName('b_general') === '???' && !nodeOpen('b_general'); save.boss.b_ammin = 1;

@@ -1,20 +1,27 @@
 // ============================================================
 // GLI ALTRI APPARTAMENTI — un meccanismo ciascuno, spiegato da un cartello prima di servire
 // Primo piano: i gemelli (letti a molla e trenino), la sarta (tende da scivolare e bottoni)
+// Secondo piano: il congelato (ghiaccio e ghiaccioli), l'inventore (ogni quadro accende il suo ascensore)
 // ============================================================
-Object.assign(LV_NAMES,{gemelli:'I GEMELLI',sarta:'LA SARTA'});
+Object.assign(LV_NAMES,{gemelli:'I GEMELLI',sarta:'LA SARTA',congelato:'IL CONGELATO',inventore:'L\'INVENTORE'});
 Object.assign(STYLE,{
   gemelli:{w:['#a8d8f0','#88b0e0'],f:['#f8f0d8','#e87858','#f8b060'],s:['#8088b0','#747ca4'],p:'stelline',k:'legno',amb:'#b4b8d4'},
-  sarta:{w:['#f0c8d0','#d098b0'],f:['#f8e8e0','#a04870','#d880a0'],s:['#94788c','#886c80'],p:'cuciture',k:'legno',amb:'#bca8b8',liq:['#b83048','#8c2038','#ffb8a8']}});
+  sarta:{w:['#f0c8d0','#d098b0'],f:['#f8e8e0','#a04870','#d880a0'],s:['#94788c','#886c80'],p:'cuciture',k:'legno',amb:'#bca8b8',liq:['#b83048','#8c2038','#ffb8a8']},
+  congelato:{w:['#c8e4f0','#90b8d4'],f:['#f0f8ff','#5890b8','#a0d0e8'],s:['#7c90a8','#70849c'],p:'brina',amb:'#a8c0d8',liq:['rgba(90,170,220,.7)','rgba(40,100,170,.88)','#f0ffff']},
+  inventore:{w:['#d8c890','#a88c58'],f:['#e8dcc0','#486068','#88a0a0'],s:['#7c7c80','#707074'],p:'formule',k:'legno',amb:'#b4aa9c',liq:['rgba(110,210,70,.72)','rgba(50,130,50,.9)','#e0ffa0']}});
 Object.assign(SONGS,{
   gemelli:[[523,0,659,587,523,0,440,494,523,0,392,440,349,392,330,0],140],
-  sarta:[[330,392,494,440,392,0,370,392,440,494,392,330,294,330,247,0],175]});
-LOW.push('gemelli','sarta');
+  sarta:[[330,392,494,440,392,0,370,392,440,494,392,330,294,330,247,0],175],
+  congelato:[[659,0,587,523,494,0,523,587,440,0,494,392,440,0,392,0],195],
+  inventore:[[262,330,392,0,294,370,440,0,330,415,494,440,392,330,294,247],130]});
+LOW.push('gemelli','sarta','congelato','inventore');
 
 // Un trenino fa la spola fra due stazioni: xa = binario di partenza, xb = arrivo (in caselle)
 const treno=(xa,xb,y)=>({kind:'treno',x:xa*T,x0:xa*T,x1:xb*T,y:y*T,y0:y*T,w:56,dir:1,wait:110});
 const letto=(x,y)=>({kind:'panni',x:x*T,y:y*T,y0:y*T,w:48});
 const bottone=(x,y)=>({kind:'lily',x:x*T,y:y*T,y0:y*T-1,w:32,giu:.11});
+// Ascensore collegato al quadro numero f: sta fermo finché quel quadro è rotto
+const montacarichi=(L,x,su,giu,f)=>{L.box(x,giu,3,1,'.').box(x,giu+1,3,2);L.movers.push({kind:'lift',x:x*T,y:giu*T,w:48,y0:su*T,y1:giu*T,dir:-1,wait:40,on:f===undefined,f})};
 // Tenda tesa: dall'alto (xa,ya) si scivola in basso fino a (xb,yb)
 const tenda=(xa,ya,xb,yb,c)=>({x0:xb*T,y0:yb*T,x1:xa*T,y1:ya*T,slide:1,c});
 
@@ -43,6 +50,31 @@ sarta(){const L=flat('sarta',82,24,110),G=21;
   L.flags.push({x:23,y:G},{x:45.4,y:G},{x:68,y:G});L.exit={x:78.4,y:17,wall:1};
   lamps(L,[5,13],[11,8],[20,12],[28,13],[37,13],[46,13],[53,7],[53,16],[65,11],[76,12]);
   L.decor=[{t:'macchina',x:1.6,y:G},{t:'stoffe',x:5.4,y:G},{t:'manichino',x:15.2,y:G},{t:'curtain',x:19,y:G,c:'#c06090'},{t:'rocchetti',x:27,y:G},{t:'stoffe',x:45,y:G},{t:'macchina',x:48.8,y:G},{t:'picture',x:51,y:12},{t:'manichino',x:54.6,y:12,c:'#58a0c8'},{t:'rocchetti',x:66.6,y:G},{t:'curtain',x:75.6,y:17,c:'#c06090'},{t:'manichino',x:72.2,y:17,c:'#e0b050'}];
+  return L},
+congelato(){const L=flat('congelato',80,24,120),G=21,Z=(x,ph)=>L.haz.push({t:'ghiaccio',x,y:G,h:7,ph});L.slip=1;
+  L.signs.push({x:4,y:G,s:'QUI SI SCIVOLA:\nFRENA IN ANTICIPO'},{x:8.4,y:G,s:'SE IL GHIACCIOLO TREMA,\nASPETTA CHE CADA'},{x:42.4,y:G,s:'IL CONDIZIONATORE!\nRIPARA IL SUO QUADRO'});
+  Z(11.6,0);L.box(15,19,3,2).box(18,17,4,4).box(22,19,2,2);Z(26.4,60);Z(29.6,165);
+  L.box(34,G,7,2,'~').box(44,13,1,8,'H').box(45,13,12,1,'=').box(59,G,7,2,'~');for(const x of[34.7,38,59.7,63])L.movers.push(bottone(x,G));Z(69.4,30);
+  L.box(72,19,2,2).box(74,17,5,4);
+  L.fix.push({t:'pipe',x:19.6,y:17},{t:'fuse',x:52,y:13},{t:'window',x:50,y:G},{t:'paint',x:67,y:G});L.folk.push({x:32,y:G,k:2},{x:55,y:13,k:3});
+  L.foes.push({t:'rat',x:49,y:13,r:[46,51]},{t:'cat',x:54,y:G,r:[46,57]});L.extra=[{t:'rat',x:28,y:G,r:[24.4,32]},{t:'pigeon',x:37,y:15,r:4},{t:'bat',x:62,y:15,r:4}];
+  L.row(20,6,13,25,28).row(17,16).row(15,19,20,21).row(17,35.4,38.7,60.4,63.7).row(11,47,48,49,50).row(20,46,47,53).row(17,72,73);L.pups.push({x:23,y:18,t:'coffee'},{x:57,y:20,t:'cannolo'});
+  L.flags.push({x:24.6,y:G},{x:43.2,y:G},{x:66.4,y:G});L.exit={x:76.6,y:17,wall:1};
+  lamps(L,[5,14],[14,12],[21,11],[33,14],[43,10],[50,7],[50,16],[62,14],[74,12]);
+  L.decor=[{t:'stufa',x:1.6,y:G},{t:'curtain',x:5.6,y:G,c:'#80b8e0'},{t:'pinguini',x:12.8,y:G},{t:'fridge',x:24.6,y:G},{t:'pupazzo',x:30.2,y:G},{t:'condiz',x:46,y:13},{t:'sofa',x:52.6,y:G,c:'#4880b0'},{t:'stufa',x:46.6,y:G},{t:'condiz',x:69,y:G},{t:'pinguini',x:70.4,y:G},{t:'curtain',x:74.4,y:17,c:'#80b8e0'}];
+  return L},
+inventore(){const L=flat('inventore',84,24,130),G=21;
+  L.signs.push({x:4,y:G,s:'OGNI QUADRO ACCENDE\nIL SUO MONTACARICHI'},{x:30.6,y:G,s:'LA CALAMITA TI REGGE:\nSALTACI E DONDOLA'});
+  montacarichi(L,13,13,G,0);L.box(16,13,6,8).box(22,13,1,8,'H');
+  L.box(34,G,10,2,'~');for(const x of[34.8,40.6])L.movers.push(bottone(x,G));L.swings.push({x:39*T,y:11*T,len:118,amp:.62,sp:.026,k:'calamita'});
+  montacarichi(L,51,12,G,1);L.box(54,12,9,1,'=').box(63,14,3,7).box(66,14,1,8,'H');
+  montacarichi(L,73,13,G,2);L.box(76,13,7,8);
+  L.fix.push({t:'fuse',x:8,y:G},{t:'fuse',x:47,y:G},{t:'fuse',x:70,y:G},{t:'window',x:57.6,y:12});L.folk.push({x:26,y:G,k:1},{x:60.8,y:12,k:4});
+  L.foes.push({t:'robot',x:27,y:G,r:[24,32]},{t:'robot',x:57,y:G,r:[55,60]});L.extra=[{t:'rat',x:19,y:13,r:[17,21]},{t:'bat',x:39,y:14,r:4},{t:'robot',x:69,y:G,r:[67.6,72]}];
+  L.row(20,10,11,24,28,29).row(17,14).row(14,14).row(11,17,18,19,20).row(17,36,38,40,42).row(18,52).row(15,52).row(10,55,56,59).row(20,56,57,60,61).row(17,74).row(11,77,78);L.pups.push({x:20,y:12,t:'arancina'},{x:62,y:20,t:'hammer'});
+  L.flags.push({x:23.6,y:G},{x:45,y:G},{x:67.6,y:G});L.exit={x:80.4,y:13,wall:1};
+  lamps(L,[5,13],[11,11],[19,8],[27,13],[39,9],[48,11],[58,7],[58,16],[70,11],[79,8]);
+  L.decor=[{t:'lavagna',x:1.4,y:G},{t:'bobina',x:10,y:G},{t:'shelfb',x:18.4,y:13},{t:'banco',x:23.8,y:G},{t:'bobina',x:44.4,y:G},{t:'lavagna',x:48.2,y:G},{t:'automa',x:55.4,y:12},{t:'banco',x:55.4,y:G},{t:'automa',x:60,y:G},{t:'bobina',x:68.4,y:G},{t:'lavagna',x:76.6,y:13}];
   return L}});
 
 // ---------- ARREDI (disegnati una volta sola sullo sfondo, scala doppia, y = pavimento) ----------
@@ -57,6 +89,14 @@ const DECOR2={
   macchina(g,x,y){R(g,x,y-44,104,7,'#7c4c28');R(g,x,y-44,104,2,'#c08850');for(const a of[8,88]){R(g,x+a,y-37,5,37,'#383040');R(g,x+a-6,y-4,17,4,'#383040')}R(g,x+30,y-14,44,4,'#383040');R(g,x+22,y-54,64,10,'#282430');R(g,x+22,y-54,64,2,'#706880');R(g,x+68,y-80,16,28,'#282430');R(g,x+28,y-86,56,14,'#282430');R(g,x+28,y-86,56,2,'#706880');R(g,x+30,y-74,8,14,'#282430');R(g,x+33,y-60,2,8,'#d8dce8');disc(g,x+90,y-72,11,'#a87828');disc(g,x+90,y-72,7,'#f0c860');R(g,x+44,y-82,24,5,'#e0b040');R(g,x+4,y-50,30,7,'#e85878')},
   stoffe(g,x,y){R(g,x,y-104,70,4,'#7c4c28');R(g,x,y-54,70,4,'#7c4c28');for(const a of[0,66])R(g,x+a,y-108,4,108,'#7c4c28');for(const[Y,l]of[[-104,['#e85878','#f0b848','#58a0c8','#78b868']],[-54,['#b070c8','#f08850','#48a8a0','#e8d8c0']],[0,['#4870b8','#d84848','#f0d070','#90c070']]])l.forEach((c,i)=>{const X=x+7+i*15,h=30+(i*7+Y)%9;R(g,X,y+Y-h,12,h,c);R(g,X,y+Y-h,4,h,'rgba(255,255,255,.3)');R(g,X+4,y+Y-h-3,4,4,'#d8b888')})},
   manichino(g,x,y,d){R(g,x+15,y-40,4,36,'#7c4c28');R(g,x+5,y-5,24,5,'#7c4c28');R(g,x+5,y-92,24,30,d.c||'#d85888');R(g,x+8,y-64,18,8,'#5c3448');R(g,x+2,y-58,30,22,d.c||'#d85888');R(g,x+5,y-92,6,30,'rgba(255,255,255,.3)');R(g,x+13,y-100,8,9,'#e8d0b0');R(g,x+12,y-104,10,4,'#7c4c28');for(let i=0;i<3;i++)R(g,x+16,y-86+i*8,3,3,'#fff4e0');R(g,x+4,y-92,2,40,'#f0d050')},
+  stufa(g,x,y){R(g,x,y-44,46,40,'#584048');R(g,x+2,y-42,42,36,'#c8b8a8');for(let i=0;i<4;i++){R(g,x+6,y-38+i*8,34,4,'#604038');R(g,x+6,y-38+i*8,34,1,'#ff9050')}R(g,x+4,y-4,8,4,'#383040');R(g,x+34,y-4,8,4,'#383040')},
+  pinguini(g,x,y){for(const[a,k]of[[0,1],[24,.7]]){const e=(X,Y,rx,ry,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x+a+X*k,y-Y*k,rx*k,ry*k,0,0,7);g.fill()};e(12,18,11,18,'#28344c');e(13,16,7,13,'#f8f8f0');e(12,38,8,8,'#28344c');R(g,x+a+14*k,y-40*k,3*k,3*k,'#fff');R(g,x+a+18*k,y-37*k,7*k,3*k,'#f0a030');R(g,x+a+5*k,y-3,7*k,3,'#f0a030');R(g,x+a+14*k,y-3,7*k,3,'#f0a030');R(g,x+a+4*k,y-32*k,17*k,4*k,'#d84848')}},
+  pupazzo(g,x,y){for(const[a,b,r]of[[20,-16,17],[20,-42,12],[20,-60,9]]){disc(g,x+a,y+b,r+1,'#6888a8');disc(g,x+a-1,y+b-1,r-1,'#fff')}R(g,x+10,y-72,20,3,'#282838');R(g,x+13,y-84,14,13,'#282838');R(g,x+17,y-62,2,3,'#201828');R(g,x+23,y-62,2,3,'#201828');R(g,x+24,y-58,9,3,'#f08030');R(g,x+11,y-52,18,4,'#d84848');for(const b of[-44,-36])R(g,x+20,y+b,3,3,'#282838')},
+  condiz(g,x,y){R(g,x,y-134,76,28,'#48607c');R(g,x+2,y-132,72,24,'#f0f4f8');R(g,x+2,y-132,72,4,'#fff');R(g,x+6,y-114,64,4,'#6880a0');R(g,x+58,y-126,10,5,'#58d8f8');for(let i=0;i<11;i++){const h=5+(i*7)%11;for(let k=0;k<h;k++)R(g,x+4+i*6.4+k*.2,y-106+k,4-k*.4*4/h*2.2,1,k<2?'#fff':'#b8e8ff')}},
+  lavagna(g,x,y){R(g,x,y-122,96,62,'#7c4c28');R(g,x+4,y-118,88,54,'#28583c');g.strokeStyle='#e8f8e8';g.lineWidth=1.5;g.beginPath();g.arc(x+24,y-96,11,0,7);g.moveTo(x+24,y-96);g.lineTo(x+33,y-104);g.moveTo(x+42,y-84);g.lineTo(x+52,y-108);g.lineTo(x+62,y-84);g.closePath();g.stroke();for(const[a,b,w]of[[68,-108,16],[68,-100,12],[68,-92,18],[12,-76,40],[60,-74,20]])R(g,x+a,y+b,w,2,'#d8f0d8');R(g,x+8,y-62,80,4,'#a87038');R(g,x+20,y-65,10,3,'#fff')},
+  bobina(g,x,y){R(g,x+4,y-10,32,10,'#403848');R(g,x+16,y-78,8,68,'#805038');for(let i=0;i<12;i++)R(g,x+11,y-66+i*5,18,3,i&1?'#e89048':'#b86028');disc(g,x+20,y-84,11,'#687088');disc(g,x+17,y-87,5,'#d8e0f0');g.strokeStyle='#a0e8ff';g.lineWidth=2;for(const d of[-1,1]){g.beginPath();g.moveTo(x+20+d*11,y-86);g.lineTo(x+20+d*18,y-94);g.lineTo(x+20+d*20,y-86);g.lineTo(x+20+d*28,y-92);g.stroke()}},
+  banco(g,x,y){R(g,x,y-46,110,8,'#7c4c28');R(g,x,y-46,110,2,'#c89058');for(const a of[6,96])R(g,x+a,y-38,8,38,'#5c3820');R(g,x+20,y-16,72,4,'#5c3820');R(g,x+8,y-64,14,18,'#90d8f0');R(g,x+8,y-56,14,10,'#58c068');R(g,x+12,y-70,6,6,'#c8d0d8');R(g,x+30,y-58,10,12,'#e8a8f0');R(g,x+50,y-68,30,22,'#586878');R(g,x+53,y-65,16,12,'#183828');R(g,x+55,y-60,12,1,'#68f080');disc(g,x+75,y-62,3,'#e85040');R(g,x+88,y-54,16,8,'#d0a040')},
+  automa(g,x,y){R(g,x+8,y-22,8,22,'#606878');R(g,x+24,y-22,8,22,'#606878');R(g,x+4,y-56,32,36,'#383c48');R(g,x+6,y-54,28,32,'#90a0b0');R(g,x+6,y-54,28,4,'#d0dce8');R(g,x+12,y-46,16,10,'#283038');for(const[a,c]of[[14,'#e85040'],[19,'#f0c040'],[24,'#58d068']])R(g,x+a,y-43,3,4,c);R(g,x+9,y-78,22,20,'#383c48');R(g,x+11,y-76,18,16,'#b0bcc8');R(g,x+14,y-71,4,5,'#58d8f8');R(g,x+22,y-71,4,5,'#58d8f8');R(g,x+19,y-88,2,10,'#606878');disc(g,x+20,y-89,3,'#e85040');R(g,x-2,y-52,6,24,'#788898');R(g,x+36,y-52,6,24,'#788898')},
   rocchetti(g,x,y){[[0,0,'#e85878'],[22,0,'#58a0c8'],[44,0,'#f0b848'],[11,30,'#78b868'],[33,30,'#b070c8']].forEach(([a,b,c])=>{R(g,x+a,y-b-28,20,5,'#c89860');R(g,x+a,y-b-5,20,5,'#a87840');R(g,x+a+3,y-b-23,14,18,c);for(let i=0;i<4;i++)R(g,x+a+3,y-b-20+i*4,14,1,'rgba(40,10,40,.3)');R(g,x+a+4,y-b-23,3,18,'rgba(255,255,255,.35)')})}};
 // Tenda tesa fra il soppalco e il pavimento, con le pieghe a righe
 function paintSlide(g,s){const n=Math.abs(s.x0-s.x1)*2,dir=Math.sign(s.x0-s.x1),[a,b]=s.c;for(let i=0;i<n;i+=2){const k=i/n,x=s.x1*2+dir*i,y=(s.y1+(s.y0-s.y1)*k)*2,w=Math.sin(k*Math.PI)*5,c=Math.floor(i/22)&1?a:b;R(g,x,y+w,2,20,'#2c1830');R(g,x,y+w,2,17,c);R(g,x,y+w,2,3,'rgba(255,255,255,.55)');R(g,x,y+w+11,2,6,'rgba(60,10,50,.22)')}
@@ -70,7 +110,29 @@ const SKIN={
     treno(m){const w=m.w,b=l=>pal(m,l),go=m.wait<=0,f=m.dir>0?1:0,X=f?w-15:0;b([[0,0,w,6,'#28203c'],[1,0,w-2,4,'#e85040'],[1,0,w-2,1.5,'#ffa890'],[X,-1,15,8,'#28203c'],[X+1,-1,13,6,'#4878d0'],[f?w-3:-1,1,4,4,'#f8d850']]);
       for(const a of[6,w/2,w-8]){cx.fillStyle='#28203c';cx.beginPath();cx.arc(m.x+a+1,m.y+8,4,0,7);cx.fill();cx.fillStyle='#f0c040';cx.beginPath();cx.arc(m.x+a+1,m.y+8,2.4,0,7);cx.fill();const r=go?frame*.25*m.dir:0;cx.fillStyle='#28203c';cx.fillRect(m.x+a+.4+Math.cos(r)*1.6,m.y+7.4+Math.sin(r)*1.6,1.2,1.2)}
       if(go&&frame%14===0)sparkType(m.x+(f?w-5:5),m.y-2,'#fff',1,'dust')}},
+  // lastre di ghiaccio alla deriva
+  congelato:{lily(m){pal(m,[[-1,-1,m.w+2,10,'#386890'],[0,0,m.w,8,'#88c8e8'],[0,0,m.w,3,'#f8ffff'],[3,8,m.w-7,3,'rgba(160,220,250,.6)'],[5,4,8,1,'#fff'],[18,5,6,1,'#fff']])}},
+  inventore:{lily(m){pal(m,[[-1,-1,m.w+2,11,'#302830'],[0,0,m.w,9,'#c86038'],[0,0,m.w,2,'#f8a878'],[3,3,3,6,'#e88858'],[0,6,m.w,1.5,'#803820'],[m.w/2-4,2.5,8,3,'#f0d060']])},
+    lift(m){for(const a of[3,m.w-5]){cx.fillStyle='#484450';cx.fillRect(m.x+a,m.y0-8,2,m.y1-m.y0+8);cx.fillStyle='#a09cb0';for(let y=m.y0-6;y<m.y1;y+=6)cx.fillRect(m.x+a-1,y,4,1)}pal(m,[[-1,-1,m.w+2,10,'#282430'],[0,0,m.w,8,'#c89848'],[0,0,m.w,2,'#ffe098'],[m.w/2-5,2.5,10,4,'#282430'],[m.w/2-4,3.5,8,2,m.on?'#68f080':'#f04838']]);
+      const r=m.on&&m.wait<=0?frame*.14*m.dir:0;for(const a of[9,m.w-9])ruota(m.x+a,m.y+11,5,6,r*(a>20?-1:1),m.on?'#e0b050':'#888090')}},
   sarta:{lily(m){const x=m.x+m.w/2,y=m.y+4,c=['#48a8a0','#f0b040','#b070c8','#e87850'][Math.floor(m.x/48)%4];for(const[r,q,o]of[[17,'#2c1830',3],[16,'rgba(0,0,0,0)',0],[16,c,1.6],[16,c,0]]){cx.fillStyle=q;cx.beginPath();cx.ellipse(x,y+o,r,r*.28,0,0,7);cx.fill()}cx.strokeStyle='rgba(255,255,255,.6)';cx.lineWidth=1;cx.beginPath();cx.ellipse(x,y-.4,12.5,3,0,0,7);cx.stroke();cx.fillStyle='#2c1830';for(const a of[-4,2])cx.fillRect(x+a,y-1.4,2.4,1.2),cx.fillRect(x+a,y+.6,2.4,1.2)}}};
+// Ruota dentata
+function ruota(x,y,r,n,a,c){cx.fillStyle='#282430';cx.beginPath();cx.arc(x,y,r+1.2,0,7);cx.fill();cx.fillStyle=c;for(let i=0;i<n;i++){const q=a+i*6.283/n;cx.fillRect(x+Math.cos(q)*r-1.3,y+Math.sin(q)*r-1.3,2.6,2.6)}cx.beginPath();cx.arc(x,y,r-.6,0,7);cx.fill();cx.fillStyle='#282430';cx.beginPath();cx.arc(x,y,r*.32,0,7);cx.fill()}
+// Ganci a cui appendersi: disegnati al posto della liana
+const GANCI={calamita(X,Y,a,s){for(let i=0;i<s.len-12;i+=5){const k=i/s.len;cx.fillStyle=i%10?'#586070':'#a8b4c8';cx.fillRect(s.x+(X-s.x)*k-1,s.y+(Y-s.y)*k,2.4,3.6)}cx.save();cx.translate(X,Y-8);cx.rotate(-a*.6);for(const[p,q,w,h,c]of[[-10,-6,20,8,'#282430'],[-10,0,8,10,'#282430'],[2,0,8,10,'#282430'],[-9,-5,18,6,'#e03838'],[-9,0,6,6,'#e03838'],[3,0,6,6,'#e03838'],[-9,-5,18,1.5,'#ff9080'],[-9,6,6,3,'#e8ecf4'],[3,6,6,3,'#e8ecf4']]){cx.fillStyle=c;cx.fillRect(p,q,w,h)}cx.restore();if(frame%20<6){cx.strokeStyle='#a0e8ff';cx.lineWidth=1;cx.beginPath();cx.arc(X,Y+4,7+frame%20,.6,2.5);cx.stroke()}}};
+
+// ---------- GHIACCIO ----------
+HAZ.ghiaccio={per:230,on:46,w:12};
+// Quanto è sceso il ghiacciolo: 0 appeso, 1 a terra; oltre, schegge
+const caduta=z=>{const n=(lvT+(z.ph||0))%HAZ.ghiaccio.per-(HAZ.ghiaccio.per-HAZ.ghiaccio.on);return n<0?0:n*n/400};
+function iceHits(z){const k=caduta(z),x=z.x*T+8,y=z.y*T-z.h*T+16+(z.h*T-16)*k;if(k>0&&k<1)each(()=>{const c=P.x+P.w/2;if(Math.abs(x-c)<9&&y>P.y&&y-14<P.y+P.h)hurt(c<x?-1.8:1.8)});if(k>=1&&k<1.11)sparkType(x,z.y*T-4,'#d8f4ff',7,'dust')}
+function drawIcicle(z,x,y){const p=hazPhase(z),k=caduta(z),top=y-z.h*T,g=(lvT+(z.ph||0))%HAZ.ghiaccio.per,s=p?1:Math.min(1,g/90),X=x+(p===1?(frame&2)-1:0),Y=top+(z.h*T-16)*Math.min(1,k);
+  cx.fillStyle='rgba(230,248,255,.85)';cx.fillRect(x-9,top,18,2.5);if(k>=1){cx.globalAlpha=Math.max(0,1-(k-1)*.35);for(let i=0;i<6;i++)cx.fillRect(x-10+i*3.6,y-3-(i*5)%4,2.6,3);cx.globalAlpha=1;return}
+  if(p){cx.fillStyle='rgba(20,30,70,.28)';cx.beginPath();cx.ellipse(x,y-1,7,2,0,0,7);cx.fill()}
+  for(let i=0;i<18*s;i++){const w=(1-i/(18*s))*5;cx.fillStyle='#4880a8';cx.fillRect(X-w-1,Y+i,w*2+2,1);cx.fillStyle=p===1&&frame%8<4?'#fff':'#a8e0f8';cx.fillRect(X-w,Y+i,w*2,1);cx.fillStyle='#fff';cx.fillRect(X-w,Y+i,w*.6,1)}}
+// Brina sui pavimenti finché il condizionatore è guasto
+function drawIce(L){const x0=Math.max(1,Math.floor(cam.x/T)),x1=Math.min(L.w-1,x0+15),y0=Math.max(1,Math.floor(cam.y/T)),y1=Math.min(L.h,y0+24);for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){if(!(L.solid(x,y)&&!L.solid(x,y-1)||L.g[y][x]==='=')||L.slabs&&L.slabs.has(x+','+y))continue;const X=x*T,Y=y*T;cx.fillStyle='rgba(190,236,255,.86)';cx.fillRect(X,Y,16,3.5);cx.fillStyle='#fff';cx.fillRect(X,Y,16,1);for(let i=0;i<3;i++){const h=1.5+(x*5+i*7)%4;cx.fillStyle='rgba(200,240,255,.8)';cx.fillRect(X+2+i*5,Y+3.5,2,h)}if((x*7+(frame>>3))%23===0){cx.fillStyle='#fff';cx.fillRect(X+6,Y-2,1,4);cx.fillRect(X+4.5,Y-.5,4,1)}}}
+function melt(L){if(L.theme!=='congelato'||!L.slip)return;L.slip=0;L.haz=L.haz.filter(z=>z.t!=='ghiaccio');bubble={s:'SI SCIOGLIE TUTTO!\nNON SI SCIVOLA PIÙ',x:P.x+5,y:P.y-34,t:170}}
 // Il binario: traversine e piloni di mattoncini fra le due stazioni
 function drawRail(m){const a=m.x0,b=m.x1+m.w,y=m.y0+12;cx.fillStyle='#28203c';cx.fillRect(a,y,b-a,3.5);cx.fillStyle='#b8c0d0';cx.fillRect(a,y,b-a,1.2);cx.fillStyle='#a06c38';for(let x=a+2;x<b-4;x+=9)cx.fillRect(x,y+2.5,5,2.5)}
 // Puntaspilli: velluto rosso e capocchie colorate al posto dell'acqua

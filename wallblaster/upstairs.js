@@ -34,7 +34,7 @@ function lowerCeilings(L){if(!LOW.includes(L.id))return;const seg=L.ceils=ceilin
   // lampade, colonne e laser arrivano al nuovo soffitto
   for(const l of L.lights){const s=under(Math.floor(l.x));if(l.y<s+1.6)l.y=s+1.7}
   for(const d of L.decor)if(d.top!==undefined){const s=under(Math.floor(d.x));if(d.y>s&&d.top<=s)d.top=s+1}
-  for(const z of L.haz)if(z.t==='laser'){const s=under(Math.floor(z.x));z.h=Math.min(z.h,z.y-s-1)}
+  for(const z of L.haz)if(z.t==='ghiaccio'){const s=under(Math.floor(z.x));z.h=z.y-Math.max(3,s+1)}else if(z.t==='laser'){const s=under(Math.floor(z.x));z.h=Math.min(z.h,z.y-s-1)}
   // il buio si spezza dove il soffitto cambia altezza, così le stanze di sopra restano illuminate
   if(L.dark)L.dark=L.dark.flatMap(d=>{const o=[];for(let x=d.x;x<d.x+d.w;x++){const s=under(x),y=Math.max(d.y,s?s+1:0),l=o[o.length-1];if(l&&l.y===y)l.w++;else o.push({...d,x,y,w:1,h:d.y+d.h-y})}return o});
   L.lights.push(...add)}

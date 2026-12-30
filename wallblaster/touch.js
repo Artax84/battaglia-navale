@@ -145,7 +145,8 @@ function route(L,sx,sy,gx,gy){const free=(x,y)=>!L.solid(x,y)&&!wet(L,x,y),still
       if(!L.solid(x,y-2)&&!L.solid(x,y-3))for(let k=2;k<=4;k++){let ok=true;for(let i=1;i<=k;i++)if(L.solid(x+e*i,y-2)||L.solid(x+e*i,y-1)&&i<k)ok=false;if(!ok)break;for(const u of k<4?[-2,-1,0,1,2]:[0,1,2])if(st(x+e*k,y+u))add(c,x+e*k,y+u,a,k===2?5:k*3,'salta')}}}
   let e=from.get(id(...best)),f=null;while(e){f=e;e=from.get(id(e.x0,e.y0))}return{e:f,d:bd,best}}
 function navInside(h,L,o,walk,go){const g=goal;if(g.ref&&refDone(g.ref)){goal=null;return}
-  if(h.swing){const e=g.e,s=L.swings.reduce((a,b)=>Math.abs(tip(a)[0]-mid(h))<Math.abs(tip(b)[0]-mid(h))?a:b),D=Math.sign((e?e.x*T+8:g.x)-s.x)||Math.sign(g.x-s.x)||h.face;if(Math.sin(s.a)*D>.3&&Math.cos(s.a)*D>.1&&frame-(h.jumpF||0)>10){go(D);askJump2(D)}return}
+  if(h.swing){const e=g.e,s=L.swings.reduce((a,b)=>Math.abs(tip(a)[0]-mid(h))<Math.abs(tip(b)[0]-mid(h))?a:b),D=(e&&e.t!=='dondola'?Math.sign(e.x-e.x0):Math.sign((e?e.x*T+8:g.x)-s.x))||Math.sign(g.x-s.x)||h.face; // preso per caso saltando: si prosegue dalla stessa parte
+   if(Math.sin(s.a)*D>.3&&Math.cos(s.a)*D>.1&&frame-(h.jumpF||0)>10){go(D);askJump2(D)}return}
   const dy=g.y-foot(h),dx=g.x-mid(h);if(!moved(h,g))return;
   const e=g.e;if(onStair(L,h)){if(e&&e.t.startsWith('scale'))o[e.t==='scale su'?'u':'d']=1;else o[dy<0?'u':'d']=1;return}
   if(h.onG&&!h.onL&&Math.abs(dy)<=16){const reach=g.ref?(g.ref.px===undefined?6:8):g.door?6:4;if(Math.abs(dx)<=reach){if(g.ref)act();else{if(g.door)kq.t_u=true;goal=null}return}}
