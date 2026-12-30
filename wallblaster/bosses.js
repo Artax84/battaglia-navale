@@ -49,8 +49,8 @@ const BOSS_LAST={b_portiere:'VABBÈ, PASSI...',b_siepe:'ERA ORA DI\nUNA POTATINA
 // I martelli si ricaricano da soli; il muratore ne porta di più e ricarica prima
 const HAMMER_DMG=.5;
 function hammerBoss(L,b){if(b.hf>0)b.hf--;
-  // a due terzi e a un terzo dell'energia lascia un'arancina (una vita); in difficile solo la prima
-  const ph=bossPhase(b);if(ph>(b.gift||0)){b.gift=ph;if(selDiff<2||ph===1){L.pups.push({x:(P.x>AW*T/2?(b.k==='b_siepe'?9:14):3)*T,y:19*T+4,t:'arancina'});floatText(b.x-20,b.y-b.h-16,'ARANCINA!','#f8a840')}}
+  // a due terzi e a un terzo dell'energia lascia un panino (una vita); in difficile solo la prima
+  const ph=bossPhase(b);if(ph>(b.gift||0)){b.gift=ph;if(selDiff<2||ph===1){L.pups.push({x:(P.x>AW*T/2?(b.k==='b_siepe'?9:14):3)*T,y:19*T+4,t:'panino'});floatText(b.x-20,b.y-b.h-16,'PANINO!','#f8a840')}}
   const mur=heroes.some(h=>h.ci===0)||selChar===0,cap=startHammers()+(mur?2:0);
   if(hammerCount>=cap)b.load=0;else if((b.load=(b.load||0)+1)>(mur?42:54)*[.8,1,1.3][selDiff]){b.load=0;hammerCount++;AU.sn(520,.03)}
   if(b.k==='b_siepe')return;

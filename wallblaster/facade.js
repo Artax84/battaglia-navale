@@ -194,7 +194,7 @@ function completeAction(ref){const mult=selChar===3?1.5:1;
     sparkType(ref.x+6,ref.y+8,'#F8D800',8,'star');
     floatText(ref.x-4,ref.y-12,'SALVATO!','#40E040');
     floatText(ref.x+2,ref.y-4,'+'+earned,'#F8D800');
-    if(Math.random()<0.5){const types=['arancina','coffee','hammer'];const pt=types[Math.floor(Math.random()*types.length)];
+    if(Math.random()<0.5){const types=['panino','coffee','hammer'];const pt=types[Math.floor(Math.random()*types.length)];
       pups.push({t:pt,x:ref.x,y:ref.y+16,w:12,h:12,life:400})}}
   checkWin()}
 function updCombo(){comboMult=combo>=10?5:combo>=5?3:combo>=3?2:1;if(combo>maxCombo)maxCombo=combo;
@@ -267,13 +267,13 @@ function hitPlayer(){if(P.inv>0)return;combo=0;comboMult=1;lives--;P.stun=35;P.i
   sparkType(P.x+P.w/2,P.y,'#F8D800',6,'star');doShake(4);doFlash('#F83800',4);hitStop=3;
   floatText(P.x-4,P.y-16,'-1','#F83800');
   if(lives<=0){overReason='dead';state='over';AU.stop();AU.over();doShake(8);saveHi()}}
-function spawnPups(){pupTimer++;if(pupTimer<400||pups.length>=2)return;pupTimer=0;const types=['coffee','helmet','arancina','cannolo','hammer','hammer'];const t=types[Math.floor(Math.random()*types.length)];const vs=scafs.filter(s=>s.fl>=0);if(!vs.length)return;const s=vs[Math.floor(Math.random()*vs.length)];pups.push({t,x:s.x+10+Math.random()*(s.w-20),y:s.y-14,w:12,h:12,life:500})}
+function spawnPups(){pupTimer++;if(pupTimer<400||pups.length>=2)return;pupTimer=0;const types=['coffee','helmet','panino','ciambella','hammer','hammer'];const t=types[Math.floor(Math.random()*types.length)];const vs=scafs.filter(s=>s.fl>=0);if(!vs.length)return;const s=vs[Math.floor(Math.random()*vs.length)];pups.push({t,x:s.x+10+Math.random()*(s.w-20),y:s.y-14,w:12,h:12,life:500})}
 function updatePups(){for(let i=pups.length-1;i>=0;i--){const p=pups[i];p.life--;if(p.life<=0){pups.splice(i,1);continue}let got=false;each(()=>{if(!got&&P.x+P.w>p.x&&P.x<p.x+p.w&&P.y+P.h>p.y&&P.y<p.y+p.h){got=true;applyPup(p)}});if(got)pups.splice(i,1)}}
 function applyPup(p){AU.pwup();sparkType(p.x+6,p.y+6,'#F8D800',8,'star');sparkType(p.x+6,p.y+6,'#FFF',4,'confetti');doFlash('#F8D800',3);
   switch(p.t){case'coffee':P.spd=2.2;P.spdBoostT=480;floatText(p.x,p.y-8,'VELOCE!','#F8A800');break;
   case'helmet':P.inv=500;floatText(p.x-4,p.y-8,'SCUDO!','#F0D020');break;
-  case'arancina':lives=Math.min(lives+1,Math.max(6,maxLives()));floatText(p.x,p.y-8,'+1 VITA','#40E040');break;
-  case'cannolo':score+=500;floatText(p.x,p.y-8,'+500','#F878F8');break;
+  case'panino':lives=Math.min(lives+1,Math.max(6,maxLives()));floatText(p.x,p.y-8,'+1 VITA','#40E040');break;
+  case'ciambella':score+=500;floatText(p.x,p.y-8,'+500','#F878F8');break;
   case'hammer':hammerCount=Math.min(hammerCount+3,9);floatText(p.x-4,p.y-8,'+3 MART','#C0C0C0');break}}
 
 // === ENHANCED EFFECTS SYSTEM ===

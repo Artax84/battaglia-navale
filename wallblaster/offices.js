@@ -25,7 +25,7 @@ ufficio(){const L=flat('ufficio',46,36,170),A=33,B=26,C=19,D=12;L.dmg=.35;
   L.foes.push({t:'usciere',x:28,y:C,r:[26,33]},{t:'usciere',x:17,y:D,r:[13,20]});
   L.extra=[{t:'usciere',x:20,y:B,r:[15,23]},{t:'usciere',x:38,y:A,r:[33,43]},{t:'rat',x:7,y:C,r:[5,12]},{t:'usciere',x:36,y:D,r:[33,41]},{t:'rat',x:38,y:B,r:[29,42]}];
   L.row(32,6,7,10,26,28,29,38).row(25,6,9,10,22,30,31,38,39).row(18,6,7,20,21,22,36,37,43).row(11,12,13,20,21,25,26,32,35,36);
-  L.pups.push({x:43,y:18,t:'coffee'},{x:2,y:25,t:'cannolo'},{x:28.4,y:32,t:'hammer'});
+  L.pups.push({x:43,y:18,t:'coffee'},{x:2,y:25,t:'ciambella'},{x:28.4,y:32,t:'hammer'});
   L.flags.push({x:21,y:B},{x:12,y:D},{x:38.4,y:B});L.exit={x:42.4,y:D,wall:1};
   lamps(L,[5,28.6],[17,28.6],[27,28.6],[38,28.6],[8,21.6],[20,21.6],[33,21.6],[42,21.6],[7,14.6],[21,14.6],[31,14.6],[42,14.6],[5,6],[17,6],[26,6],[36,6]);
   L.decor=[{t:'notice',x:5.6,y:A},{t:'shelfb',x:1.2,y:A},{t:'clock',x:20.6,y:A},{t:'shelfb',x:26,y:A},{t:'shelfb',x:43,y:A},{t:'files',x:1.4,y:B},{t:'clock',x:25.8,y:B},{t:'shelfb',x:29.4,y:B},{t:'files',x:41,y:B},{t:'files',x:6,y:C},{t:'shelfb',x:20,y:C},{t:'files',x:37,y:C},{t:'shelfb',x:43,y:C},{t:'files',x:1.4,y:D},{t:'shelfb',x:4.6,y:D},{t:'clock',x:21,y:D},{t:'files',x:25,y:D},{t:'notice',x:31.6,y:D},{t:'pot',x:44,y:D}];
@@ -41,7 +41,7 @@ genio(){const L=flat('genio',84,24,75),G=21,C=(x,y)=>L.movers.push({kind:'crumbl
   L.folk.push({x:45,y:13,k:0},{x:33.6,y:G,k:2});
   L.foes.push({t:'rat',x:43,y:G,r:[35,46]},{t:'bat',x:25,y:12,r:4},{t:'pigeon',x:57,y:13,r:4});L.extra=[{t:'rat',x:76,y:15,r:[71,77]},{t:'bat',x:40,y:9,r:5}];
   L.row(20,10,12,24).row(18,16,27).row(17,19,20).row(15,30).row(13,35).row(11,40,41,44).row(20,40,41,50).row(17,57).row(18,60).row(17,65).row(15,68).row(13,71,75,76);
-  L.pups.push({x:36,y:20,t:'coffee'},{x:57,y:16,t:'arancina'});L.flags.push({x:24,y:G},{x:49.6,y:G},{x:71.4,y:15});L.exit={x:81,y:15,wall:1};L.perito={x:79.6,y:15};
+  L.pups.push({x:36,y:20,t:'coffee'},{x:57,y:16,t:'panino'});L.flags.push({x:24,y:G},{x:49.6,y:G},{x:71.4,y:15});L.exit={x:81,y:15,wall:1};L.perito={x:79.6,y:15};
   lamps(L,[4,13],[11,12],[24,9],[33,9],[43,7],[41,16],[50,12],[63,12],[72,8],[80,8]);
   L.decor=[{t:'files',x:1.4,y:G},{t:'boxes',x:22.4,y:G},{t:'plan',x:9.6,y:G},{t:'plan',x:39,y:13},{t:'shelfb',x:44,y:G},{t:'pillar',x:49,y:G,top:3},{t:'pillar',x:12.6,y:G,top:3},{t:'plan',x:75,y:15}];
   return L}});

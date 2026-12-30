@@ -47,7 +47,7 @@ mansarda(){const L=flat('mansarda',84,24,130),G=21;coperto(L,[[0,14],[12,8],[24,
   L.box(45,19,2,2).box(47,17,8,4).box(55,19,2,2).box(50,3,1,11);parete(L,50,17,2);L.box(63,3,1,15);parete(L,63,G,2);L.pareti[L.pareti.length-1].z2=3;
   L.fix.push({t:'window',x:20,y:15},{t:'paint',x:31,y:15},{t:'fuse',x:61,y:G},{t:'pipe',x:70.6,y:G});L.folk.push({x:29.6,y:G,k:2},{x:75.4,y:G,k:0});
   L.foes.push({t:'rat',x:20,y:G,r:[16,23.6]},{t:'pigeon',x:44,y:13,r:3},{t:'cat',x:38,y:15,r:[37,40]});L.extra=[{t:'rat',x:12,y:G,r:[11,16]},{t:'rat',x:73,y:G,r:[69,77]},{t:'bat',x:22,y:11,r:3}];
-  L.row(20,14,18,19,22,28,31,32).row(17,13).row(15,15).row(13,22,24,30,33,38).row(15,48,53).row(20,56,60,68,69,72,73).row(17,70,71,72);L.pups.push({x:27,y:20,t:'arancina'},{x:61,y:20,t:'cannolo'});
+  L.row(20,14,18,19,22,28,31,32).row(17,13).row(15,15).row(13,22,24,30,33,38).row(15,48,53).row(20,56,60,68,69,72,73).row(17,70,71,72);L.pups.push({x:27,y:20,t:'panino'},{x:61,y:20,t:'ciambella'});
   L.flags.push({x:11.4,y:G},{x:41.6,y:G},{x:67.4,y:G});L.exit={x:80,y:G,wall:1};
   lamps(L,[5,14.5],[14,12],[21,10],[31,10],[38,11],[20,18.4],[30,18.4],[38,18.4],[44,13],[48.4,11.6],[57,11],[69,12],[77,11]);
   L.decor=[{t:'baule',x:1.4,y:G},{t:'boxes',x:5.8,y:G},{t:'abbaino',x:15,y:15},{t:'manichino',x:18,y:15,c:'#70a090'},{t:'baule',x:23,y:15},{t:'sedia',x:21.6,y:G},{t:'lettone',x:28.6,y:15},{t:'baule',x:26.6,y:G},{t:'sofa',x:30.4,y:G,c:'#5878a0'},{t:'sedia',x:36.6,y:15},{t:'boxes',x:36.4,y:G},{t:'baule',x:52,y:17},{t:'stove',x:58.6,y:G},{t:'abbaino',x:57,y:19},{t:'curtain',x:68,y:G,c:'#d87850'},{t:'lettone',x:72,y:G},{t:'shelfb',x:77.4,y:G},{t:'picture',x:73.6,y:G-2}];
@@ -59,7 +59,7 @@ monolocale(){const L=flat('monolocale',82,24,120),G=21;coperto(L,[[0,14],[10,7],
   L.movers.push(ribalta(47,20,'letto'));L.box(51,14,8,1,'=');L.movers.push(ribalta(55.6,13,'tavolo'));L.box(60,7,8,1,'=').box(68,7,1,14,'H');
   L.fix.push({t:'window',x:17,y:14},{t:'pipe',x:24.4,y:17},{t:'paint',x:62,y:G},{t:'fuse',x:62,y:7});L.folk.push({x:18.6,y:G,k:3},{x:65.4,y:7,k:1});
   L.foes.push({t:'robot',x:16,y:G,r:[14,22]},{t:'cat',x:58,y:G,r:[51,60]});L.extra=[{t:'rat',x:73,y:G,r:[70,76]},{t:'pigeon',x:37,y:10,r:3},{t:'rat',x:45,y:G,r:[43,46]}];
-  L.row(17,11).row(14,11).row(12,15,16,19,20).row(20,15,16).row(16,31).row(13,31.6).row(12,35,37,39).row(17,48).row(14,48).row(12,52,54).row(8,56.6).row(5,61,64,66).row(20,55,56,64,65);L.pups.push({x:20.6,y:13,t:'coffee'},{x:66,y:20,t:'arancina'});
+  L.row(17,11).row(14,11).row(12,15,16,19,20).row(20,15,16).row(16,31).row(13,31.6).row(12,35,37,39).row(17,48).row(14,48).row(12,52,54).row(8,56.6).row(5,61,64,66).row(20,55,56,64,65);L.pups.push({x:20.6,y:13,t:'coffee'},{x:66,y:20,t:'panino'});
   L.flags.push({x:22.2,y:G},{x:43.4,y:G},{x:70.6,y:G});L.exit={x:77.6,y:G,wall:1};
   lamps(L,[5,14],[12,11],[19,9],[25,11],[32,11],[38,9],[45,12],[53,8],[56,16],[64,3.4],[64,13],[74,12]);
   L.decor=[{t:'fornello',x:1.4,y:G},{t:'valigie',x:5.6,y:G},{t:'abbaino',x:20.4,y:13},{t:'doccia',x:15.4,y:G},{t:'fornello',x:20.2,y:G},{t:'lavatrice',x:28.6,y:19,s:1},{t:'lavatrice',x:43,y:G},{t:'valigie',x:36,y:14},{t:'doccia',x:51.4,y:G},{t:'fornello',x:55.4,y:G},{t:'shelfb',x:64.6,y:G},{t:'abbaino',x:52,y:12},{t:'lavatrice',x:70.4,y:G},{t:'curtain',x:73.6,y:G,c:'#48a098'}];
@@ -72,7 +72,7 @@ macchine(){const L=flat('macchine',92,24,130),G=21;coperto(L,[[0,13],[16,9],[32,
   L.fix.push({t:'pipe',x:21.6,y:17},{t:'paint',x:67,y:G},{t:'window',x:71,y:13},{t:'fuse',x:80.4,y:G});L.folk.push({x:27.6,y:G,k:4},{x:74,y:13,k:2});
   L.haz.push({t:'steam',x:18.6,y:17,h:3},{t:'wire',x:58,y:17,h:2,ph:40});
   L.foes.push({t:'robot',x:72,y:G,r:[69,76]},{t:'bat',x:38,y:14,r:4});L.extra=[{t:'rat',x:28,y:G,r:[26.4,31]},{t:'rat',x:74,y:13,r:[72,76]},{t:'robot',x:47.6,y:G,r:[46,48.6]}];
-  L.row(17,9.6,13.4).row(15,17,18,20).row(18,33.4,36.6,39.8,43).row(17,49.6,53.4).row(13,62.2,66).row(11,70,72,75).row(20,64,65,70,71,72).row(18,84).row(15,84);L.pups.push({x:25,y:18,t:'coffee'},{x:75.4,y:20,t:'arancina'});
+  L.row(17,9.6,13.4).row(15,17,18,20).row(18,33.4,36.6,39.8,43).row(17,49.6,53.4).row(13,62.2,66).row(11,70,72,75).row(20,64,65,70,71,72).row(18,84).row(15,84);L.pups.push({x:25,y:18,t:'coffee'},{x:75.4,y:20,t:'panino'});
   L.flags.push({x:31,y:G},{x:46,y:G},{x:78.8,y:G});L.exit={x:88.4,y:14,wall:1};
   lamps(L,[5,14],[14,12],[21,12],[28,14],[38,13],[47,14],[57,11],[65,10],[72,8],[72,16],[81,12],[88,9]);
   L.decor=[{t:'quadrone',x:1.4,y:G},{t:'argano',x:16,y:17},{t:'argano',x:45.6,y:G},{t:'quadrone',x:56.6,y:17},{t:'argano',x:70.4,y:G},{t:'fustini',x:64,y:G},{t:'cartello',x:25.6,y:G}];
@@ -86,7 +86,7 @@ ponteggio(){const L=new GameMap('ponteggio','IL PONTEGGIO','ponteggio',24,58);L.
   L.box(7,14,1,6,'H').box(7,14,14,1,'=').box(20,8,1,6,'H').box(5,8,16,1,'=');
   L.fix.push({t:'window',x:9,y:45},{t:'pipe',x:13,y:37},{t:'fuse',x:3.4,y:20},{t:'paint',x:16,y:14});L.folk.push({x:14.4,y:45,k:3},{x:8,y:30,k:0});
   L.foes.push({t:'pigeon',x:12,y:48,r:4},{t:'cat',x:14,y:37,r:[9,17.4]},{t:'pigeon',x:12,y:17,r:4});L.extra=[{t:'pigeon',x:12,y:26,r:4},{t:'bat',x:12,y:33,r:4},{t:'cat',x:12,y:14,r:[9,18]}];
-  L.row(49,10,12,14).row(47,5).row(45,2).row(43,7,12,17).row(41,20.4).row(35,10,11,16).row(33,2).row(31,2).row(28,6,11).row(26,15.4,19.2).row(22,16,17).row(20,11,12).row(17,7).row(12,10,12,14).row(6,12,14,16);L.pups.push({x:21,y:50,t:'coffee'},{x:11.4,y:29,t:'arancina'},{x:21,y:25,t:'cannolo'});
+  L.row(49,10,12,14).row(47,5).row(45,2).row(43,7,12,17).row(41,20.4).row(35,10,11,16).row(33,2).row(31,2).row(28,6,11).row(26,15.4,19.2).row(22,16,17).row(20,11,12).row(17,7).row(12,10,12,14).row(6,12,14,16);L.pups.push({x:21,y:50,t:'coffee'},{x:11.4,y:29,t:'panino'},{x:21,y:25,t:'ciambella'});
   L.flags.push({x:6.4,y:45},{x:12.6,y:30},{x:5.4,y:20});L.exit={x:7,y:8,wall:1};L.lights=[];
   L.fuga=[[15,51],[2.4,47],[16,45],[10,37],[11,30],[17,24],[6,20],[12,14],[7.4,8]];
   L.decor=[{t:'boxes',x:1.4,y:G},{t:'betoniera',x:9.6,y:G},{t:'sacchi',x:15,y:G},{t:'sacchi',x:16,y:45},{t:'secchio',x:6.6,y:37},{t:'sacchi',x:15.6,y:37},{t:'secchio',x:10,y:30},{t:'secchio',x:6.4,y:20},{t:'sacchi',x:9.4,y:14},{t:'secchio',x:18.6,y:14},{t:'antenna',x:18,y:8}];

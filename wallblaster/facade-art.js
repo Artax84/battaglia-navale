@@ -128,7 +128,7 @@ LEVELS.tetto=function(){const L=new GameMap('tetto','IL TETTO','tetto',92,28);L.
   L.haz.push({t:'wire',x:48,y:17,h:2},{t:'wire',x:62.4,y:13,h:2,ph:60},{t:'steam',x:82,y:14,h:3});
   L.fix.push({t:'window',x:18.6,y:20},{t:'pipe',x:40.5,y:15},{t:'fuse',x:67,y:13},{t:'paint',x:77.4,y:16});L.folk.push({x:36.2,y:15,k:2},{x:61.6,y:17,k:4},{x:85.4,y:16,k:0});
   L.foes.push({t:'pigeon',x:11,y:18,r:4},{t:'cat',x:20,y:20,r:[16.5,21.8]},{t:'pigeon',x:30,y:14,r:5},{t:'cat',x:42,y:15,r:[37,44.5]},{t:'pigeon',x:51,y:15,r:4},{t:'cat',x:60,y:21,r:[56,68]},{t:'bat',x:60,y:10,r:6},{t:'pigeon',x:79,y:11,r:6});L.extra=[{t:'bat',x:38,y:11,r:5},{t:'wasp',x:72,y:11},{t:'cat',x:87,y:16,r:[84,90]}];
-  L.row(20,10,11).row(17,14,15).row(16,22,23).row(17,29,30).row(13,29,30,31).row(13,38,39,43).row(15,47).row(17,51).row(19,62,63,64,65).row(15,59,60).row(11,57,58,59).row(12,71,72).row(12,81,82).row(14,79,80);L.pups.push({x:58.6,y:20,t:'arancina'},{x:49.6,y:14,t:'coffee'},{x:89,y:15,t:'hammer'});
+  L.row(20,10,11).row(17,14,15).row(16,22,23).row(17,29,30).row(13,29,30,31).row(13,38,39,43).row(15,47).row(17,51).row(19,62,63,64,65).row(15,59,60).row(11,57,58,59).row(12,71,72).row(12,81,82).row(14,79,80);L.pups.push({x:58.6,y:20,t:'panino'},{x:49.6,y:14,t:'coffee'},{x:89,y:15,t:'hammer'});
   L.flags.push({x:26,y:20},{x:43.6,y:15},{x:75,y:16});L.exit={x:88,y:16,wall:1};L.lights=[];
   L.decor=[{t:'antenna',x:7,y:22},{t:'antenna',x:35,y:15},{t:'dish',x:12,y:22},{t:'dish',x:78.8,y:16},{t:'tank',x:9,y:22},{t:'tank',x:44-3,y:15},{t:'antenna',x:84,y:16},{t:'tubes',x:55,y:21,top:13,w:13},{t:'hut',x:86.6,y:16}];return L};
 

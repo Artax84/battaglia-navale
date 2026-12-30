@@ -61,7 +61,7 @@ function leaves(g,cx,cy,rx,ry,col,rnd,n){const p=new Pix(Math.ceil(rx*2+12),Math
   g.drawImage(p.canvas(),Math.round(cx-ox),Math.round(cy-oy))}
 function dither(g,x,y,w,h,a,b){const A=hex2(a),B=hex2(b);for(let j=0;j<h;j+=2){const t=j/h*8,k=Math.floor(t),f=t-k;for(let i=0;i<8;i+=2){const v=Math.min(8,k+(f>BAYER[((j/2)&3)*4+(i/2)]/16?1:0))/8;g.fillStyle=rgb(A.map((c,q)=>c+(B[q]-c)*v));for(let X=x+i;X<x+w;X+=8)g.fillRect(X,y+j,2,2)}}}
 function brickPatch(g,cx,cy,rx,ry,rnd){for(let y=-ry;y<ry;y+=8)for(let x=-rx-8;x<rx;x+=16){const X=x+((y/8)&1?8:0);if((X*X)/(rx*rx)+(y*y)/(ry*ry)>.75+rnd()*.35)continue;R(g,cx+X,cy+y,16,8,'#6a4a3c');R(g,cx+X+1,cy+y+1,14,6,rnd()<.5?'#a85c40':'#985038');R(g,cx+X+1,cy+y+1,14,1,'#c07850')}}
-function maiolica(g,x,y){R(g,x,y,16,16,'#e8e4d4');R(g,x,y,16,1,'#b8b4a8');R(g,x,y,1,16,'#b8b4a8');R(g,x+7,y+3,3,11,'#2858a8');R(g,x+3,y+7,11,3,'#2858a8');R(g,x+7,y+7,3,3,'#f0b030');for(const[a,b]of[[2,2],[13,2],[2,13],[13,13]])R(g,x+a,y+b,2,2,'#48a078')}
+function piastrella(g,x,y,c){R(g,x,y,16,16,c);R(g,x+1,y+1,14,2,'rgba(255,255,255,.4)');R(g,x+1,y+13,14,2,'rgba(40,30,50,.12)');R(g,x,y,16,1,'rgba(50,40,60,.4)');R(g,x,y,1,16,'rgba(50,40,60,.4)')}
 // Stile di ogni ambiente: w=parete, f=pavimento, s=muratura, p=motivo della carta da parati, k=zoccolo
 const STYLE={
   androne:{w:['#d8b888','#b08860'],amb:'#a89cb4'},scala:{w:['#c8c0a0','#988c78'],amb:'#a49cb4'},giardino:{amb:'#d4e4d0'},
@@ -89,8 +89,9 @@ function paintInterior(L,g,rnd,dmg){const W2=L.w*32,H2=L.h*32,[a,b]=STYLE[L.them
   (L.rooms||[]).forEach(([x,y,w,h,c,d],i)=>{dither(g,x*32,y*32,w*32,h*32,c,d);for(let k=0;k<w*2;k++)i&1?R(g,x*32+k*16+6,y*32,2,h*32,'rgba(255,255,255,.12)'):R(g,x*32+k*16+5,y*32+(k*37%(h*32-8)),4,4,'rgba(150,60,50,.28)')});
   for(let i=0;i<W2*H2/900;i++)R(g,rnd()*W2,rnd()*H2,2+rnd()*4,1,rnd()<.5?'rgba(255,240,210,.18)':'rgba(70,40,40,.12)');
   for(let i=0;i<L.w*L.h/70*dmg;i++){const x=rnd()*W2,y=rnd()*H2;if(rnd()<.45)brickPatch(g,x,y,18+rnd()*30,12+rnd()*22,rnd);else{let X=x,Y=y;for(let k=0;k<18;k++){R(g,X,Y,2,3,'#7c5c48');X+=(rnd()-.5)*7;Y+=3}}}
-  // zoccolo di maioliche e lesene sopra ogni pavimento
-  for(let y=1;y<L.h;y++)for(let x=0;x<L.w;x++)if(L.solid(x,y)&&!L.solid(x,y-1)){const X=x*32,Y=y*32;for(let j=1;j<=3;j++)for(let i=0;i<2;i++)if(!L.solid(x,y-Math.ceil(j/2)))sty.k?(R(g,X+i*16,Y-j*16,16,16,'#6c4430'),R(g,X+i*16+2,Y-j*16+(j===3?3:0),12,16-(j===3?3:0),'#845640'),R(g,X+i*16+2,Y-j*16,2,16,'#a87454')):maiolica(g,X+i*16,Y-j*16);if(!L.solid(x,y-2)){R(g,X,Y-54,32,6,'#785040');R(g,X,Y-54,32,2,'#b08060')}}
+  const tiles=sty.f?[sty.f[0],sty.f[2]]:['#e4dcc8','#b08868'];
+  // zoccolo di piastrelle e lesene sopra ogni pavimento
+  for(let y=1;y<L.h;y++)for(let x=0;x<L.w;x++)if(L.solid(x,y)&&!L.solid(x,y-1)){const X=x*32,Y=y*32;for(let j=1;j<=3;j++)for(let i=0;i<2;i++)if(!L.solid(x,y-Math.ceil(j/2)))sty.k?(R(g,X+i*16,Y-j*16,16,16,'#6c4430'),R(g,X+i*16+2,Y-j*16+(j===3?3:0),12,16-(j===3?3:0),'#845640'),R(g,X+i*16+2,Y-j*16,2,16,'#a87454')):piastrella(g,X+i*16,Y-j*16,j===3?tiles[1]:tiles[0]);if(!L.solid(x,y-2)){R(g,X,Y-54,32,6,'#785040');R(g,X,Y-54,32,2,'#b08060')}}
   for(const s of L.stairs)paintStairs(g,s);
 }
 function paintStairs(g,s){if(s.slide){paintSlide(g,s);return}const n=Math.round((s.y0-s.y1)/8),dx=(s.x1-s.x0)*2/n,dir=Math.sign(dx);
