@@ -116,7 +116,7 @@ function navFacade(h,L,o,walk,go){const g=goal;if(g.ref&&refDone(g.ref)){goal=nu
 // Dove si trova la piattaforma quando ci si sale: il trenino conta alla stazione più vicina
 const mX=(m,X)=>m.kind!=='treno'?m.x:Math.abs(m.x0+m.w/2-X)<Math.abs(m.x1+m.w/2-X)?m.x0:m.x1;
 const under=(m,x,y)=>m.kind!=='panni'&&x*T+8>mX(m,x*T+8)-3&&x*T+8<mX(m,x*T+8)+m.w+3&&(m.kind==='lift'?m.on&&(Math.abs(m.y0-y*T)<9||Math.abs(m.y1-y*T)<9):Math.abs((m.y0??m.y)-y*T)<9);
-const ready=(L,x,y)=>{if(holds(L,x,y))return true;const m=L.movers.find(m=>under(m,x,y));return!m||(m.kind==='beat'?!moverOff(m)&&m.dir*m.ph>=0&&m.wait>38:m.kind==='lift'?Math.abs(m.y-y*T)<5&&m.wait>12:m.kind==='treno'?Math.abs(m.x-mX(m,x*T+8))<3&&m.wait>24:!m.off)};
+const ready=(L,x,y)=>{if(holds(L,x,y))return true;const m=L.movers.find(m=>under(m,x,y));return!m||(m.kind==='beat'?!moverOff(m)&&m.dir*m.ph>=0&&m.wait>38:m.kind==='lift'?Math.abs(m.y-y*T)<5&&m.wait>12:m.kind==='treno'?Math.abs(m.x-mX(m,x*T+8))<3&&m.wait>24:!m.off&&!m.warn)};
 const aimX=(L,e)=>{const X=e.x*T+8,m=!holds(L,e.x,e.y+1)&&L.movers.find(m=>under(m,e.x,e.y+1));return m?Math.max(mX(m,X)+9,Math.min(mX(m,X)+m.w-9,X)):X};
 const tip=s=>{const a=Math.sin(s.a||0)*s.amp;return[s.x+Math.sin(a)*s.len,s.y+Math.cos(a)*s.len]};
 // Cercapercorso: caselle dove si sta in piedi, collegate da passi, salti, cadute, scale e liane

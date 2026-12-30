@@ -153,7 +153,7 @@ const AVVISI=['L\'ASCENSORE È GUASTO. IL TECNICO PASSA DOMANI (AVVISO DEL 2016)
 function drawTicker(){const y=viewH()-13,s=AVVISI.join('   *   '),w=s.length*6;cx.fillStyle='#140c1c';cx.fillRect(0,y,W,13);cx.fillStyle='#c03030';cx.fillRect(0,y,W,1);const off=(frame*.55)%(w+W);const i0=Math.max(0,Math.floor((off-W)/6)),sub=s.slice(i0,i0+36);ptxt(sub,W-off+i0*6,y+4,'#f8e8a0',{sh:null});cx.fillStyle='#c03030';cx.fillRect(0,y,38,13);ptxt('AVVISI',1,y+4,'#fff',{sh:null})}
 
 // ---------- DEMO: visita guidata ai livelli, alternata alla facciata ----------
-let tour=0,tourN=0;const TOUR=['giardino','nonna','gemelli','sarta','congelato','inventore','lusso','stagno','musicista','tetto','scatoloni','buio','ufficio','genio'];
+let tour=0,tourN=0;const TOUR=['giardino','nonna','gemelli','sarta','congelato','inventore','orologiaio','stregata','lusso','stagno','musicista','tetto','scatoloni','buio','ufficio','genio'];
 function tourScene(){enterLevel(TOUR[tourN++%TOUR.length]);AU.stop();state='demo';lvT=200;world.signs=[];cam.x=0;Object.assign(P,{y:-900,inv:0,onG:false})}
 function startTour(){heroes=[P1];P=P1;isDemo=true;selDiff=1;selChar=Math.floor(Math.random()*6);tour=1;demoT=0;tourScene()}
 function updateTour(){const L=world;if(++demoT%420===0){if(demoT>=1260){tour=0;exitDemo();return}tourScene();return}lvT++;updateMovers(L);for(const s of L.swings)s.a=(s.a||0)+s.sp;P.inv=0;P.y=-900;const max=L.w*T-W;cam.x=Math.min(max,(demoT%420)*Math.min(2,max/420));cam.y=Math.max(0,L.h*T-H);P.x=cam.x+W/2;updateFoes(L);updateHaz(L);updateParts()}

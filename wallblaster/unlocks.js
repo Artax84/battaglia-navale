@@ -6,7 +6,7 @@ const NEED={f1:[],androne:['f1'],
   giardino:['b_portiere'],stagno:['giardino'],
   f2:['b_siepe'],nonna:['f2'],gemelli:['nonna'],sarta:['gemelli'],musicista:['sarta'],
   f3:['b_gatto'],allagato:['f3'],congelato:['allagato'],inventore:['congelato'],scatoloni:['inventore'],
-  f4:['b_idraulico'],buio:['f4'],lusso:['buio'],
+  f4:['b_idraulico'],buio:['f4'],orologiaio:['buio'],stregata:['orologiaio'],lusso:['stregata'],
   f5:['b_ispettore'],tetto:['f5'],
   ufficio:[],genio:[]}; // gli uffici non sbarrano la strada: si aprono trovandone l'ingresso segreto
 const FAC=['f1','f2','f3','f4','f5'],INT=Object.keys(NEED).filter(k=>!FAC.includes(k));
@@ -34,7 +34,7 @@ function facStars(){const pct=timer/Math.floor(LVLS[curLvl].time*DIFF[selDiff].t
 function facadeDone(){if(isDemo)return;const id=FAC[curLvl],n=facStars();facPrize=n*(selDiff===2?8:5);save.done[id]=Math.max(n,save.done[id]||0);if(selDiff===2)save.hard[id]=Math.max(n,save.hard[id]||0);save.coins+=facPrize;writeSave()}
 
 // ---------- PERCORSO: l'ordine delle tappe; fra una e l'altra si passa dalla mappa ----------
-const PATH=['f1','androne','giardino','stagno','f2','nonna','gemelli','sarta','musicista','f3','allagato','congelato','inventore','scatoloni','f4','buio','lusso','f5','tetto'];
+const PATH=['f1','androne','giardino','stagno','f2','nonna','gemelli','sarta','musicista','f3','allagato','congelato','inventore','scatoloni','f4','buio','orologiaio','stregata','lusso','f5','tetto'];
 const PIANI=['PIANO TERRA','1° PIANO','2° PIANO','3° PIANO','SOTTOTETTO'];
 // Vero se la tappa in corso era ancora da fare: alla fine, sulla mappa, si cammina fino alla prossima
 let onPath=false;

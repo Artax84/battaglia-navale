@@ -32,7 +32,8 @@ function moveBody(L,b,dx,dy,drop){
   else{const t=Math.floor(b.y/T);for(let x=x0;x<=x1;x++)if(L.solid(x,t)){b.y=(t+1)*T;b.vy=0;break}}
 }
 function updateMovers(L){for(const m of L.movers){const ox=m.x,oy=m.y;
-  if(m.kind==='beat'){if(--m.wait<=0){m.wait=BEAT;m.dir*=-1}}
+  if(m.kind==='mobile')mobilio(L,m);
+  else if(m.kind==='beat'){if(--m.wait<=0){m.wait=BEAT;m.dir*=-1}}
   else if(m.kind==='crumble'){if(m.off){m.y+=3.5;if(--m.t<-150){m.off=false;m.t=0;m.y=m.y0}}else if(riding(m)||m.t>0){if(++m.t===20)AU.warn();if(m.t>48){m.off=true;m.t=0;AU.stomp()}}}
   else if(m.kind==='lift'){if(m.on){if(m.wait>0)m.wait--;else{m.y+=m.dir*0.8;if(m.y<=m.y0){m.y=m.y0;m.dir=1;m.wait=90}if(m.y>=m.y1){m.y=m.y1;m.dir=-1;m.wait=90}}}}
   else if(m.kind==='lily'){const on=riding(m);m.sink=Math.max(0,Math.min(20,(m.sink||0)+(on?m.giu||.22:-.4)));m.y=m.y0+m.sink+Math.sin(frame*.04+m.x)*.6}
@@ -75,6 +76,7 @@ function wallpaper(g,W2,H2,p){
   if(p==='stelline')for(let y=10;y<H2;y+=52)for(let x=(y/52&1)*36+8;x<W2;x+=72){const c='rgba(255,250,200,.42)';R(g,x,y+4,12,3,c);R(g,x+4,y,3,12,c);R(g,x+40,y+20,16,6,'rgba(255,255,255,.3)');R(g,x+44,y+16,8,4,'rgba(255,255,255,.3)')}
   if(p==='brina'){const r=seeded(8);for(let i=0;i<W2*H2/5200;i++){const x=r()*W2,y=r()*H2,c='rgba(255,255,255,.4)';R(g,x-5,y,11,1.5,c);R(g,x,y-5,1.5,11,c);R(g,x-3,y-3,2,2,c);R(g,x+3,y+3,2,2,c);R(g,x+3,y-3,2,2,c);R(g,x-3,y+3,2,2,c)}}
   if(p==='formule'){const r=seeded(6);g.fillStyle='rgba(90,60,30,.26)';g.font='bold 13px monospace';for(let i=0;i<W2*H2/11000;i++)g.fillText(['2+2=5','X=?','H2O','A+B','3,14','OK!'][i%6],r()*W2,r()*H2)}
+  if(p==='ore')for(let y=20;y<H2;y+=60)for(let x=((y-20)/60&1)*44+16;x<W2;x+=88){const c='rgba(255,250,215,.34)';for(let i=0;i<12;i++)R(g,x+Math.cos(i*.5236)*13,y+Math.sin(i*.5236)*13,2.5,2.5,c);R(g,x,y-8,2,10,c);R(g,x,y,7,2,c)}
   if(p==='cuciture')for(let y=0;y<H2;y+=40)for(let x=0;x<W2;x+=40){for(let i=0;i<40;i+=8){R(g,x+i,y,4,1.5,'rgba(255,255,255,.3)');R(g,x,y+i,1.5,4,'rgba(255,255,255,.3)')}if((x+y)/40&1)for(const[a,b]of[[17,15],[22,15],[17,20],[22,20]])R(g,x+a,y+b,3,3,'rgba(150,50,90,.28)')}
   if(p==='muffa'){const r=seeded(3);for(let i=0;i<W2*H2/14000;i++){const x=r()*W2,y=r()*H2;for(let k=0;k<26;k++)R(g,x+(r()-.5)*46,y+(r()-.5)*30,3+r()*5,2+r()*3,'rgba(40,90,70,.2)');R(g,x,y,2,30+r()*50,'rgba(40,80,90,.22)')}}}
 function paintInterior(L,g,rnd,dmg){const W2=L.w*32,H2=L.h*32,[a,b]=STYLE[L.theme].w,sty=STYLE[L.theme];

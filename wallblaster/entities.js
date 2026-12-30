@@ -238,7 +238,7 @@ function drawInside(){const L=world,vh=viewH();cx.save();cx.beginPath();cx.rect(
   for(const f of L.folk)if(vis(f.px))drawFolk(f);
   for(const c of L.coins)if(vis(c.x))blit(ITEM.coin[Math.floor(frame/7+c.x*.05)%4],c.x,c.y+4.5);
   for(const p of L.pups)if(vis(p.x)&&ITEM[p.t])blit(ITEM[p.t],p.x+6,p.y+12+Math.sin(frame*.08)*2);
-  drawHaz(L);drawOffice(L);if(L.boss)drawBoss(L);
+  if(L.spettri)drawSpettri(L);drawHaz(L);drawOffice(L);if(L.boss)drawBoss(L);
   for(const o of L.foes)if(vis(o.x))drawFoe(o);
   for(const h of[...heroes].reverse()){use(h);if(!(P.inv>0&&P.stun<=0&&Math.floor(frame/3)%2)){const f=P.st==='climb'?HERO[selChar].climb[Math.floor((P.climbN||0)/6)%4]:heroFrame(selChar,P.st,frame,P.actRef&&P.actRef.t==='paint'?'roller':'hammer');const X=P.x+P.w/2,Y=P.y+P.h+1;if(P.onG){cx.fillStyle='rgba(20,10,36,.32)';cx.beginPath();cx.ellipse(X,Y,7,1.8,0,0,7);cx.fill();if(P.st==='run'||P.st==='walk')for(let i=0;i<3;i++){const a=(frame+i*5)%15;cx.fillStyle=`rgba(232,220,200,${.55*(1-a/15)})`;cx.beginPath();cx.arc(X-P.face*(6+a*.7),Y-1.5-a*.3,1.4+a*.14,0,7);cx.fill()}}
       const sq=P.onG?1:1+Math.max(-.1,Math.min(.14,-P.vy*.05));cx.save();cx.translate(X,Y);cx.scale(1/sq,sq);cx.translate(-X,-Y);blit(f,X,Y+(P.swing?6:0),P.face<0);cx.restore()}

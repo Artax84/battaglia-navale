@@ -6,7 +6,7 @@ const MPH=282,MTOP=18; // altezza di un piano sullo schermo, altezza della barra
 // Tappe: w = piano, x e y = posizione nel piano; j = pianerottolo (ci si passa e basta)
 const ROOMS=[
   {id:'shop',w:0,x:150,y:240},{id:'f1',w:0,x:100,y:250},{id:'androne',w:0,x:46,y:212},{id:'b_portiere',w:0,x:100,y:172},{id:'giardino',w:0,x:150,y:138},{id:'stagno',w:0,x:58,y:112},{id:'b_siepe',w:0,x:112,y:62},
-  ...[['f2','nonna','gemelli','sarta','musicista','b_gatto','ufficio'],['f3','allagato','congelato','inventore','scatoloni','b_idraulico','genio'],['f4','buio','lusso',0,0,'b_ispettore']].flatMap(([f,a,b,c,d,k,u],i)=>[
+  ...[['f2','nonna','gemelli','sarta','musicista','b_gatto','ufficio'],['f3','allagato','congelato','inventore','scatoloni','b_idraulico','genio'],['f4','buio','orologiaio','stregata','lusso','b_ispettore']].flatMap(([f,a,b,c,d,k,u],i)=>[
     {id:f,w:i+1,x:100,y:260},{id:'j'+(i+1),w:i+1,x:100,y:204,j:f},{id:a,w:i+1,x:48,y:204},{id:b,w:i+1,x:152,y:204},...(u?[{id:'u'+(i+1),w:i+1,x:100,y:144,j:f,u},{id:u,w:i+1,x:130,y:144}]:[]),{id:'k'+(i+1),w:i+1,x:100,y:112,j:c||b},...(c?[{id:c,w:i+1,x:48,y:112},{id:d,w:i+1,x:152,y:104}]:[]),{id:k,w:i+1,x:100,y:66}]),
   {id:'f5',w:4,x:100,y:258},{id:'tetto',w:4,x:148,y:196},{id:'b_ammin',w:4,x:54,y:150},{id:'b_general',w:4,x:120,y:84}];
 // Strade fra le tappe (eventuali punti di svolta in coordinate della mappa intera)
@@ -68,7 +68,6 @@ const FLOORS={
   legno(g,x,y,w,h,r){R(g,x,y,w,h,'#b47c48');for(let j=0;j<h;j+=10){R(g,x,y+j,w,1,'#7c5030');R(g,x,y+j+1,w,1,'#cc9860');for(let i=(j/10&1)*26;i<w;i+=52){R(g,x+i,y+j,1,10,'#7c5030');if(r()<.5)R(g,x+i+3,y+j+3,46,5,'rgba(90,50,30,.13)')}}},
   piastre(g,x,y,w,h,r,a='#dfe6e8',b='#a9bec8'){for(let j=0;j<h;j+=16)for(let i=0;i<w;i+=16){R(g,x+i,y+j,16,16,((i+j)/16&1)?a:b);R(g,x+i,y+j,16,1,'rgba(255,255,255,.35)');R(g,x+i+15,y+j,1,16,'rgba(40,40,70,.18)')}},
   buio(g,x,y,w,h,r){FLOORS.legno(g,x,y,w,h,r);R(g,x,y,w,h,'rgba(24,16,72,.62)')},
-  grezzo(g,x,y,w,h,r){R(g,x,y,w,h,'#b0a89c');for(let i=0;i<150;i++)R(g,x+r()*w,y+r()*h,3,2,r()<.5?'#989084':'#c8c0b0')},
   marmo(g,x,y,w,h,r){FLOORS.piastre(g,x,y,w,h,r,'#f0e6d4','#c8a878')}};
 // Una stanza vista dall'alto: parete di fondo, pavimento, muri spessi e varco verso il pianerottolo
 function mRoom(g,x,y,w,h,o,r){g.save();g.beginPath();g.rect(x,y,w,h);g.clip();FLOORS[o.f](g,x,y+64,w,h-64,r);dither(g,x,y,w,58,o.a,o.b);for(let i=6;i<w;i+=14)R(g,x+i,y,3,58,'rgba(255,255,255,.12)');R(g,x,y+56,w,8,'#5c3828');R(g,x,y+56,w,2,'#c89868');
@@ -108,6 +107,8 @@ const WORLD_ART=[
     {f:'legno',a:'#e8cc90',b:'#c09858',d:[['curtain',84,146],['boxes',4,146],['boxes',98,210],['boxes',6,216]]}],u:1},w),
   (c,w)=>mFloor(c,{a:['#786890','#50446c'],rooms:[
     {f:'buio',a:'#3c3468',b:'#241c48',d:[['clock',14,156],['bed',14,208]],p:(g,x,y)=>{for(const[X,Y]of[[118,150],[24,140]]){mEll(g,x+X,y+Y,34,16,'rgba(255,210,110,.16)');mEll(g,x+X,y+Y,18,8,'rgba(255,220,130,.3)');R(g,x+X-3,y+Y-14,6,14,'#f0e8d0');mEll(g,x+X,y+Y-18,3,5,'#ffc040')}for(let i=0;i<60;i++)R(g,x+8+i*2,y+92+Math.sin(i*.3)*7,3,3,'#141020')}},
+    {f:'legno',a:'#a8d8b8',b:'#70a08c',d:[['cucu',92,140],['pendola',12,176],['sveglie',28,218]],p:(g,x,y)=>{mEll(g,x+78,y+132,48,26,'#7c4c28');mEll(g,x+78,y+132,45,23,'#fff8e0');for(let i=0;i<12;i++)R(g,x+76+Math.cos(i*.5236)*38,y+130+Math.sin(i*.5236)*19,4,3,'#a03828')}},
+    {f:'legno',a:'#c0a0e0',b:'#8060b0',d:[['ritratto',14,146],['armadio',54,150],['specchio',94,216],['candelabro',10,216]],p:(g,x,y)=>{mEll(g,x+72,y+130,52,24,'#50307c');mEll(g,x+72,y+130,47,20,'#8858b8');mEll(g,x+72,y+130,32,12,'#c898e0')}},
     {f:'marmo',a:'#e8c060',b:'#b07c30',d:[['curtain',8,146],['curtain',84,146],['statue',10,206],['statue',104,206]],p:(g,x,y)=>{R(g,x+50,y+64,52,170,'#a02838');R(g,x+54,y+64,3,170,'#f0c860');R(g,x+95,y+64,3,170,'#f0c860')}}]},w),
   c=>{const g=c.g,r=seeded(9);mSky(g,4);mEll(g,316,44,30,30,'rgba(255,240,170,.5)');mEll(g,316,44,20,20,'#fff0b0');R(g,2,62,396,500,'#2a1c34');R(g,5,65,390,494,'#c87850');for(let j=65;j<556;j+=14){R(g,5,j,390,2,'#8c4830');R(g,5,j+2,390,3,'#e09870');for(let i=5+((j-65)/14&1)*12;i<394;i+=24)R(g,i,j,2,14,'#94503a')}
     // terrazza chiara con parapetto
@@ -119,16 +120,12 @@ const WORLD_ART=[
     mEll(g,108,306,72,30,'#502870');mEll(g,108,306,66,26,'#8048a8');for(let i=0;i<5;i++){const x=58+i*24;R(g,x,350,14,4,'#d8a840');R(g,x,338,14,12,'#a87828');R(g,x,354,3,8,'#604018');R(g,x+11,354,3,8,'#604018')}
     // il ponteggio da cui si scappa
     for(const x of[196,284]){R(g,x,70,5,110,'#707888');R(g,x,70,2,110,'#c8d0e0')}for(const y of[92,130]){R(g,190,y,106,7,'#a87038');R(g,190,y,106,2,'#e0b070')}for(let i=0;i<48;i++)R(g,200+i*1.8,96+i*.7,3,3,'#8890a0')}];
-// Appartamento non ancora fatto: massetto grezzo, mattoni a vista, sacchi, scala e transenna
-const CANTIERE={f:'grezzo',a:'#d08860',b:'#a85c40',d:[['boxes',92,206]],p:(g,x,y,w,h,r)=>{for(let j=0;j<56;j+=8)for(let i=(j/8&1)*9-9;i<w;i+=18){R(g,x+i,y+j,17,7,['#c87850','#b86848','#d88c60'][Math.floor(r()*3)]);R(g,x+i,y+j,17,1,'#e8a880')}
-  for(const q of[0,20])R(g,x+14+q,y+16,4,86,'#c89040');for(let k=0;k<7;k++)R(g,x+14,y+22+k*12,24,3,'#e8b860');for(const[a,b]of[[60,84],[84,84],[72,72]]){mEll(g,x+a,y+b+6,14,8,'#8c8478');mEll(g,x+a,y+b+4,13,7,'#d8d0c0');R(g,x+a-6,y+b+2,12,3,'#a86848')}
-  for(const q of[36,100])R(g,x+q,y+134,5,26,'#f0f0f0');for(let i=0;i<6;i++)R(g,x+30+i*14,y+126,14,12,i&1?'#fff4e0':'#e86028');R(g,x+30,y+126,84,2,'rgba(255,255,255,.5)');R(g,x+30,y+136,84,2,'rgba(80,20,20,.35)')}};
 // Pianta di un piano: quattro appartamenti attorno al pianerottolo, balcone sulla facciata in basso
 const FLATS=[[20,272,142,200],[238,272,142,200],[20,56,142,200],[238,56,142,200]];
 function mFloor(c,o,w){const g=c.g,r=seeded(c.height+o.rooms.length*7);mSky(g,w);R(g,8,44,384,512,'#171030');R(g,170,48,60,440,'#e8dcc8');FLOORS.piastre(g,170,48,60,440,r,'#f0e8dc','#c0b0a8');
   // scale verso il piano dopo
   R(g,170,40,60,56,'#2a1c34');for(let i=0;i<6;i++){R(g,176+i,42+i*9,48-i*2,8,'#d8ccc0');R(g,176+i,42+i*9,48-i*2,3,'#fffaf0')}mShade(g,170,96,60,8,.3);
-  FLATS.forEach(([x,y,w,h],i)=>{const q=o.rooms[i];mRoom(g,x,y,w,h,{...(q||CANTIERE),v:[i&1?-1:1,i<2?408:224]},r)});
+  FLATS.forEach(([x,y,w,h],i)=>{const q=o.rooms[i];mRoom(g,x,y,w,h,{...q,v:[i&1?-1:1,i<2?408:224]},r)});
   // lo sgabuzzino dell'ufficio segreto, ricavato fra due appartamenti
   if(o.u){R(g,226,252,72,64,'#2a1c34');R(g,229,255,66,58,'#f0e0c8');R(g,233,259,58,50,'#8c8478');FLOORS.piastre(g,233,275,58,34,r,'#c8d0c0','#a0a898');R(g,233,259,58,16,'#98a498');for(const[X,n]of[[238,3],[270,4]])for(let i=0;i<n;i++){R(g,X+(i&1)*2,276-i*4,18,4,'#584838');R(g,X+(i&1)*2+1,276-i*4,16,3,i&1?'#e8d8a8':'#f8f0e0')}R(g,224,274,10,28,'#c89868');R(g,224,274,10,3,'#2a1c34');R(g,224,299,10,3,'#2a1c34')}
   // balcone con ringhiera e vasi
@@ -154,12 +151,10 @@ function mapBoss(id,x,y,o){cx.save();const k=Math.floor(frame/16);if(id==='b_gen
   if(id==='b_siepe')cx.drawImage(HEDGE,x-15+Math.sin(frame*.04),y-36,30,40);else if(id==='b_gatto')blitS(FOE.catSit[0],x,y+1,false,1.25);else blitS(BSPR[id].idle[k%BSPR[id].idle.length],x,y+1,false,1);
   if(id==='b_siepe')for(const e of[-5,4]){B2(x+e-1,y-26,5,4,'#0c1c14');B2(x+e,y-25,3,2,'#f8e040')}cx.restore()}
 // Un condomino saluta dalle stanze già sistemate
-const FREED={androne:0,nonna:0,gemelli:4,sarta:1,musicista:1,allagato:2,congelato:2,inventore:4,scatoloni:3,buio:1,lusso:3};
+const FREED={androne:0,nonna:0,gemelli:4,sarta:1,musicista:1,allagato:2,congelato:2,inventore:4,scatoloni:3,buio:1,orologiaio:1,stregata:3,lusso:3};
 function drawMap(){const next=mapNext(ROOMS[mapSel].id),top=MTOP-Math.round(mapCam*2)/2;
   cx.save();cx.beginPath();cx.rect(0,MTOP,W,MPH);cx.clip();
-  for(let w=0;w<5;w++){const Y=top+(4-w)*MPH;if(Y>MTOP+MPH||Y+MPH<MTOP)continue;cx.drawImage(mapArt(w),0,Y,200,MPH);
-    // appartamenti ancora da costruire
-    if(w===3)for(const[x,y]of[[46,42],[155,42]])ptxt('CANTIERE',x-(x>99?4:0),Y+y,'#fff',{al:'c'})}
+  for(let w=0;w<5;w++){const Y=top+(4-w)*MPH;if(Y>MTOP+MPH||Y+MPH<MTOP)continue;cx.drawImage(mapArt(w),0,Y,200,MPH)}
   for(const[a,b]of ROADS){const A=nodeOf(a),C=nodeOf(b);if((FACS[a]&&!isOpen(a))||(FACS[b]&&!isOpen(b)))continue;const x0=A.x,y0=top+mapY(A),x1=C.x,y1=top+mapY(C);if(Math.min(y0,y1)>MTOP+MPH||Math.max(y0,y1)<MTOP)continue;
     const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.round((L-(A.j?6:14)-(C.j?6:14))/8)),s=(A.j?6:14)/L,e=1-(C.j?6:14)/L,on=nodeOpen(a)&&nodeOpen(b),fr=on&&(mapNew.includes(a)||mapNew.includes(b));for(let i=0;i<=n;i++){const t=s+(e-s)*i/n;mapStep(x0+(x1-x0)*t,y0+(y1-y0)*t,on&&(!fr||mapT>22+i*4))}}
   const vis=ROOMS.map(r=>[r,top+mapY(r)]).filter(([,y])=>y>MTOP-20&&y<MTOP+MPH+40).sort((p,q)=>p[1]-q[1]);
