@@ -8,8 +8,8 @@ readSave();
 function startHammers(){return 3+2*owned('martelli')}
 function writeSave(){if(typeof net!=='undefined'&&net.guest)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
 let lvT=0,lvCoins=0,startScore=0,bubble=null,res=null,resT=0,leaves2=[];
-const SONGS={androne:[[262,330,392,330,349,440,523,440,392,494,587,494,523,392,330,294],170],giardino:[[220,262,330,262,294,349,440,349,330,392,494,392,330,262,247,196],150],nonna:[[392,440,494,523,494,440,392,330,349,392,440,392,349,330,294,262],190],musicista:[[220,220,440,220,392,220,349,330,220,220,523,220,494,440,392,330],110],allagato:[[294,349,440,349,294,277,330,392,466,392,330,277],165],scatoloni:[[330,311,330,247,294,262,220,0,262,247,220,196],180],buio:[[165,0,175,0,165,0,208,196,165,0,147,0],280],lusso:[[523,659,784,659,587,698,880,698,523,659,784,988,880,784,659,587],170],mappa:[[392,0,494,587,523,0,494,440,349,0,440,523,494,440,392,0],185],scala:[[196,247,294,247,220,262,330,262],260]};
-function insideMusic(){AU.play(...SONGS[state==='map'||(state==='shop'&&shopBack==='map')?'mappa':world.boss?'boss':world.theme])}
+const SONGS={facciata:[[330,349,392,349,330,294,262,247,262,294,330,349,392,440,392,349],155],urgenza:[[523,494,466,440,415,392,370,349],110],giardino:[[220,262,330,262,294,349,440,349,330,392,494,392,330,262,247,196],150],nonna:[[392,440,494,523,494,440,392,330,349,392,440,392,349,330,294,262],190],musicista:[[220,220,440,220,392,220,349,330,220,220,523,220,494,440,392,330],110],allagato:[[294,349,440,349,294,277,330,392,466,392,330,277],165],scatoloni:[[330,311,330,247,294,262,220,0,262,247,220,196],180],buio:[[165,0,175,0,165,0,208,196,165,0,147,0],280],lusso:[[523,659,784,659,587,698,880,698,523,659,784,988,880,784,659,587],170],mappa:[[392,0,494,587,523,0,494,440,349,0,440,523,494,440,392,0],185],scala:[[196,247,294,247,220,262,330,262],260]};
+function insideMusic(){if(state==='map'||(state==='shop'&&shopBack==='map'))AU.play('mappa');else if(world.boss)AU.play('boss',bossPhase(world.boss)===2?1.12:1);else AU.play(world.theme)}
 
 function heroReset(x,y){toP1();if(!two())P1.ci=selChar;leader=P1;heroes.forEach((h,i)=>{let hx=x-5;const t=Math.floor((hx-12)/T);if(i&&world.solid(t,Math.floor((y+1)/T))&&!world.solid(t,Math.floor((y-4)/T))&&!world.solid(t,Math.floor((y-20)/T)))hx-=12;
   Object.assign(h,{w:10,h:22,normH:22,crouchH:14,x:hx,y:y-22,vx:0,vy:0,onG:true,onL:false,face:1,st:'idle',actT:0,actRef:null,stun:0,crouch:false,coyote:0,jbuf:0,spdBoostT:0,spd:1.4,ride:null,stair:null,swing:null,hidden:false,swingCd:0,out:0,lx:hx,ly:y-22,inv:h.ci===2?180:60,shield:!world.hub&&owned('casco')>0,safe:[hx,y-22]})})}
@@ -162,7 +162,7 @@ function drawHaz(L){const b=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(x,y,w,h)};
 function drawFlood(L){const Y=L.flood.y,b=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(x,y,w,h)};if(Y>cam.y+H)return;for(let x=Math.floor(cam.x/2)*2;x<cam.x+W;x+=2){const w=Math.sin(x*.1+frame*.07)*2;b(x,Y+w,2,H*2,'rgba(50,130,160,.62)');b(x,Y+w,2,1,'#d0f8f8')}for(let i=0;i<5;i++)b(cam.x+(i*47+frame*.2)%W,Y+4+Math.sin(frame*.05+i)*1.5,8,5,['#e85040','#f8d048','#e8e0d0'][i%3])}
 function updateInside(){toP1();stepInside();if(state!=='pause')toP1()}
 function stepInside(){const L=world;if(L.hub&&jp.KeyM){openMap();return}
-  if(jp.KeyP||jp.Escape){pausePrev='inside';state='pause';AU.stop();return}
+  if(jp.KeyP||jp.Escape){pausePrev='inside';state='pause';return}
   if(hitStop>0){hitStop--;updateParts();return}
   lvT++;updateMovers(L);for(const s of L.swings)s.a=(s.a||0)+s.sp;
   for(const h of heroes){use(h);updateHero(L);if(state!=='inside'||world!==L)return}toP1();regroup(L);updateFoes(L);toP1();if(state!=='inside')return;updateHaz(L);if(state!=='inside')return;updateOffice(L);if(state!=='inside')return;if(L.boss){updateBoss(L);if(state!=='inside')return}

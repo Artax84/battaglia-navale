@@ -7,7 +7,6 @@ const BOSS_OF={androne:'b_portiere',stagno:'b_siepe',musicista:'b_gatto',scatolo
 const bossOf=id=>BOSS_OF[id];
 const BOSS_NAME={b_portiere:'IL PORTIERE',b_siepe:'LA SIEPE VIVENTE',b_gatto:'IL GATTO DI NONNA',b_idraulico:'L\'IDRAULICO',b_ispettore:'L\'ISPETTORE',b_ammin:'L\'AMMINISTRATORE',b_general:'IL GENERAL CONTRACTOR'};
 const BOSS_HINT={b_portiere:'MARTELLI! E SALTA SE È STANCO',b_siepe:'MARTELLO SUI FIORI APERTI',b_gatto:'FALLO SBATTERE CONTRO IL MURO',b_idraulico:'RIPARA I TUBI CHE ROMPE',b_ispettore:'RISPEDISCIGLI I TIMBRI',b_ammin:'3 DELEGHE PER IL QUORUM',b_general:'COLPISCILO QUANDO RACCOGLIE'};
-SONGS.boss=[[165,165,330,165,311,165,294,165,262,277,294,277,247,196,220,247],120];
 STYLE.assemblea={w:['#a8b0a0','#788074'],f:['#c8c0b0','#686058','#989080'],s:['#787078','#706870'],p:'righe',k:'legno',amb:'#b0acb8'};
 function arena(id,theme,from){const L=new GameMap(id,BOSS_NAME[id],theme,AW,23);L.from=from;L.dmg=.4;
   L.box(0,20,AW,3).box(0,0,1,23).box(AW-1,0,1,23);// al chiuso: soffitto ad altezza d'uomo e, sopra, due piani in sezione coi condòmini che guardano
@@ -50,7 +49,7 @@ const BOSS_LAST={b_portiere:'VABBÈ, PASSI...',b_siepe:'ERA ORA DI\nUNA POTATINA
 const HAMMER_DMG=.5;
 function hammerBoss(L,b){if(b.hf>0)b.hf--;
   // a due terzi e a un terzo dell'energia lascia un panino (una vita); in difficile solo la prima
-  const ph=bossPhase(b);if(ph>(b.gift||0)){b.gift=ph;if(selDiff<2||ph===1){L.pups.push({x:(P.x>AW*T/2?(b.k==='b_siepe'?9:14):3)*T,y:19*T+4,t:'panino'});floatText(b.x-20,b.y-b.h-16,'PANINO!','#f8a840')}}
+  const ph=bossPhase(b);if(ph>(b.gift||0)){b.gift=ph;insideMusic();if(selDiff<2||ph===1){L.pups.push({x:(P.x>AW*T/2?(b.k==='b_siepe'?9:14):3)*T,y:19*T+4,t:'panino'});floatText(b.x-20,b.y-b.h-16,'PANINO!','#f8a840')}}
   const mur=heroes.some(h=>h.ci===0)||selChar===0,cap=startHammers()+(mur?2:0);
   if(hammerCount>=cap)b.load=0;else if((b.load=(b.load||0)+1)>(mur?42:54)*[.8,1,1.3][selDiff]){b.load=0;hammerCount++;AU.sn(520,.03)}
   if(b.k==='b_siepe')return;

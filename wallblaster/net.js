@@ -14,7 +14,7 @@ function netLoad(ok){if(window.io){ok();return}net.msg='MI COLLEGO...';const bad
 function netOpen(){netShut();const k=io('/wallblaster',{path:location.pathname.replace(/[^/]*$/,'')+'socket.io'});net.sock=k;
   k.on('connect_error',()=>{if(!net.on)net.msg='IL SERVER NON RISPONDE...'});
   k.on('joined',()=>{net.peer=true;net.last={};if(!net.on){net.on=net.host=true;coop=true;fixSel2(1);setPlayers(2);score=0;state='select';AU.pwup()}else if(state==='pause')togglePause()});
-  k.on('left',()=>{net.peer=false;for(const c of Object.values(KEYS.rete).flat())key[c]=kq[c]=false;AU.nope();if(state==='inside'||state==='play'){pausePrev=state;state='pause';AU.stop()}});
+  k.on('left',()=>{net.peer=false;for(const c of Object.values(KEYS.rete).flat())key[c]=kq[c]=false;AU.nope();if(state==='inside'||state==='play'){pausePrev=state;state='pause'}});
   k.on('closed',()=>netEnd('LA PARTITA È STATA CHIUSA'));
   k.on('k',netKeys);k.on('s',t=>{if(net.guest)netApply(t)});
   k.on('disconnect',()=>{if(net.host)netEnd('CONNESSIONE PERSA');else if(net.guest)net.seen=-1e9});
@@ -80,7 +80,7 @@ function hostStep(){if(state==='title'){netEnd('');return}net.n++;if(!net.peer){
 // Suoni ed effetti si ripetono dall'altra parte invece di spedire ogni particella
 function record(n,a){if(net.host&&net.peer&&net.ev.length<120)net.ev.push([n,...a])}
 for(const n of Object.keys(AU)){if(typeof AU[n]!=='function'||n==='init')continue;const f=AU[n];
-  if(n==='play')AU.play=function(mel,spd){const r=f.call(this,mel,spd);net.mu=[mel,spd||160];return r};
+  if(n==='play')AU.play=function(id,rate){const r=f.call(this,id,rate);net.mu=[id,rate||1];return r};
   else if(n==='stop')AU.stop=function(){net.mu=null;return f.call(this)};
   else AU[n]=function(...a){if(!auDepth&&!/M$/.test(n)&&(n!=='sn'||inStep))record('a:'+n,a);auDepth++;try{return f.apply(this,a)}finally{auDepth--}}}
 {const wrap=(n,f)=>(...a)=>{record(n,a);return f(...a)};sparkType=wrap('sparkType',sparkType);floatText=wrap('floatText',floatText);doShake=wrap('doShake',doShake);doFlash=wrap('doFlash',doFlash)}
@@ -107,7 +107,7 @@ function netApply(t){let s;try{s=JSON.parse(t)}catch(e){return}net.seen=performa
   if('mu'in s){if(s.mu)AU.play(...s.mu);else AU.stop()}
   for(const[n,...a]of s.ev||[]){if(n.startsWith('a:')){const f=n.slice(2);if(f!=='init'&&typeof AU[f]==='function')AU[f](...a)}else if(n==='sparkType')sparkType(...a);else if(n==='floatText')floatText(...a);else if(n==='doShake')doShake(a[0]);else if(n==='doFlash')doFlash(a[0],a[1])}}
 function guestSend(a){if(net.sock)net.sock.emit('k',JSON.stringify(a))}
-function guestStep(){inputUp();frame++;const inPlay=state==='inside'||state==='play';
+function guestStep(){inputUp();frame++;if(state==='pause')volKeys();const inPlay=state==='inside'||state==='play';
   if(state==='pause'&&jp.KeyQ){netEnd('');return}if((inPlay||state==='pause')&&(jp.KeyP||jp.Escape))guestSend(['p']);if(state==='select'&&jp.Escape){netEnd('');return}
   // un tocco più breve di un fotogramma vale comunque: jp lo conserva
   let b='';for(const n of BITS)if(KEYS.solo[n].some(c=>key[c]||jp[c]))b+=n;if(b!==net.bits||frame%60===0){net.bits=b;guestSend(['k',b])}

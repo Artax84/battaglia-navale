@@ -36,14 +36,14 @@ let P={x:90,y:268,w:12,h:16,vx:0,vy:0,spd:1.4,onG:false,onL:false,face:1,st:'idl
 const GRAV=0.19;
 // Arcade extras: pause, hit-stop, attract mode, CRT toggle, persistent hi-score
 let pausePrev='play',hitStop=0,titleIdle=0,demoT=0,demoKeys={};
-let crtOn=true,hiScore=0,hiCombo=0;
+let crtOn=true,musVol=2,sfxVol=2,hiScore=0,hiCombo=0;
 const WB_SET='wb.settings.v1',WB_HI='wb.hiscore.v1';
-try{const s=JSON.parse(localStorage.getItem(WB_SET)||'{}');if(typeof s.crt==='boolean')crtOn=s.crt;padOn=s.pad===true;
+try{const s=JSON.parse(localStorage.getItem(WB_SET)||'{}');if(typeof s.crt==='boolean')crtOn=s.crt;padOn=s.pad===true;const v=n=>[0,1,2].includes(n)?n:2;musVol=v(s.mus);sfxVol=v(s.sfx);
   const h=JSON.parse(localStorage.getItem(WB_HI)||'{}');if(typeof h.hi==='number')hiScore=h.hi;if(typeof h.combo==='number')hiCombo=h.combo}catch(e){}
-function saveSet(){try{localStorage.setItem(WB_SET,JSON.stringify({crt:crtOn,pad:padOn}))}catch(e){}}
+function saveSet(){try{localStorage.setItem(WB_SET,JSON.stringify({crt:crtOn,pad:padOn,mus:musVol,sfx:sfxVol}))}catch(e){}}
 function toggleCRT(){crtOn=!crtOn;AU.sel();try{saveSet()}catch(e){}}
 function saveHi(){if(isDemo||net.guest)return;if(score>hiScore)hiScore=score;if(maxCombo>hiCombo)hiCombo=maxCombo;try{localStorage.setItem(WB_HI,JSON.stringify({hi:hiScore,combo:hiCombo}))}catch(e){}}
-function togglePause(){if(state==='play'){pausePrev='play';state='pause';AU.stop()}else if(state==='pause'){state=pausePrev;state==='inside'?insideMusic():timer<=30?AU.urgM():AU.gameM()}}
+function togglePause(){if(state==='play'){pausePrev='play';state='pause'}else if(state==='pause'){state=pausePrev;state==='inside'?insideMusic():timer<=30?AU.urgM():AU.gameM()}}
 function wakeAttract(){titleIdle=0}
 function exitDemo(){state='title';titleIdle=0;clearKeys();AU.titleM()}
 // NPC condòmini types (visual variety)

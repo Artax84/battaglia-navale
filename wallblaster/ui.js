@@ -64,7 +64,7 @@ function step(){inputUp();frame++;switch(state){
   case'shop':updateShop();break;case'map':updateMap();break;
   case'idone':updateParts();if(resT>70&&(jp.Enter||jp.Space||jp.KeyX))afterResult();break;
   case'iover':updateParts();if(resT>30){if(jp.Enter||jp.Space||jp.KeyX)retryInside();else if(jp.Escape)leaveInside()}break;
-  case'pause':if(jp.KeyQ){pausePrev==='inside'?leaveInside():openMap(FAC[curLvl]);break}if(jp.KeyP||jp.Escape||jp.Enter){togglePause()}break;
+  case'pause':volKeys();if(jp.KeyQ){pausePrev==='inside'?leaveInside():openMap(FAC[curLvl]);break}if(jp.KeyP||jp.Escape||jp.Enter){togglePause()}break;
   case'finale':updateFinale();break;case'porta':updatePorta();break;case'storia':updateStory();break;case'net':updateNet();break;
   case'demo':if(tour){updateTour();break}demoT++;
     if(hitStop>0){hitStop--;updateParts();break}
@@ -98,7 +98,7 @@ function render(){cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   case'over':drawSky();drawPalazzo();drawScafs();drawNPCs();drawObs();drawPlayer();drawParts();drawCars();drawOver();drawTouchUI();break;
   case'victory':drawSky();drawPalazzo();drawScafs();drawNPCs();drawPlayer();drawParts();drawVictory();drawTouchUI();break;}
   if(screenShake>0)cx.restore();
-  drawTouchMark();if(state==='pause'&&isMobile)button(padOn?'COMANDI: JOYPAD':'COMANDI: TOCCO',W/2-65,250,130,'#285878');
+  drawTouchMark();if(state==='pause'&&isMobile)button(padOn?'COMANDI: JOYPAD':'COMANDI: TOCCO',W/2-65,250,130,'#285878');if(state==='pause')drawVol();
   drawNetInfo();postFX();drawCRT()}
 // Passo fisso a 60 Hz: stessa velocità su ogni schermo
 const STEP=1000/60;let lastT=0,accT=0;

@@ -135,7 +135,7 @@ LEVELS.tetto=function(){const L=new GameMap('tetto','IL TETTO','tetto',92,28);L.
 // ---------- FINALE ----------
 let finT=0;
 const TITOLI=['IL PALAZZO È SALVO!','','INFISSI NUOVI','TUBI CHE NON PERDONO','LUCE IN TUTTE LE SCALE','ERBA POTATA','PONTEGGI SMONTATI','CONDÒMINI LIBERI','','HANNO SOFFERTO CON TE','NONNA, IL MUSICISTA,','L\'ALLAGATO, SCATOLONI,','QUELLO AL BUIO','E QUELLO DELL\'ATTICO','','UN GIOCO DI ARTAX','','GRAZIE PER LA PAZIENZA'];
-function startFinale(){finaleScene();save.fine=1;writeSave();AU.play(...SONGS.finale)}
+function startFinale(){finaleScene();save.fine=1;writeSave();AU.play('finale')}
 function finaleScene(){maxFloor=4;curLvl=4;buildLevel();for(const w of wins)w.state='shuttered';paints=[];npcs=[];scafs=[];lads=[];pups=[];floats=[];finT=0;state='finale'}
 function updateFinale(){finT++;updateParts();if(finT%14===0&&finT<1500)sparkType(20+Math.random()*160,20+Math.random()*90,['#F8D800','#ff6890','#58c8f0','#58f070'][finT%4],7,'confetti');if((finT>150)&&(jp.Enter||jp.Space||jp.KeyX)){if(finT<FIN_L)finT=FIN_L;else if(finT>FIN_L+70)openMap('b_general')}}
 const FIN_L=TITOLI.length*52+420;
