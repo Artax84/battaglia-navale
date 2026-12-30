@@ -8,7 +8,7 @@ services:
     plan: free
     buildCommand: npm install --omit=dev
     startCommand: npm start
-    autoDeploy: true
+    autoDeploy: false
     healthCheckPath: /
     envVars:
       - key: NODE_ENV
