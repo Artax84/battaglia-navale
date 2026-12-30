@@ -121,7 +121,7 @@ function enterSecret(L,d){foundSecret(L,d);AU.shutter();finishLevel(L);detour=d.
 function laterOffice(){score=startScore;openMap(world.id,!!world.via)}
 
 // ---------- PARETE CREPATA: cede a martellate ----------
-function sealWeak(L){if(!L.weak)return;L.weakOpen=false;for(const[x,y]of L.weak)L.g[y][x]='#'}
+function sealWeak(L){chiudiPareti(L);if(!L.weak)return;L.weakOpen=false;for(const[x,y]of L.weak)L.g[y][x]='#'}
 const isWeak=(L,x,y)=>!!L.weak&&!L.weakOpen&&L.weak.some(w=>w[0]===x&&w[1]===y);
 function breakWeak(L){L.weakOpen=true;for(const[x,y]of L.weak){L.g[y][x]='.';sparkType(x*T+8,y*T+8,'#c49860',7,'dust')}doShake(5);AU.stomp();doFlash('#fff',3);const[x,y]=L.weak[0];floatText(x*T-6,y*T-14,'CRAC!','#f8d048')}
 function drawWeak(L){if(!L.weak)return;const[x0,y0]=L.weak[0];

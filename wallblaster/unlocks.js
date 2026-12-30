@@ -7,7 +7,7 @@ const NEED={f1:[],androne:['f1'],
   f2:['b_siepe'],nonna:['f2'],gemelli:['nonna'],sarta:['gemelli'],musicista:['sarta'],
   f3:['b_gatto'],allagato:['f3'],congelato:['allagato'],inventore:['congelato'],scatoloni:['inventore'],
   f4:['b_idraulico'],buio:['f4'],orologiaio:['buio'],stregata:['orologiaio'],lusso:['stregata'],
-  f5:['b_ispettore'],tetto:['f5'],
+  f5:['b_ispettore'],mansarda:['f5'],monolocale:['mansarda'],macchine:['monolocale'],tetto:['macchine'],ponteggio:['b_ammin'],
   ufficio:[],genio:[]}; // gli uffici non sbarrano la strada: si aprono trovandone l'ingresso segreto
 const FAC=['f1','f2','f3','f4','f5'],INT=Object.keys(NEED).filter(k=>!FAC.includes(k));
 FAC.forEach((k,i)=>LV_NAMES[k]=LVLS[i].name);
@@ -34,7 +34,7 @@ function facStars(){const pct=timer/Math.floor(LVLS[curLvl].time*DIFF[selDiff].t
 function facadeDone(){if(isDemo)return;const id=FAC[curLvl],n=facStars();facPrize=n*(selDiff===2?8:5);save.done[id]=Math.max(n,save.done[id]||0);if(selDiff===2)save.hard[id]=Math.max(n,save.hard[id]||0);save.coins+=facPrize;writeSave()}
 
 // ---------- PERCORSO: l'ordine delle tappe; fra una e l'altra si passa dalla mappa ----------
-const PATH=['f1','androne','giardino','stagno','f2','nonna','gemelli','sarta','musicista','f3','allagato','congelato','inventore','scatoloni','f4','buio','orologiaio','stregata','lusso','f5','tetto'];
+const PATH=['f1','androne','giardino','stagno','f2','nonna','gemelli','sarta','musicista','f3','allagato','congelato','inventore','scatoloni','f4','buio','orologiaio','stregata','lusso','f5','mansarda','monolocale','macchine','tetto','ponteggio'];
 const PIANI=['PIANO TERRA','1° PIANO','2° PIANO','3° PIANO','SOTTOTETTO'];
 // Vero se la tappa in corso era ancora da fare: alla fine, sulla mappa, si cammina fino alla prossima
 let onPath=false;
@@ -47,4 +47,4 @@ const hereId=()=>state==='victory'?FAC[curLvl]:world.boss?world.from:world.id;
 const bossWaits=()=>state==='idone'&&!world.boss&&!!BOSS_OF[world.id]&&!save.boss[bossOf(world.id)];
 function startStep(id){known=openList();lives=maxLives();hammerCount=startHammers();goTo(id)}
 // Che cosa succede dopo un risultato, detto al giocatore
-function nextText(){if(detour&&state==='idone')return'PORTA SEGRETA: '+LV_NAMES[detour];if(world&&state==='idone'&&world.id==='b_general')return'SIETE LIBERI!';if(world&&state==='idone'&&NEXT_BOSS[world.id])return'GLI CADE LA MASCHERA...';if(bossWaits())return'TI ASPETTA IL BOSS!';const n=onPath&&nextAfter(hereId());return n?'AVANTI: '+stepName(n):'SI TORNA ALLA MAPPA'}
+function nextText(){if(detour&&state==='idone')return'PORTA SEGRETA: '+LV_NAMES[detour];if(world&&state==='idone'&&world.id==='b_general')return'SIETE LIBERI!';if(world&&state==='idone'&&world.id==='b_ammin')return'CADE LA MASCHERA: SCAPPA!';if(bossWaits())return'TI ASPETTA IL BOSS!';const n=onPath&&nextAfter(hereId());return n?'AVANTI: '+stepName(n):'SI TORNA ALLA MAPPA'}

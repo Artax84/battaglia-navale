@@ -8,16 +8,17 @@ const ROOMS=[
   {id:'shop',w:0,x:150,y:240},{id:'f1',w:0,x:100,y:250},{id:'androne',w:0,x:46,y:212},{id:'b_portiere',w:0,x:100,y:172},{id:'giardino',w:0,x:150,y:138},{id:'stagno',w:0,x:58,y:112},{id:'b_siepe',w:0,x:112,y:62},
   ...[['f2','nonna','gemelli','sarta','musicista','b_gatto','ufficio'],['f3','allagato','congelato','inventore','scatoloni','b_idraulico','genio'],['f4','buio','orologiaio','stregata','lusso','b_ispettore']].flatMap(([f,a,b,c,d,k,u],i)=>[
     {id:f,w:i+1,x:100,y:260},{id:'j'+(i+1),w:i+1,x:100,y:204,j:f},{id:a,w:i+1,x:48,y:204},{id:b,w:i+1,x:152,y:204},...(u?[{id:'u'+(i+1),w:i+1,x:100,y:144,j:f,u},{id:u,w:i+1,x:130,y:144}]:[]),{id:'k'+(i+1),w:i+1,x:100,y:112,j:c||b},...(c?[{id:c,w:i+1,x:48,y:112},{id:d,w:i+1,x:152,y:104}]:[]),{id:k,w:i+1,x:100,y:66}]),
-  {id:'f5',w:4,x:100,y:258},{id:'tetto',w:4,x:148,y:196},{id:'b_ammin',w:4,x:54,y:150},{id:'b_general',w:4,x:120,y:84}];
+  // sottotetto: due stanze sotto le tegole, poi la terrazza e il ponteggio dell'inseguimento
+  {id:'f5',w:4,x:100,y:262},{id:'j4',w:4,x:100,y:214,j:'f5'},{id:'mansarda',w:4,x:46,y:214},{id:'monolocale',w:4,x:154,y:214},{id:'macchine',w:4,x:46,y:138},{id:'tetto',w:4,x:104,y:128},{id:'b_ammin',w:4,x:154,y:104},{id:'ponteggio',w:4,x:46,y:80},{id:'b_general',w:4,x:104,y:54}];
 // Strade fra le tappe (eventuali punti di svolta in coordinate della mappa intera)
 const ROADS=[['shop','f1'],['f1','androne'],['androne','b_portiere'],['b_portiere','giardino'],['giardino','stagno'],['stagno','b_siepe'],['b_siepe','f2'],
   // piano: facciata, primo pianerottolo con due porte (e la porticina segreta), secondo con altre due, boss, scale
   ...[1,2,3].flatMap(i=>{const o=ROOMS.filter(r=>r.w===i).map(r=>r.id),j='j'+i,k='k'+i,u='u'+i,n=o.indexOf(k);return[[o[0],j],[j,o[2]],[j,o[3]],...(o.includes(u)?[[j,u],[u,k],[u,o[5]]]:[[j,k]]),...o.slice(n+1).map(x=>[k,x]),[o[o.length-1],'f'+(i+2)]]}),
-  ['f5','tetto'],['tetto','b_ammin'],['b_ammin','b_general']];
+  ['f5','j4'],['j4','mansarda'],['j4','monolocale'],['j4','macchine'],['macchine','tetto'],['tetto','b_ammin'],['b_ammin','ponteggio'],['ponteggio','b_general']];
 const nodeOf=id=>ROOMS.find(r=>r.id===id),mapY=r=>(4-r.w)*MPH+r.y,isBoss=id=>id.startsWith('b_');
-const stageOf=k=>k==='b_general'?'tetto':Object.keys(BOSS_OF).find(s=>BOSS_OF[s]===k);
+const stageOf=k=>Object.keys(BOSS_OF).find(s=>BOSS_OF[s]===k);
 function nodeOpen(id){const r=nodeOf(id);if(r&&r.j)return FAC.includes(r.j)?!!save.done[r.j]:isOpen(r.j);return isBoss(id)?bossOpen(id):isOpen(id)}
-const bossOpen=k=>!!save.boss[k]||(!!save.done[stageOf(k)]&&(k!=='b_general'||!!save.boss.b_ammin));
+const bossOpen=k=>!!save.boss[k]||!!save.done[stageOf(k)];
 const nodeDone=id=>isBoss(id)?!!save.boss[id]:!!save.done[id];
 // La sorpresa del finale resta tale finché non cade la maschera
 const nodeName=id=>id==='shop'?'LA PORTINERIA':nodeOf(id).j?'IL PIANEROTTOLO':isBoss(id)?(id==='b_general'&&!bossOpen(id)?'???':BOSS_NAME[id]):FACS[id]&&!isOpen(id)?'UFFICIO SEGRETO':FAC.includes(id)?'LA FACCIATA':LV_NAMES[id];
@@ -110,16 +111,24 @@ const WORLD_ART=[
     {f:'legno',a:'#a8d8b8',b:'#70a08c',d:[['cucu',92,140],['pendola',12,176],['sveglie',28,218]],p:(g,x,y)=>{mEll(g,x+78,y+132,48,26,'#7c4c28');mEll(g,x+78,y+132,45,23,'#fff8e0');for(let i=0;i<12;i++)R(g,x+76+Math.cos(i*.5236)*38,y+130+Math.sin(i*.5236)*19,4,3,'#a03828')}},
     {f:'legno',a:'#c0a0e0',b:'#8060b0',d:[['ritratto',14,146],['armadio',54,150],['specchio',94,216],['candelabro',10,216]],p:(g,x,y)=>{mEll(g,x+72,y+130,52,24,'#50307c');mEll(g,x+72,y+130,47,20,'#8858b8');mEll(g,x+72,y+130,32,12,'#c898e0')}},
     {f:'marmo',a:'#e8c060',b:'#b07c30',d:[['curtain',8,146],['curtain',84,146],['statue',10,206],['statue',104,206]],p:(g,x,y)=>{R(g,x+50,y+64,52,170,'#a02838');R(g,x+54,y+64,3,170,'#f0c860');R(g,x+95,y+64,3,170,'#f0c860')}}]},w),
-  c=>{const g=c.g,r=seeded(9);mSky(g,4);mEll(g,316,44,30,30,'rgba(255,240,170,.5)');mEll(g,316,44,20,20,'#fff0b0');R(g,2,62,396,500,'#2a1c34');R(g,5,65,390,494,'#c87850');for(let j=65;j<556;j+=14){R(g,5,j,390,2,'#8c4830');R(g,5,j+2,390,3,'#e09870');for(let i=5+((j-65)/14&1)*12;i<394;i+=24)R(g,i,j,2,14,'#94503a')}
+  c=>{const g=c.g,r=seeded(9);mSky(g,4);mEll(g,330,40,30,30,'rgba(255,240,170,.5)');mEll(g,330,40,20,20,'#fff0b0');
     // terrazza chiara con parapetto
-    const box=(x,y,w,h)=>{R(g,x-8,y-8,w+16,h+24,'#2a1c34');R(g,x-6,y-6,w+12,h+12,'#f4e8d8');R(g,x-6,y+h+6,w+12,8,'#b8a490');FLOORS.piastre(g,x,y,w,h,r,'#e0cdb4','#c8b094')};box(30,120,340,420);
-    mShade(g,30,120,340,10,.25);mProps(g,0,0,[['tank',304,470],['tank',316,214],['antenna',56,250],['dish',318,540],['antenna',340,330],['pot',118,540],['pot',240,540]]);
-    // panni stesi
-    R(g,196,300,4,56,'#605868');R(g,344,300,4,56,'#605868');R(g,196,304,150,2,'#f0f0f0');['#e05848','#f8f4e8','#58a8d8','#f8d048','#78c070'].forEach((q,i)=>{R(g,206+i*28,306,20,30,q);R(g,206+i*28,306,20,3,'rgba(255,255,255,.4)');R(g,222+i*28,306,4,30,'rgba(0,0,0,.15)')});
-    // l'assemblea: tappeto, tavolo e sedie
-    mEll(g,108,306,72,30,'#502870');mEll(g,108,306,66,26,'#8048a8');for(let i=0;i<5;i++){const x=58+i*24;R(g,x,350,14,4,'#d8a840');R(g,x,338,14,12,'#a87828');R(g,x,354,3,8,'#604018');R(g,x+11,354,3,8,'#604018')}
-    // il ponteggio da cui si scappa
-    for(const x of[196,284]){R(g,x,70,5,110,'#707888');R(g,x,70,2,110,'#c8d0e0')}for(const y of[92,130]){R(g,190,y,106,7,'#a87038');R(g,190,y,106,2,'#e0b070')}for(let i=0;i<48;i++)R(g,200+i*1.8,96+i*.7,3,3,'#8890a0')}];
+    R(g,8,176,384,384,'#171030');R(g,12,180,376,150,'#2a1c34');R(g,14,182,372,146,'#f4e8d8');FLOORS.piastre(g,22,190,356,136,r,'#e0cdb4','#c8b094');mShade(g,22,190,356,8,.25);
+    // il ponteggio che sale oltre la terrazza, fino all'ultimo boss
+    for(const x of[24,132,240,340]){R(g,x,70,6,130,'#404858');R(g,x,70,2,130,'#c0c8d8')}for(let k=0;k<54;k++){R(g,28+k*2,180-k*1.2,4,4,k%3?'#687084':'#a0a8bc');R(g,244+k*1.8,116+k*1.2,4,4,k%3?'#687084':'#a0a8bc')}R(g,136,122,104,56,'rgba(40,150,90,.3)');for(let i=0;i<104;i+=7)R(g,136+i,122,1,56,'rgba(30,110,70,.5)');for(let j=0;j<56;j+=7)R(g,136,122+j,104,1,'rgba(30,110,70,.5)');
+    for(const[x,y,w]of[[14,160,136],[180,116,174]]){R(g,x-1,y-1,w+2,20,'#2a1c34');R(g,x,y,w,17,'#a87038');R(g,x,y,w,3,'#e8b878');R(g,x,y+9,w,1,'#784c28');for(const q of[0,w-14])for(let i=0;i<14;i+=7){R(g,x+q+i,y,4,17,'#f0c020')}}
+    R(g,150,130,5,40,'#704828');R(g,170,120,5,50,'#704828');for(let i=0;i<5;i++)R(g,152,126+i*9,22,3,'#d8a058');
+    // torrino dell'ascensore con la grande puleggia
+    R(g,26,214,132,92,'#2a1c34');R(g,29,217,126,86,'#a8b0b8');R(g,29,217,126,12,'#d8e0e8');for(let i=0;i<126;i+=9)R(g,29+i,217,2,12,'#8c98a4');R(g,29,296,126,7,'#606878');mEll(g,56,264,22,22,'#282c38');mEll(g,56,264,18,18,'#c89020');mEll(g,56,264,13,13,'#383c48');mEll(g,56,264,5,5,'#f0c850');R(g,122,246,24,50,'#383c48');R(g,124,248,20,46,'#5c6878');R(g,133,248,2,46,'#282c38');
+    // panni, antenne e serbatoio; il tappeto dell'assemblea
+    mProps(g,0,0,[['antenna',194,234],['dish',232,304]]);mEll(g,308,222,58,24,'#502870');mEll(g,308,222,53,20,'#8048a8');for(let i=0;i<3;i++){const x=264+i*34;R(g,x,268,16,4,'#d8a840');R(g,x,254,16,14,'#a87828');R(g,x,272,3,8,'#604018');R(g,x+13,272,3,8,'#604018')}
+    // falda di tegole: sotto si nascondono le due stanze
+    R(g,2,318,396,42,'#2a1c34');for(let j=0;j<4;j++)for(let i=0;i<33;i++){const x=5+i*12-(j&1)*6,X=Math.max(5,x),w=Math.min(395,x+11)-X;if(w>0){R(g,X,321+j*9,w,9,i+j&1?'#c86c40':'#d07848');R(g,X,321+j*9,w,2,'#f0a070');R(g,X,328+j*9,w,2,'#8c4024')}}
+    R(g,170,360,60,130,'#e8dcc8');FLOORS.piastre(g,170,360,60,130,r,'#e8c8a0','#c89868');R(g,184,306,32,56,'#2a1c34');for(let i=0;i<5;i++){R(g,187,310+i*10,26,8,'#d8ccc0');R(g,187,310+i*10,26,3,'#fffaf0')}
+    mRoom(g,20,370,142,108,{f:'legno',a:'#e8c898',b:'#c09060',v:[1,428],d:[['abbaino',40,146],['baule',58,104]],p:(g,x,y)=>{for(let k=0;k<58;k++)R(g,x+k,y+58-k,4,4,'#7c4c2c');R(g,x+104,y+6,34,54,'#dcd8d0');R(g,x+104,y+6,4,54,'#f8f4ec');for(let i=8;i<50;i+=9)R(g,x+112,y+6+i,2,2,'#8c8890')}},r);
+    mRoom(g,238,370,142,108,{f:'piastre',a:'#b8e0d0',b:'#88b8b0',v:[-1,428],d:[['fornello',50,60],['valigie',74,104]],p:(g,x,y)=>{R(g,x+6,y+4,30,56,'#a87450');R(g,x+6,y+4,3,56,'#d8a880');R(g,x+36,y+50,0,0,'#fff')}},r);
+    // cornicione con la balaustra
+    dither(g,14,488,372,60,'#e8c0a0','#c89078');for(let i=0;i<372;i+=20)R(g,14+i,488,1,60,'rgba(80,30,40,.25)');R(g,14,488,372,4,'rgba(40,20,50,.35)');mProps(g,0,0,[['pot',40,538],['pot',330,538]]);for(let x=16;x<386;x+=9)R(g,x,532,3,18,'#30303c');R(g,12,528,376,5,'#484858');R(g,12,528,376,2,'#a8b0c8')}];
 // Pianta di un piano: quattro appartamenti attorno al pianerottolo, balcone sulla facciata in basso
 const FLATS=[[20,272,142,200],[238,272,142,200],[20,56,142,200],[238,56,142,200]];
 function mFloor(c,o,w){const g=c.g,r=seeded(c.height+o.rooms.length*7);mSky(g,w);R(g,8,44,384,512,'#171030');R(g,170,48,60,440,'#e8dcc8');FLOORS.piastre(g,170,48,60,440,r,'#f0e8dc','#c0b0a8');
@@ -147,11 +156,11 @@ function mapNode(r,y,next){const id=r.id,x=r.x,o=nodeOpen(id),d=nodeDone(id),sec
   if(!o){mapLock(x,y);return}
   if(id==='shop')icon(ITEM.coin[0],x-4.5,y-6);else if(FAC.includes(id))icon(ITEM.hammer,x-5,y-8,.75);else if(sec)ptxt('!',x-2.5,y-4,'#fff');else ptxt(PATH.filter(k=>INT.includes(k)&&nodeOf(k).w===r.w).indexOf(id)+1,x-2.5,y-4.5,'#fff');
   if(d)for(let k=0;k<3;k++)star(x-8+k*8,y+11+(k===1?1:0),3.2,k<Math.floor(save.done[id]),save.hard[id]>k)}
-function mapBoss(id,x,y,o){cx.save();const k=Math.floor(frame/16);if(id==='b_general'&&!o){cx.restore();ptxt('?',x-5,y-15,'#fff',{z:2});return}
+function mapBoss(id,x,y,o){cx.save();const k=Math.floor(frame/16);if(id==='b_general'&&!o){cx.restore();ptxt('?',x-5,y-20,'#fff',{z:2});return}
   if(id==='b_siepe')cx.drawImage(HEDGE,x-15+Math.sin(frame*.04),y-36,30,40);else if(id==='b_gatto')blitS(FOE.catSit[0],x,y+1,false,1.25);else blitS(BSPR[id].idle[k%BSPR[id].idle.length],x,y+1,false,1);
   if(id==='b_siepe')for(const e of[-5,4]){B2(x+e-1,y-26,5,4,'#0c1c14');B2(x+e,y-25,3,2,'#f8e040')}cx.restore()}
 // Un condomino saluta dalle stanze già sistemate
-const FREED={androne:0,nonna:0,gemelli:4,sarta:1,musicista:1,allagato:2,congelato:2,inventore:4,scatoloni:3,buio:1,orologiaio:1,stregata:3,lusso:3};
+const FREED={androne:0,nonna:0,gemelli:4,sarta:1,musicista:1,allagato:2,congelato:2,inventore:4,scatoloni:3,buio:1,orologiaio:1,stregata:3,lusso:3,mansarda:0,monolocale:1,macchine:2};
 function drawMap(){const next=mapNext(ROOMS[mapSel].id),top=MTOP-Math.round(mapCam*2)/2;
   cx.save();cx.beginPath();cx.rect(0,MTOP,W,MPH);cx.clip();
   for(let w=0;w<5;w++){const Y=top+(4-w)*MPH;if(Y>MTOP+MPH||Y+MPH<MTOP)continue;cx.drawImage(mapArt(w),0,Y,200,MPH)}

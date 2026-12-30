@@ -102,6 +102,7 @@ function tryAct(L,door,act){if(act&&bossAct(L))return;const r=act&&nearFix(L);
   if(door){if(door===L.exit){const no=exitShut(L);no?noWay(no,door.x*T+8,door.y*T-64,1):finishLevel(L);return}
     if(door.secret){enterSecret(L,door);return}
     if(doorOpen(door)){AU.shutter();goTo(door.id)}else{AU.nope();bubble={s:whyShut(door.id),x:door.x,y:door.y-48,t:90}}return}
+  const pr=act&&nearParete(L,P);if(pr){P.face=pr.x*T+8>P.x+P.w/2?1:-1;P.vx=0;if(P.onG)P.actT=P.actMaxT=14;sfonda(L,pr);return}
   if(act&&hammerCount>0&&!L.hub){hammerCount--;AU.throwH();hammers.push({x:P.x+P.w/2,y:P.y+5,vx:P.face*3.6+P.vx*.4,vy:-1.4,rot:0,life:90})}}
 function finishAct(L,r){r.prog=0;
   if(r.st){r.st='free';r.t=0;npcRescued++;award(r.px+8,r.py-40,200,'#58f070');AU.rescue();doFlash('#FFF',4);sparkType(r.px+8,r.py-16,'#fff',18,'confetti');floatText(r.px-8,r.py-50,'GRAZIE!','#58f070');return}
@@ -165,7 +166,7 @@ function stepInside(){const L=world;if(L.hub&&jp.KeyM){openMap();return}
   if(hitStop>0){hitStop--;updateParts();return}
   lvT++;updateMovers(L);for(const s of L.swings)s.a=(s.a||0)+s.sp;
   for(const h of heroes){use(h);updateHero(L);if(state!=='inside'||world!==L)return}toP1();regroup(L);updateFoes(L);toP1();if(state!=='inside')return;updateHaz(L);if(state!=='inside')return;updateOffice(L);if(state!=='inside')return;if(L.boss){updateBoss(L);if(state!=='inside')return}
-  for(let i=hammers.length-1;i>=0;i--){const m=hammers[i];m.x+=m.vx;m.y+=m.vy;m.vy+=.1;m.rot+=.35;if(--m.life<=0||L.solid(Math.floor(m.x/T),Math.floor(m.y/T))){if(isWeak(L,Math.floor(m.x/T),Math.floor(m.y/T)))breakWeak(L);sparkType(m.x,m.y,'#c0c8d0',4,'dust');hammers.splice(i,1)}}
+  for(let i=hammers.length-1;i>=0;i--){const m=hammers[i];m.x+=m.vx;m.y+=m.vy;m.vy+=.1;m.rot+=.35;if(--m.life<=0||L.solid(Math.floor(m.x/T),Math.floor(m.y/T))){if(isWeak(L,Math.floor(m.x/T),Math.floor(m.y/T)))breakWeak(L);{const q=(L.pareti||[]).find(p=>!p.done&&p.x===Math.floor(m.x/T)&&m.y<p.y*T&&m.y>p.y*T-48);if(q){q.n=1;sfonda(L,q)}}sparkType(m.x,m.y,'#c0c8d0',4,'dust');hammers.splice(i,1)}}
   const over=(x,y,r)=>Math.abs(x-P.x-P.w/2)<r+5&&Math.abs(y-P.y-P.h/2)<r+11;
   each(()=>{for(let i=L.coins.length-1;i>=0;i--){const c=L.coins[i];if(over(c.x,c.y,5)){L.coins.splice(i,1);lvCoins+=selDiff===2?2:1;score+=10;AU.coin();sparkType(c.x,c.y,'#F8D800',4,'star')}}
   for(let i=L.pups.length-1;i>=0;i--){const p=L.pups[i];if(over(p.x+6,p.y+6,7)){const sp=P.inv;applyPup(p);if(p.t!=='helmet')P.inv=sp;L.pups.splice(i,1)}}
@@ -216,7 +217,7 @@ function drawInside(){const L=world,vh=viewH();cx.save();cx.beginPath();cx.rect(
   cx.save();cx.translate(-Math.round(cam.x*2)/2,-Math.round(cam.y*2)/2);
   const vis=(x,m=50)=>x>cam.x-m&&x<cam.x+W+m;
   cx.save();cx.translate(Math.round(cam.x*2)/2,Math.round(cam.y*2)/2);drawArt(L);cx.restore();
-  if(L.slip>0&&!L.boss)drawIce(L);for(const d of L.doors)drawDoor(L,d);drawWeak(L);
+  if(L.slip>0&&!L.boss)drawIce(L);for(const d of L.doors)drawDoor(L,d);drawWeak(L);drawPareti(L);
   if(L.exit){const e=L.exit,x=e.x*T+8,y=e.y*T,b=(a,c,w,h,f)=>{cx.fillStyle=f;cx.fillRect(x+a,y+c,w,h)};
     if(e.gate){b(-19,-46,6,46,'#a89c90');b(13,-46,6,46,'#a89c90');b(-21,-50,10,5,'#d8ccbc');b(11,-50,10,5,'#d8ccbc');for(let i=-4;i<=4;i++){b(i*3-.5,-36-(16-i*i)*.4,1.5,36+(16-i*i)*.4,'#282c38')}b(-13,-30,26,2,'#282c38');b(-13,-8,26,2,'#282c38')}
     else{b(-14,-42,28,42,'#30202c');b(-13,-41,26,41,'#d8c8b0');b(-10,-37,20,37,'#201828');b(-10,-37,20,37,'rgba(255,220,130,.45)');for(let i=0;i<5;i++){b(-10+i*2,-4-i*4,20-i*2,4,'#a89c98');b(-10+i*2,-4-i*4,20-i*2,1,'#f0e8e0')}}
@@ -244,6 +245,7 @@ function drawInside(){const L=world,vh=viewH();cx.save();cx.beginPath();cx.rect(
       const sq=P.onG?1:1+Math.max(-.1,Math.min(.14,-P.vy*.05));cx.save();cx.translate(X,Y);cx.scale(1/sq,sq);cx.translate(-X,-Y);blit(f,X,Y+(P.swing?6:0),P.face<0);cx.restore()}
   if(P.actRef&&P.actRef.prog>0)bar(P.actRef.px+8,P.actRef.py-48,P.actRef.prog,'#f8c028');drawTag(h)}toP1();
   for(const h of hammers){cx.save();cx.translate(h.x,h.y);cx.rotate(h.rot);cx.drawImage(ITEM.hammer,-6,-7,12,14);cx.restore()};
+  drawFuga(L);drawVelo(L);
   // acqua ed erba davanti ai personaggi
   const x0=Math.max(0,Math.floor(cam.x/T)),x1=Math.min(L.w,x0+15),y0=Math.max(0,Math.floor(cam.y/T)),y1=Math.min(L.h,y0+24);
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(L.g[y][x]==='~'){if(L.theme==='sarta'){drawPins(L,x,y);continue}const lq=STYLE[L.theme].liq||['rgba(40,130,150,.72)','rgba(20,80,110,.88)','#c8f4f0'],top=L.at(x,y-1)!=='~',X=x*T,Y=y*T;cx.fillStyle=top?lq[0]:lq[1];for(let i=0;i<16;i+=2){const w=top?Math.sin((X+i)*.12+frame*.06)*1.5+3:0;cx.fillRect(X+i,Y+w,2,16-w);if(top){cx.fillStyle=lq[2];cx.fillRect(X+i,Y+w,2,1);cx.fillStyle=lq[0]}}if((x*7+y*5+(frame>>4))%9<2){cx.fillStyle='rgba(180,240,240,.5)';cx.fillRect(X+3+(frame>>3)%8,Y+9,6,1)}}
@@ -258,7 +260,7 @@ function drawInside(){const L=world,vh=viewH();cx.save();cx.beginPath();cx.rect(
   for(const s of L.signs)if(heroes.some(h=>atSign(s,h)))say(s.s,s.x*T+8,s.y*T-52);
   drawUpstairs(L);if(L.boss)drawBossSay(L.boss)
   if(bubble)say(bubble.s,bubble.x,bubble.y);
-  else for(const h of heroes){use(h);if(!mine(h)||!P.onG||P.actT>0||L.signs.some(s=>atSign(s,h)))continue;const r=nearFix(L),d=nearDoor(L),k=actKey();if(r)say(k+': '+(r.st?'SALVA':FIXES[r.t].n),r.px+8,r.py-52);else if(d)say(d===L.exit?k+': ESCI':d.n,d===L.exit?d.x*T+8:d.x,(d===L.exit?d.y*T-64:d.y-52))}
+  else for(const h of heroes){use(h);if(!mine(h)||!P.onG||P.actT>0||L.signs.some(s=>atSign(s,h)))continue;const r=nearFix(L),d=nearDoor(L),k=actKey();if(r)say(k+': '+(r.st?'SALVA':FIXES[r.t].n),r.px+8,r.py-52);else if(d)say(d===L.exit?k+': ESCI':d.n,d===L.exit?d.x*T+8:d.x,(d===L.exit?d.y*T-64:d.y-52));else{const p=nearParete(L,P);if(p)say(k+': SFONDA',p.x*T+8,p.y*T-56)}}
   toP1();
   cx.restore();
   if(L.par3)tileX(L.par3,cam.x*1.35,vh-46+((L.h*T-vh)-cam.y)*.5);

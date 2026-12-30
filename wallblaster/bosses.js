@@ -3,10 +3,8 @@
 // L.boss: {k,x,y (piedi),w,h,hp,max,st,n,d,c} + shots (colpi), zones (colonne a terra), extra per boss
 // ============================================================
 const FY=20*T,AW=18;
-const BOSS_OF={androne:'b_portiere',stagno:'b_siepe',musicista:'b_gatto',scatoloni:'b_idraulico',lusso:'b_ispettore',tetto:'b_ammin'};
-// Un boss può nasconderne un altro: la porta riporta sempre dal primo ancora in piedi
-const NEXT_BOSS={b_ammin:'b_general'};
-function bossOf(id){let k=BOSS_OF[id];while(NEXT_BOSS[k]&&save.boss[k])k=NEXT_BOSS[k];return k}
+const BOSS_OF={androne:'b_portiere',stagno:'b_siepe',musicista:'b_gatto',scatoloni:'b_idraulico',lusso:'b_ispettore',tetto:'b_ammin',ponteggio:'b_general'};
+const bossOf=id=>BOSS_OF[id];
 const BOSS_NAME={b_portiere:'IL PORTIERE',b_siepe:'LA SIEPE VIVENTE',b_gatto:'IL GATTO DI NONNA',b_idraulico:'L\'IDRAULICO',b_ispettore:'L\'ISPETTORE',b_ammin:'L\'AMMINISTRATORE',b_general:'IL GENERAL CONTRACTOR'};
 const BOSS_HINT={b_portiere:'MARTELLI! E SALTA SE È STANCO',b_siepe:'MARTELLO SUI FIORI APERTI',b_gatto:'FALLO SBATTERE CONTRO IL MURO',b_idraulico:'RIPARA I TUBI CHE ROMPE',b_ispettore:'RISPEDISCIGLI I TIMBRI',b_ammin:'3 DELEGHE PER IL QUORUM',b_general:'COLPISCILO QUANDO RACCOGLIE'};
 SONGS.boss=[[165,165,330,165,311,165,294,165,262,277,294,277,247,196,220,247],120];
@@ -170,7 +168,7 @@ function launchStamp(s){s.st='fly';s.y-=8;s.rot=0;AU.hammer();hitStop=3;sparkTyp
 function bossAct(L){const b=L.boss;if(!b)return false;const s=b.stamps.find(s=>s.st==='stuck'&&Math.abs(s.x-P.x-5)<28&&Math.abs(P.y+P.h-FY)<20);if(!s)return false;P.actT=10;P.actMaxT=10;P.actRef=null;P.face=s.x>P.x?1:-1;launchStamp(s);return true}
 function bossFix(L){const b=L.boss;if(!b||b.k!=='b_idraulico')return;b.inv=0;bSay(b,'MA ERA QUASI ROTTO!',70);const g=b.gone;b.gone=false;if(g)b.x=P.x<AW*T/2?15*T:3*T;bossHit(b);if(b.st!=='dead'&&g)b.gone=true}
 function finishBoss(L){const prize=[20,30,60][selDiff];lvCoins+=prize;score+=2000;save.boss[L.id]=Math.max(save.boss[L.id]||0,selDiff+1);save.coins+=lvCoins;writeSave();res={boss:true,prize:lvCoins};saveHi();state='idone';resT=0;AU.win()}
-function afterResult(){if(takeDetour())return;if(world.id==='b_general'){startFinale();return}if(NEXT_BOSS[world.id]){enterBoss(NEXT_BOSS[world.id]);return}openMap(world.id,onPath)}
+function afterResult(){if(takeDetour())return;if(world.id==='b_general'){startFinale();return}openMap(world.id,onPath)}
 function enterBoss(k){lives=maxLives();hammerCount=Math.max(hammerCount,startHammers());enterLevel(k)}
 // Livello finito ma boss ancora in piedi: la porta porta da lui
 function enterRoom(id){const k=bossOf(id);if(k&&save.done[id]&&!save.boss[k])enterBoss(k);else enterLevel(id)}

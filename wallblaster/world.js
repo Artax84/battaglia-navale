@@ -33,6 +33,8 @@ function moveBody(L,b,dx,dy,drop){
 }
 function updateMovers(L){for(const m of L.movers){const ox=m.x,oy=m.y;
   if(m.kind==='mobile')mobilio(L,m);
+  else if(m.kind==='ribalta')chiudiRibalta(m);
+  else if(m.kind==='bilico')pesa(L,m);
   else if(m.kind==='beat'){if(--m.wait<=0){m.wait=BEAT;m.dir*=-1}}
   else if(m.kind==='crumble'){if(m.off){m.y+=3.5;if(--m.t<-150){m.off=false;m.t=0;m.y=m.y0}}else if(riding(m)||m.t>0){if(++m.t===20)AU.warn();if(m.t>48){m.off=true;m.t=0;AU.stomp()}}}
   else if(m.kind==='lift'){if(m.on){if(m.wait>0)m.wait--;else{m.y+=m.dir*0.8;if(m.y<=m.y0){m.y=m.y0;m.dir=1;m.wait=90}if(m.y>=m.y1){m.y=m.y1;m.dir=-1;m.wait=90}}}}
@@ -76,6 +78,9 @@ function wallpaper(g,W2,H2,p){
   if(p==='stelline')for(let y=10;y<H2;y+=52)for(let x=(y/52&1)*36+8;x<W2;x+=72){const c='rgba(255,250,200,.42)';R(g,x,y+4,12,3,c);R(g,x+4,y,3,12,c);R(g,x+40,y+20,16,6,'rgba(255,255,255,.3)');R(g,x+44,y+16,8,4,'rgba(255,255,255,.3)')}
   if(p==='brina'){const r=seeded(8);for(let i=0;i<W2*H2/5200;i++){const x=r()*W2,y=r()*H2,c='rgba(255,255,255,.4)';R(g,x-5,y,11,1.5,c);R(g,x,y-5,1.5,11,c);R(g,x-3,y-3,2,2,c);R(g,x+3,y+3,2,2,c);R(g,x+3,y-3,2,2,c);R(g,x-3,y+3,2,2,c)}}
   if(p==='formule'){const r=seeded(6);g.fillStyle='rgba(90,60,30,.26)';g.font='bold 13px monospace';for(let i=0;i<W2*H2/11000;i++)g.fillText(['2+2=5','X=?','H2O','A+B','3,14','OK!'][i%6],r()*W2,r()*H2)}
+  if(p==='assi')for(let x=0;x<W2;x+=36){R(g,x,0,2,H2,'rgba(90,50,30,.3)');R(g,x+2,0,2,H2,'rgba(255,240,210,.22)');for(let y=(x*7)%90;y<H2;y+=130){R(g,x+2,y,34,2,'rgba(90,50,30,.26)');R(g,x+8,y+5,3,3,'rgba(80,40,30,.4)');R(g,x+26,y-6,3,3,'rgba(80,40,30,.4)')}}
+  if(p==='mattonelle')for(let y=0;y<H2;y+=24)for(let x=0;x<W2;x+=24){R(g,x,y,24,1.5,'rgba(40,90,90,.24)');R(g,x,y,1.5,24,'rgba(40,90,90,.24)');R(g,x+3,y+3,8,2,'rgba(255,255,255,.35)');if((x/24+y/24*3)%7===0)R(g,x+7,y+8,11,10,'rgba(40,140,150,.24)')}
+  if(p==='cemento'){const r=seeded(4);for(let y=0;y<H2;y+=96)R(g,0,y,W2,2,'rgba(40,44,60,.22)');for(let x=0;x<W2;x+=128){R(g,x,0,2,H2,'rgba(40,44,60,.22)');for(let y=20;y<H2;y+=48)R(g,x+10,y,5,5,'rgba(40,44,60,.28)')}for(let i=0;i<W2*H2/9000;i++)R(g,r()*W2,r()*H2,20+r()*50,3+r()*8,'rgba(60,66,84,.1)')}
   if(p==='ore')for(let y=20;y<H2;y+=60)for(let x=((y-20)/60&1)*44+16;x<W2;x+=88){const c='rgba(255,250,215,.34)';for(let i=0;i<12;i++)R(g,x+Math.cos(i*.5236)*13,y+Math.sin(i*.5236)*13,2.5,2.5,c);R(g,x,y-8,2,10,c);R(g,x,y,7,2,c)}
   if(p==='cuciture')for(let y=0;y<H2;y+=40)for(let x=0;x<W2;x+=40){for(let i=0;i<40;i+=8){R(g,x+i,y,4,1.5,'rgba(255,255,255,.3)');R(g,x,y+i,1.5,4,'rgba(255,255,255,.3)')}if((x+y)/40&1)for(const[a,b]of[[17,15],[22,15],[17,20],[22,20]])R(g,x+a,y+b,3,3,'rgba(150,50,90,.28)')}
   if(p==='muffa'){const r=seeded(3);for(let i=0;i<W2*H2/14000;i++){const x=r()*W2,y=r()*H2;for(let k=0;k<26;k++)R(g,x+(r()-.5)*46,y+(r()-.5)*30,3+r()*5,2+r()*3,'rgba(40,90,70,.2)');R(g,x,y,2,30+r()*50,'rgba(40,80,90,.22)')}}}
@@ -164,8 +169,8 @@ function paintSolids(L,g,rnd){const sy=STYLE[L.theme],st=sy.s||['#8c8290','#8478
     if(c==='^'){for(let k=0;k<5;k++){let a=X+2+k*6,b=Y+31;for(let i=0;i<14;i++){R(g,a,b,3,2,k&1?'#5c3850':'#7c4c5c');if(i%4===2){R(g,a-2,b,2,1,'#e8c8b8');R(g,a+3,b-1,2,1,'#e8c8b8')}a+=Math.sin(i*.6+k*2+x)*2.4;b-=2}}}
   }}
 function paintLevel(L,dmg=1){const c=mk(L.w*32,L.h*32),g=c.g,rnd=seeded(L.w*7+L.h);
-  if(L.theme==='tetto')paintDecor(g,L);else if(L.theme==='giardino')paintGarden(L,g,rnd);else{paintInterior(L,g,rnd,dmg);const dc=mk(c.width,c.height),sh=mk(c.width,c.height);paintDecor(dc.g,L);sh.g.drawImage(dc,0,0);sh.g.globalCompositeOperation='source-in';sh.g.fillStyle='#1c1030';sh.g.fillRect(0,0,c.width,c.height);g.globalAlpha=.3;g.drawImage(sh,8,6);g.globalAlpha=1;g.drawImage(dc,0,0);shadeRoom(L,g);for(const[x,y,w,h]of L.rooms||[]){g.fillStyle='rgba(20,12,40,.52)';g.fillRect(x*32,y*32,w*32,h*32)}} // il piano di sopra resta in penombra: l'occhio va alla stanza in cui si gioca
-  paintSolids(L,g,rnd);for(const l of L.lights)if(!l.off)lampAt(g,l.x*32,l.y*32);L.art=c;
+  if(L.theme==='tetto')paintDecor(g,L);else if(L.theme==='ponteggio')paintPonteggio(L,g);else if(L.theme==='giardino')paintGarden(L,g,rnd);else{paintInterior(L,g,rnd,dmg);const dc=mk(c.width,c.height),sh=mk(c.width,c.height);paintDecor(dc.g,L);sh.g.drawImage(dc,0,0);sh.g.globalCompositeOperation='source-in';sh.g.fillStyle='#1c1030';sh.g.fillRect(0,0,c.width,c.height);g.globalAlpha=.3;g.drawImage(sh,8,6);g.globalAlpha=1;g.drawImage(dc,0,0);shadeRoom(L,g);for(const[x,y,w,h]of L.rooms||[]){g.fillStyle='rgba(20,12,40,.52)';g.fillRect(x*32,y*32,w*32,h*32)}} // il piano di sopra resta in penombra: l'occhio va alla stanza in cui si gioca
+  paintSolids(L,g,rnd);if(L.falda)paintFalde(L,g);for(const l of L.lights)if(!l.off)lampAt(g,l.x*32,l.y*32);L.art=c;
   if(L.theme==='tetto')roofParallax(L);if(L.theme==='giardino'&&!L.par1)gardenParallax(L)}
 let GP=null; // sfondi della giungla: si disegnano una volta sola
 function gardenParallax(L){const r=seeded(5);
@@ -206,7 +211,7 @@ function drawLight(L){const g=lightC.g,s=(x,y,r,a,c)=>{g.globalAlpha=a;g.drawIma
   for(const f of L.flags)if(f.on)s(f.x,f.y-24,34,.5);
   for(const h of heroes){const inDark=(L.dark||[]).some(d=>h.x+h.w/2>d.x*T&&h.x<(d.x+d.w)*T&&h.y>=d.y*T-4&&h.y<(d.y+d.h)*T),tc=owned('torcia')?1.6:1;s(h.x+h.w/2,h.y+8,(inDark?74:40)*tc,inDark?.9:.4);}g.globalAlpha=1;
   cx.save();cx.globalCompositeOperation='multiply';cx.imageSmoothingEnabled=true;cx.drawImage(lightC,0,0,W,356);cx.restore();cx.imageSmoothingEnabled=false;if(indoor(L))roomFx(L);else if(L.theme==='giardino')gardenFx(L)}
-const indoor=L=>L.theme!=='giardino'&&L.theme!=='tetto';
+const indoor=L=>!['giardino','tetto','ponteggio'].includes(L.theme);
 // Pulviscolo che si vede solo nel cono delle lampade, e il loro alone
 function roomFx(L){cx.save();const vh=viewH(),on=L.lights.filter(l=>!l.off&&Math.abs(l.x*T-cam.x-W/2)<W);
   for(let i=0;i<34;i++){const wx=(i*97.3+Math.sin(frame*.006+i)*14)%(L.w*T),wy=(i*61.7+frame*.05*(1+i%3*.4))%(L.h*T),x=wx-cam.x,y=wy-cam.y;if(x<0||x>W||y<0||y>vh)continue;let d=1e9;for(const l of on)d=Math.min(d,Math.abs(l.x*T-wx)+Math.abs(l.y*T+8-wy));const a=(1-d/80)*(.5+.4*Math.sin(frame*.04+i));if(a>.05){cx.globalAlpha=a;cx.fillStyle='#ffecbe';cx.fillRect(x,y,1,1)}}
