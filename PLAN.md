@@ -153,13 +153,14 @@ Split di `index.html` nei moduli `src/*` come da architettura sopra. Niente regr
 - [x] Fase 0: Analisi e architettura
 - [x] Fase 1: Bugfix critici client
 - [x] Fase 2: Bugfix backend
-- [~] Fase 3: Refactor moduli (rimandato — rimasto monolitico per non rompere deploy Render; codice ora ben sezionato)
+- [x] Fase 3: Refactor moduli (`src/` e `server/`, senza build)
 - [x] Fase 4: Estetica retrowave (synthwave grid, sole, montagne, scanlines, CRT, neon glow, jet flyby, copper retrowave, jet HUD crosshair)
 - [x] Fase 5: Audio retrowave (master/music/sfx bus, reverb procedurale, lo-fi pad Am7 con LFO, mute/volumi separati)
-- [x] Fase 6: Responsive (visualViewport + dvh + integer scale) + touch (tap, long-press 500ms = ruota nave)
+- [x] Fase 6: Responsive (visualViewport + dvh + dpr fino a 2) + tre impaginazioni + touch + tastierino codice
 - [x] Fase 7: Accessibilità (aria-live, bottoni DOM speculari focusable, M=mute, Esc=indietro, prefers-reduced-motion, annunci coordinate ABCDEFGHIJ+riga)
 - [x] Fase 8: AI shuffle (Fisher-Yates dei vicini iniziali in cpuProcessResult)
 - [x] Fase 9: Settings + localStorage (volumi, mute, lastDifficulty, stats: best turns, V/S single+multi)
 - [x] Fase 10: Performance (visibility pause, cap esplosioni/splashes a 40, RAF cancel su tab hidden)
 - [x] Fase 11: PWA offline (manifest.webmanifest + sw.js network-first per nav, cache-first asset+font, mai socket.io; icon.svg + icon-maskable.svg)
 - [x] E2E smoke multiplayer (test-e2e.js): partita completa A vince B, trim room code, server rifiuta navi diagonalmente adiacenti
+- [x] Rientro in partita, codici casuali, limiti alle richieste, impostazioni, nuova AI, test in `test/`

@@ -45,7 +45,7 @@ Da quel momento ogni `git push` su `main` rideploya automaticamente.
 ### Passo 3: Gioca!
 - Render ti darà un indirizzo tipo: `https://battaglia-navale-xxxx.onrender.com`
 - Manda questo link al tuo amico
-- Tu crei una partita → ricevi un codice (es. 0001)
+- Tu crei una partita → ricevi un codice di 4 lettere (es. KRTN)
 - Il tuo amico entra e inserisce il codice
 - Si gioca!
 
@@ -55,14 +55,23 @@ Da quel momento ogni `git push` su `main` rideploya automaticamente.
 
 ```
 battaglia-navale/
-├── server.js          ← Server Node.js + Socket.IO
-├── package.json       ← Dipendenze
-├── README.md          ← Questo file
-├── index.html         ← Battaglia Navale (client)
-├── wallblaster.html   ← WALL BLASTER (secondo gioco, arcade)
-├── wallblaster/       ← codice di WALL BLASTER (sprite, mondo, livelli, facciata)
+├── server.js          ← Avvio del server
+├── server/            ← Battaglia Navale: stanze, turni, regole, rientro in partita
+├── index.html         ← Battaglia Navale (pagina)
+├── src/               ← Battaglia Navale (gioco)
+│   ├── main.js        ← avvio e ciclo principale
+│   ├── game.js, board.js, ai.js, net.js, input.js, audio.js, storage.js
+│   ├── layout.js      ← posizioni per computer, telefono verticale e orizzontale
+│   ├── scenes/        ← schermate
+│   └── render/        ← grafica
+├── fonts/             ← caratteri (licenza SIL OFL)
+├── test/              ← test di Battaglia Navale
+├── sw.js              ← gioco offline (elencare qui ogni nuovo file di src/)
+├── wallblaster.html, wallblaster/, wallblaster-server.js ← WALL BLASTER (secondo gioco)
 └── test-wallblaster.js ← test di WALL BLASTER (npm run test:wallblaster, richiede Playwright)
 ```
+
+Test di Battaglia Navale: `npm test`; nel browser `npm run test:browser` (richiede Playwright).
 
 ---
 
@@ -92,12 +101,12 @@ Tre difficoltà: cambiano vite, nemici, bandiere e tempo; in Difficile le stelle
 ## 🎯 FUNZIONALITÀ
 
 - **Giocatore Singolo** vs CPU con 3 livelli di difficoltà
-- **Multiplayer** online via WebSocket
-- Grafica pixel art stile **Amiga 500** con copper bars e scanlines
-- Navi dettagliate renderizzate proceduralmente
-- Effetti sonori chiptune
-- Animazioni di esplosione, splash, fumo
-- Statistiche a fine partita
+- **Multiplayer** online: se cade la rete o ricarichi la pagina hai 60 secondi per rientrare
+- **Telefono**: schermate dedicate in verticale e in orizzontale, tastierino per il codice; tieni premuto per ruotare la nave
+- Le navi non si toccano mai, neanche in diagonale: vale per tutti, CPU compresa
+- Impostazioni: volumi, schermo CRT, vibrazione
+- Grafica retrowave disegnata dal codice, suoni sintetizzati, messaggi radio in battaglia
+- Si gioca tutto anche da tastiera; in singolo anche offline
 
 ---
 

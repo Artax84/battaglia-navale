@@ -4,13 +4,39 @@
 //   - network-first for HTML navigations (so updates land quickly when online)
 //   - cache-first for static assets and Google Fonts
 //   - never cache /socket.io/* (live multiplayer; offline = single only)
-const VERSION = 'bn-v2';
+const VERSION = 'bn-v3';
 const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
   './icon-maskable.svg',
+  './fonts/press-start-2p.woff2',
+  './fonts/vt323.woff2',
+  './src/a11y.js',
+  './src/ai.js',
+  './src/audio.js',
+  './src/board.js',
+  './src/constants.js',
+  './src/game.js',
+  './src/input.js',
+  './src/layout.js',
+  './src/main.js',
+  './src/net.js',
+  './src/render/effects.js',
+  './src/render/grid.js',
+  './src/render/palette.js',
+  './src/render/retro.js',
+  './src/render/ships.js',
+  './src/render/ui.js',
+  './src/render/water.js',
+  './src/scenes/battle.js',
+  './src/scenes/cursor.js',
+  './src/scenes/menus.js',
+  './src/scenes/online.js',
+  './src/scenes/placement.js',
+  './src/state.js',
+  './src/storage.js',
 ];
 
 self.addEventListener('install', (event) => {
@@ -56,8 +82,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // WALL BLASTER scripts: network-first, so updates are never hidden by the cache
-  if (url.origin === self.location.origin && url.pathname.includes('/wallblaster/')) {
+  // Game scripts (both games): network-first, so updates are never hidden by the cache
+  if (url.origin === self.location.origin && /\/(wallblaster|src)\//.test(url.pathname)) {
     event.respondWith((async () => {
       try {
         const fresh = await fetch(req);
